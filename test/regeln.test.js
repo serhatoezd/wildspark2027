@@ -53,7 +53,16 @@ test('auch gefangene Monster können Kämpfe gewinnen', () => {
 test('Trainer und Arena sind mit passendem Team zu schaffen, aber nicht geschenkt', () => {
   const { TRAINER } = require('../welt/karte.js'), z = zufall(5);
   // Team: Starter und zwei gefangene, alle etwa so stark wie das stärkste Monster des Trainers
-  const spiele = (t, s, l, d = 0) => { const ich = [[s.id, l + 1 - d], ['bubbletoad', l - 1 - d], ['embermoth', l - 1 - d]].map(([id, n]) => R.kaempfer(R.artVon(id), n, null, R.ATTACKEN[id])), er = t.team.map(([id, n]) => R.trainerMonster(id, n)); let r = 0;
+  const spiele = (t, s, l, d = 0) => { const eigen = l + 1 - d, f = R.FORMEN[s.id][eigen >= 16 ? 2 : eigen >= 9 ? 1 : 0], ich = [[f ? f.id : s.id, eigen], ['bubbletoad', l - 1 - d], ['embermoth', l - 1 - d]].map(([id, n]) => R.kaempfer(R.artVon(id), n, null, R.ATTACKEN[id])), er = t.team.map(([id, n]) => R.trainerMonster(id, n)); let r = 0;
     while (ich.length && er.length && r++ < 300) { let a = ich[0], b = er[0]; const x = R.wirkung(a.el, b.el) < 1 ? a.att[0] : a.att[1], y = R.wildWahl(b, a, z), zug = R.zuerst(a, b, z) ? [[x, a, b], [y, b, a]] : [[y, b, a], [x, a, b]]; for (const [m, v, n] of zug) if (v.kp > 0) R.fuehreAus(m, v, n, z); if (a.kp <= 0) ich.shift(); if (b.kp <= 0) er.shift(); } return er.length === 0; };
   for (const t of TRAINER) { const l = Math.max(...t.team.map(x => x[1])), q = STARTER.map(s => { let g = 0; for (let i = 0; i < 800; i++) g += spiele(t, s, l); return g / 800; }); const k = STARTER.map(s => { let g = 0; for (let i = 0; i < 400; i++) g += spiele(t, s, l, 3); return g / 400; }); console.log('Trainer', t.nr + 1, 'Siege', q.map(x => (x * 100).toFixed(0) + '%').join(' '), '· drei Level schwächer', k.map(x => (x * 100).toFixed(0) + '%').join(' ')); assert.ok(Math.min(...q) > .7, 'Trainer ' + t.nr); }
+});
+
+test('Starter entwickeln sich mit Level 9 und 16, der Stand bleibt lesbar', () => {
+  for (const s of STARTER) {
+    const st = R.neuerStand(s, 8); assert.equal(R.naechsteForm(s.id, st), null); st.lvl = 9; st.kp = 20; const f = R.entwickle(s.id, st); assert.equal(f.stufe, 1); assert.ok(st.kp > 0 && st.kp <= R.maxKP(f.werte, 9)); assert.equal(R.naechsteForm(s.id, st), null);
+    st.lvl = 16; const g = R.entwickle(s.id, st); assert.equal(g.stufe, 2); assert.equal(R.naechsteForm(s.id, st), null); assert.equal(R.artVon(s.id, st).id, g.id); assert.deepEqual(R.heilerStand(s, st), { lvl: 16, ep: 0, kp: st.kp, form: 2 });
+    for (const x of [f, g]) { assert.equal(R.ATTACKEN[x.id].length, 4); assert.equal(R.artVon(x.id), x); for (const t of ['', '-hinten', '-lauf']) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', x.id + t + '.webp')), x.id + t); }
+  }
+  assert.equal(R.naechsteForm('leafhog', { lvl: 30 }), null); assert.equal(R.heilerStand(R.artVon('leafhog'), { lvl: 9, ep: 0, kp: 9, form: 2 }).form, undefined);
 });

@@ -14,6 +14,23 @@ const ATTACKEN = {
   embermoth: [{ name: 'Flügelschlag', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Funkenstaub', el: 'feuer', staerke: 44, trifft: 95 }, { name: 'Feuertanz', el: 'feuer', staerke: 68, trifft: 70 }, { name: 'Aufleuchten', el: 'feuer', staerke: 0, effekt: 'kraft', mal: 2, info: 'Greift stärker an' }],
   coalchick: [{ name: 'Picker', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Glutfeder', el: 'feuer', staerke: 44, trifft: 95 }, { name: 'Kohlenhagel', el: 'feuer', staerke: 68, trifft: 70 }, { name: 'Aufplustern', el: 'feuer', staerke: 0, effekt: 'kraft', mal: 2, info: 'Greift stärker an' }],
 };
+// Entwickelte Sparks können dasselbe, nur stärker, und haben einen neuen großen Angriff
+const staerker = (basis, gross, plus) => ATTACKEN[basis].map((a, i) => ({ ...a, name: i === 2 ? gross : a.name, staerke: a.staerke ? a.staerke + plus : 0 }));
+ATTACKEN.surgedrake = staerker('tidrake', 'Sturmflut', 4);
+ATTACKEN.tsunadrake = staerker('tidrake', 'Tsunami', 9);
+ATTACKEN.cragoblin = staerker('lavimp', 'Lavafaust', 4);
+ATTACKEN.volcogre = staerker('lavimp', 'Vulkanausbruch', 9);
+ATTACKEN.snapthorn = staerker('chompetal', 'Doppelbiss', 4);
+ATTACKEN.rexbloom = staerker('chompetal', 'Dschungelwut', 9);
+// Entwicklungen der Starter: ab Level 9 und ab Level 16
+const FORMEN = {
+  tidrake: [null, { id: 'surgedrake', name: 'Surgedrake', el: 'wasser', typ: 'Wasser', stufe: 1, ab: 9, werte: { Kraft: 4, Angriff: 4, Tempo: 5 }, partner: ['Surgedrake lässt eine kleine Welle um deine Füße kreisen.', 'Surgedrake reckt stolz die Hörner.', 'Surgedrake möchte am liebsten sofort zum Bach.'] },
+    { id: 'tsunadrake', name: 'Tsunadrake', el: 'wasser', typ: 'Wasser', stufe: 2, ab: 16, werte: { Kraft: 6, Angriff: 5.5, Tempo: 6 }, partner: ['Tsunadrake schaut ruhig auf dich herab. Du fühlst dich sicher.', 'Hinter Tsunadrake rauscht es wie am Meer.', 'Tsunadrake stupst dich ganz vorsichtig an.'] }],
+  lavimp: [null, { id: 'cragoblin', name: 'Cragoblin', el: 'feuer', typ: 'Feuer', stufe: 1, ab: 9, werte: { Kraft: 3.5, Angriff: 5.5, Tempo: 4 }, partner: ['Cragoblin schlägt die Fäuste zusammen. Es funkt!', 'Cragoblin grinst: Wer ist der Nächste?', 'Cragoblin wärmt dir mit den Fäusten den Rücken.'] },
+    { id: 'volcogre', name: 'Volcogre', el: 'feuer', typ: 'Feuer', stufe: 2, ab: 16, werte: { Kraft: 5.5, Angriff: 7, Tempo: 4 }, partner: ['Volcogre brummt zufrieden. Eine Rauchwolke steigt auf.', 'Der Boden bebt ein bisschen, wenn Volcogre sich freut.', 'Volcogre passt auf, dass er nichts zertritt.'] }],
+  chompetal: [null, { id: 'snapthorn', name: 'Snapthorn', el: 'pflanze', typ: 'Pflanze', stufe: 1, ab: 9, werte: { Kraft: 5.5, Angriff: 4, Tempo: 3 }, partner: ['Die zwei Blüten streiten sich um eine Mücke.', 'Snapthorn raschelt mit der Blättermähne.', 'Snapthorn schnuppert neugierig im Gras.'] },
+    { id: 'rexbloom', name: 'Rexbloom', el: 'pflanze', typ: 'Pflanze', stufe: 2, ab: 16, werte: { Kraft: 7.5, Angriff: 5.5, Tempo: 3.5 }, partner: ['Rexbloom gähnt laut. Alle drei Blüten gähnen mit.', 'Rexbloom hält dir ein Blatt als Schirm über den Kopf.', 'Rexbloom stapft neben dir her wie ein kleiner Wald.'] }],
+};
 const WILDE = [
   { id: 'leafhog', name: 'Leafhog', el: 'pflanze', werte: { Kraft: 3, Angriff: 2, Tempo: 2 }, att: ['Stupser', 'Blattstachel'] },
   { id: 'mosskit', name: 'Mosskit', el: 'pflanze', werte: { Kraft: 2, Angriff: 3, Tempo: 4 }, att: ['Pfotenhieb', 'Moosschlag'] },
@@ -23,13 +40,16 @@ const WILDE = [
   { id: 'coalchick', name: 'Coalchick', el: 'feuer', werte: { Kraft: 2, Angriff: 3, Tempo: 3 }, att: ['Picker', 'Glutfeder'] },
 ];
 const START_LEVEL = 5, MAX_LEVEL = 30;
-const maxKP = (w, l) => 16 + w.Kraft * 3 + l * 3;
+const maxKP = (w, l) => Math.round(16 + w.Kraft * 3 + l * 3);
 const epBis = l => Math.max(8, 12 + (l - START_LEVEL) * 9); // Erfahrung bis zum nächsten Level
 const epFuerSieg = l => 7 + l * 3;
 const neuerStand = (s, lvl = START_LEVEL) => ({ lvl, ep: 0, kp: maxKP(s.werte, lvl) });
-const heilerStand = (s, st) => { const g = st && Number.isInteger(st.lvl) && st.lvl >= 1 && st.lvl <= MAX_LEVEL && Number.isFinite(st.ep) && Number.isFinite(st.kp); return g ? { lvl: st.lvl, ep: Math.max(0, st.ep), kp: Math.max(0, Math.min(maxKP(s.werte, st.lvl), Math.round(st.kp))) } : neuerStand(s); };
-// Alle Monsterarten, die man haben kann: Starter und wilde
-const artVon = id => (typeof STARTER !== 'undefined' ? STARTER : require('./karte.js').STARTER).find(s => s.id === id) || WILDE.find(w => w.id === id);
+const heilerStand = (basis, st) => { const form = [1, 2].includes(st?.form) && FORMEN[basis.id] ? st.form : 0, s = form ? FORMEN[basis.id][form] : basis; const g = st && Number.isInteger(st.lvl) && st.lvl >= 1 && st.lvl <= MAX_LEVEL && Number.isFinite(st.ep) && Number.isFinite(st.kp); return g ? { lvl: st.lvl, ep: Math.max(0, st.ep), kp: Math.max(0, Math.min(maxKP(s.werte, st.lvl), Math.round(st.kp))), ...(form && { form }) } : neuerStand(basis); };
+// Nächste Form, wenn das Level reicht, sonst nichts. entwickle ändert st und behält den Anteil der KP.
+const naechsteForm = (id, st) => { const f = FORMEN[id]?.[(st.form || 0) + 1]; return f && st.lvl >= f.ab ? f : null; };
+const entwickle = (id, st) => { const f = naechsteForm(id, st); if (!f) return null; const p = st.kp / maxKP(artVon(id, st).werte, st.lvl); st.form = f.stufe; st.kp = Math.round(maxKP(f.werte, st.lvl) * p); return f; };
+// Alle Arten von Sparks. Mit Stand wird daraus die aktuelle Form eines Starters.
+const artVon = (id, st) => (st?.form && FORMEN[id]?.[st.form]) || Object.values(FORMEN).flat().find(f => f?.id === id) || (typeof STARTER !== 'undefined' ? STARTER : require('./karte.js').STARTER).find(s => s.id === id) || WILDE.find(w => w.id === id);
 // Fangen mit Sparkbällen: je müder das Monster, desto leichter
 const MAX_BAELLE = 6;
 const fangChance = w => Math.max(.15, Math.min(.95, .32 + .6 * (1 - w.kp / w.max) - Math.max(0, w.lvl - 5) * .03));
@@ -61,4 +81,4 @@ function bekommeEP(s, st, ep) {
   if (st.lvl === MAX_LEVEL) st.ep = 0;
   return neu;
 }
-if (typeof module !== 'undefined') module.exports = { artVon, MAX_BAELLE, fangChance, heilesTeam, ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
+if (typeof module !== 'undefined') module.exports = { FORMEN, naechsteForm, entwickle, artVon, MAX_BAELLE, fangChance, heilesTeam, ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, fuehreAus, wildWahl, zuerst, bekommeEP };

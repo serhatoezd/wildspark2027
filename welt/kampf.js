@@ -15,7 +15,7 @@
     const m = Math.round(Math.min(breit * .4, hf * (quer ? .6 : .43), 330)), mi = Math.round(Math.min(breit * .56, hf * (quer ? .86 : .62), 470));
     const wild = { x: l + breit * (quer ? .68 : .735), y: hf * (quer ? .72 : .56) }, ich = { x: l + Math.max(mi * .5 + 6, breit * .29), y: hf - 5 };
     const setze = (e, q, b) => { e.style.width = e.style.height = b + 'px'; e.style.left = q.x - b / 2 + 'px'; e.style.top = q.y - b + 'px'; };
-    setze($('#kwild'), wild, m); setze($('#kich'), ich, mi); $('#tich').style.bottom = unten + 22 + 'px';
+    setze($('#kwild'), wild, Math.round(m * [1, 1.1, 1.22][platz.stufeWild])); setze($('#kich'), ich, Math.round(mi * [1, 1.03, 1.1][platz.stufe])); $('#tich').style.bottom = unten + 22 + 'px';
     maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat });
     const d = Math.min(devicePixelRatio || 1, 2); fx.width = w * d; fx.height = h * d;
   }
@@ -45,12 +45,12 @@
   function maleKnoepfe(ich, w, lage) {
     knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el, a.name, hinweis(a, w), a, !a.rest));
     const da = lage.team.includes(w.id); fang.hidden = !!lage.trainer; fang.querySelector('span').textContent = da ? 'Hast du schon' : `Fangen (${lage.baelle})`; fang.disabled = da || !lage.baelle; flucht.textContent = lage.trainer ? 'Aufgeben' : 'Weglaufen';
-    wechsel.textContent = 'Wechseln'; wechsel.disabled = !lage.team.some(id => id !== ich.id && lage.stand[id].kp > 0); flucht.disabled = false;
+    wechsel.textContent = 'Wechseln'; wechsel.disabled = !lage.team.some(id => id !== ich.platz && lage.stand[id].kp > 0); flucht.disabled = false;
   }
   const warteWahl = () => { feld.classList.add('dran'); knoepfe.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); return new Promise(ja => { wahlJa = a => { wahlJa = null; feld.classList.remove('dran'); document.activeElement?.blur(); ja(a); }; }); };
   // Wer soll rein? Bei muss gibt es kein Zurück.
   async function waehleMonster(ich, lage, muss) {
-    knoepfe.innerHTML = ''; for (const id of lage.team) if (id !== ich.id) { const s = artVon(id), st = lage.stand[id]; knopf(s.el, s.name, st.kp ? `Lv. ${st.lvl} · ${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft', id, !st.kp); }
+    knoepfe.innerHTML = ''; for (const id of lage.team) if (id !== ich.platz) { const st = lage.stand[id], s = artVon(id, st); knopf(s.el, s.name, st.kp ? `Lv. ${st.lvl} · ${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft', id, !st.kp); }
     fang.disabled = true; flucht.disabled = muss; wechsel.disabled = muss; wechsel.textContent = 'Zurück'; text.textContent = 'Wer soll kämpfen?'; return warteWahl();
   }
   flucht.addEventListener('click', () => wahlJa?.('flucht')); fang.addEventListener('click', () => wahlJa?.('fangen')); wechsel.addEventListener('click', () => wahlJa?.('wechseln'));
@@ -61,7 +61,7 @@
     const s = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[e.key]; if (s) { e.preventDefault(); b[Math.max(0, Math.min(b.length - 1, i + s))].focus(); } else if (e.key >= '1' && e.key <= '4') { const k = knoepfe.children[e.key - 1]; if (k && !k.disabled) k.click(); } else if (e.key === 'Escape') flucht.click();
   };
 
-  let gegner = 'Das wilde ';
+  let gegner = 'Der wilde ';
   async function zug(a, von, auf, ev, ea, dirV) {
     await sag(`${ev.id === 'kwild' ? gegner : ''}${von.name} setzt ${a.name} ein!`);
     const r = fuehreAus(a, von, auf, z);
@@ -89,17 +89,17 @@
   // lage: { team, stand, baelle, x, y } wird im Kampf verändert, bei Trainern dazu trainer: { name, team: [[id, level], ...], arena }. Ergebnis: 'sieg', 'gefangen', 'flucht' oder 'niederlage'
   globalThis.kaempfe = async lage => {
     const { team, stand, trainer: t } = lage, reserve = t ? t.team.map(([id, l]) => trainerMonster(id, l)) : [], ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild'), drin = new Map();
-    let ich, s, st, w = t ? reserve.shift() : wildesMonster(lage.y, z); gegner = t ? `${t.name}s ` : 'Das wilde ';
-    const hole = id => { if (ich) { ich.schutz = ich.kraft = 0; } s = artVon(id); st = stand[id]; ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[id]); drin.set(id, ich); ei.src = vonHinten(id); ei.alt = s.name; ei.className = ''; ti.className = 'tafel ' + s.el; };
+    let ich, s, st, w = t ? reserve.shift() : wildesMonster(lage.y, z); gegner = t ? `${t.name}s ` : 'Der wilde ';
+    const hole = id => { if (ich) { ich.schutz = ich.kraft = 0; } st = stand[id]; s = artVon(id, st); ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]); drin.set(id, ich); ich.platz = id; ei.src = vonHinten(s.id); if (platz) platz.stufe = s.stufe || 0; ei.alt = s.name; ei.className = ''; ti.className = 'tafel ' + s.el; };
     const merke = () => { st.kp = ich.kp; };
     zeige = () => { balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); tw.querySelector('.rest').innerHTML = t ? t.team.map((_, i) => `<i class="${i < t.team.length - reserve.length - 1 ? 'aus' : ''}"></i>`).join('') : ''; };
-    const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; await ei.decode().catch(() => {}); zeige(); await laeuft(ei, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 380 }); await sag(`Los, ${s.name}!`); };
+    const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; stelleAuf(); await ei.decode().catch(() => {}); zeige(); await laeuft(ei, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 380 }); await sag(`Los, ${s.name}!`); };
     hole(team.find(id => stand[id].kp > 0) || team[0]);
-    const zeigeGegner = () => { ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; ew.className = ''; if (platz) platz.elw = w.el; };
-    platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: t?.arena ? 'arena' : ortFuer(lage.x, lage.y), zeit: t?.arena ? 'tag' : zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el };
+    const zeigeGegner = () => { ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; ew.className = ''; if (platz) { platz.elw = w.el; platz.stufeWild = artVon(w.id).stufe || 0; } };
+    platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: t?.arena ? 'arena' : ortFuer(lage.x, lage.y), zeit: t?.arena ? 'tag' : zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, stufe: s.stufe || 0, stufeWild: artVon(w.id).stufe || 0 };
     feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); feld.classList.add('los'); await pause(600); feld.classList.remove('los');
     let ende; const wildDran = () => zug(wildWahl(w, ich, z), w, ich, ew, ei, 'zurueck');
-    if (t) { await sag(`${t.name} fordert dich heraus!`); await sag(`${t.name} schickt ${w.name} in den Kampf!`); } else await sag(`Ein wildes ${w.name} springt aus dem Gras!`);
+    if (t) { await sag(`${t.name} fordert dich heraus!`); await sag(`${t.name} schickt ${w.name} in den Kampf!`); } else await sag(`Ein wilder ${w.name} springt aus dem Gras!`);
     const erfahrung = async faktor => {
       const ep = Math.round(epFuerSieg(w.lvl) * faktor); await sag(`${s.name} bekommt ${ep} Erfahrung.`);
       const neu = bekommeEP(s, st, ep); ich.kp = st.kp; ich.lvl = st.lvl; ich.max = maxKP(s.werte, st.lvl); const n = kaempfer(s, st.lvl, st.kp, []); ich.ang = n.ang; ich.ver = n.ver; ich.tempo = n.tempo; zeige();
@@ -120,7 +120,7 @@
     }
     if (ende === 'sieg' && t) await sag(`Du hast gegen ${t.name} gewonnen!`);
     else if (ende === 'sieg' || ende === 'gefangen') {
-      if (ende === 'sieg') { ew.classList.add('weg'); await sag(`Das wilde ${w.name} zieht sich zurück. Gewonnen!`); }
+      if (ende === 'sieg') { ew.classList.add('weg'); await sag(`Der wilde ${w.name} zieht sich zurück. Gewonnen!`); }
       else { await sag(`Geschafft! ${w.name} gehört jetzt zu deinem Team!`); team.push(w.id); stand[w.id] = neuerStand(artVon(w.id), w.lvl); }
       await erfahrung(1);
     } else if (ende === 'niederlage') await sag('Ihr eilt zurück zum Heilhaus ...');

@@ -18,7 +18,7 @@ bilderBereit.then(() => {
   const trainerHeld = nr => HELDEN.filter(h => h.id !== (ich.held || HELDEN[0].id))[nr];
   let baelle = Number.isInteger(ich.baelle) ? Math.max(0, Math.min(MAX_BAELLE, ich.baelle)) : MAX_BAELLE;
   // Partner: läuft immer auf das Feld, das ich gerade verlassen habe
-  const er = { x: 0, y: 0, ax: 0, ay: 0, dir: 'down', schritt: 0, still: 0, jubel: -1e9 }, wer = () => STARTER.find(s => s.id === partnerId);
+  const er = { x: 0, y: 0, ax: 0, ay: 0, dir: 'down', schritt: 0, still: 0, jubel: -1e9 }, wer = () => partnerId && artVon(partnerId, stand[partnerId]);
   const zuMir = () => { const x = ich.x - er.x, y = ich.y - er.y; return !x && !y ? 'down' : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; };
   function stellePartner() {
     const [a, b] = DIR[ich.dir], n = [[-a, -b], [b, a], [-b, -a], [a, b]].find(([i, j]) => frei(ich.x + i, ich.y + j)) || [0, 0];
@@ -41,7 +41,7 @@ bilderBereit.then(() => {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (kampfAn) { kampfTaste(e); return; }
-    if (!pokal.hidden) return;
+    if (!pokal.hidden || !evo.hidden) return;
     if (!wahl.hidden) { wahlTaste(e); return; }
     if (!heldWahl.hidden) { heldTaste(e); return; }
     if (!teamBild.hidden) { if (e.key === 'Escape' || e.key.toLowerCase() === 't') schliesseTeam(); return; }
@@ -105,7 +105,7 @@ bilderBereit.then(() => {
   function wasDa(x, y) { return wasIst(x, y) || (partnerDa(x, y) ? { partner: true, name: wer().name, text: [wer().partner[(Math.random() * 3) | 0]] } : undefined); }
   function sprich(o, danach) { rede = { o, i: 0, n: 0, danach }; rname.textContent = o.name || ''; rname.hidden = !o.name; $('#antwort').hidden = true; box.hidden = false; zeigeText(); }
   function aktion() {
-    if (kampfAn || !pokal.hidden || !wahl.hidden || !heldWahl.hidden || !teamBild.hidden) return;
+    if (kampfAn || !pokal.hidden || !evo.hidden || !wahl.hidden || !heldWahl.hidden || !teamBild.hidden) return;
     if (rede) return weiter();
     if (ich.t < 1) return;
     const [a, b] = DIR[ich.dir], o = wasDa(ich.x + a, ich.y + b); if (!o) return;
@@ -132,8 +132,8 @@ bilderBereit.then(() => {
   }
   async function arena() {
     for (const t of TRAINER.filter(t => t.arena)) {
-      const name = trainerHeld(t.nr).name, letzter = t.nr === 4; for (const id of team) stand[id].kp = maxKP(artVon(id).werte, stand[id].lvl);
-      if (letzter) await new Promise(ja => sprich({ name: 'Tara', text: ['Was für ein Kampf! Dein Team ist wieder fit.', `Jetzt kommt das Finale gegen ${name}. Alle drei Starter auf einmal!`] }, ja));
+      const name = trainerHeld(t.nr).name, letzter = t.nr === 4; for (const id of team) stand[id].kp = maxKP(artVon(id, stand[id]).werte, stand[id].lvl);
+      if (letzter) await new Promise(ja => sprich({ name: 'Tara', text: ['Was für ein Kampf! Dein Team ist wieder fit.', `Jetzt kommt das Finale gegen ${name}. Und zwar mit drei entwickelten Sparks!`] }, ja));
       if (await begegnung({ ...t, name }) !== 'sieg') return;
     }
     champion = true; sichern(); zeigePokal();
@@ -178,18 +178,18 @@ bilderBereit.then(() => {
     const s = STARTER[gewaehlt], neu = s.id !== partnerId; schliesseWahl(); if (!neu) return;
     const alt = team.indexOf(partnerId); if (alt < 0) team.unshift(s.id); else team[alt] = s.id;
     setzePartner(s.id); stellePartner(); sichern(); zeigeAbzeichen(); er.jubel = zeit; funken(er.x + .5, er.y + .4);
-    sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Es läuft dir ab jetzt hinterher. Dreh dich um und sprich es an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Monster. Wird ${s.name} müde, bring es ins Heilhaus mit dem Herz auf dem Dach.`, `Und nimm diese ${MAX_BAELLE} Sparkbälle mit! Ist ein wildes Monster müde, kannst du es damit fangen.`] }));
+    sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Ab jetzt seid ihr ein Team. Dreh dich um und sprich deinen Partner an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Sparks. Wird ${s.name} müde, geht zusammen ins Heilhaus mit dem Herz auf dem Dach.`, `Und nimm diese ${MAX_BAELLE} Sparkbälle mit! Ist ein wilder Spark müde, kannst du ihn damit fangen.`] }));
   });
-  const kpBalken = (b, s) => { const st = stand[s.id], p = st.kp / maxKP(s.werte, st.lvl); b.style.width = p * 100 + '%'; b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; };
-  function zeigeAbzeichen() { const s = team.length ? artVon(team[0]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[s.id].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s); } }
+  const kpBalken = (b, s, id) => { const st = stand[id], p = st.kp / maxKP(s.werte, st.lvl); b.style.width = p * 100 + '%'; b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; };
+  function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
 
   // Team ansehen und bestimmen, wer zuerst kämpft
   const teamBild = $('#team');
   function maleTeam() {
     const l = $('#tliste'); l.innerHTML = '';
-    team.forEach((id, i) => { const s = artVon(id), st = stand[id], b = document.createElement('button'); b.className = s.el; b.setAttribute('aria-pressed', i === 0); b.innerHTML = `<img src="bilder/${id}.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span>`; const [n, a] = b.querySelectorAll('b,small'), z = b.querySelectorAll('small')[1]; n.textContent = s.name; a.textContent = `Level ${st.lvl} · ${ELEMENTE[s.el]}`; z.textContent = (st.kp ? `${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft') + (i ? '' : ' · kämpft zuerst'); kpBalken(b.querySelector('.kp i'), s); b.addEventListener('click', () => { team.splice(i, 1); team.unshift(id); sichern(); zeigeAbzeichen(); maleTeam(); l.children[0].focus({ preventScroll: true }); }); l.append(b); });
+    team.forEach((id, i) => { const st = stand[id], s = artVon(id, st), b = document.createElement('button'); b.className = s.el; b.setAttribute('aria-pressed', i === 0); b.innerHTML = `<img src="bilder/${s.id}.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span>`; const [n, a] = b.querySelectorAll('b,small'), z = b.querySelectorAll('small')[1]; n.textContent = s.name; a.textContent = `Level ${st.lvl} · ${ELEMENTE[s.el]}`; z.textContent = (st.kp ? `${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft') + (i ? '' : ' · kämpft zuerst'); kpBalken(b.querySelector('.kp i'), s, id); b.addEventListener('click', () => { team.splice(i, 1); team.unshift(id); sichern(); zeigeAbzeichen(); maleTeam(); l.children[0].focus({ preventScroll: true }); }); l.append(b); });
     $('#tbaelle span').textContent = baelle === 1 ? 'Noch 1 Sparkball' : `Noch ${baelle} Sparkbälle`; const g = WILDE.filter(w => team.includes(w.id)).length;
-    $('#tbuch').textContent = g === WILDE.length ? 'Alle wilden Monster gefangen!' : `Gefangen: ${g} von ${WILDE.length}`; $('#tarten').innerHTML = WILDE.map(w => { const da = team.includes(w.id); return `<figure class="${da ? w.el : ''}"><img class="${da ? '' : 'fremd'}" src="bilder/${w.id}.webp" alt=""><figcaption>${da ? w.name : '???'}</figcaption></figure>`; }).join('');
+    $('#tbuch').textContent = g === WILDE.length ? 'Alle wilden Sparks gefangen!' : `Gefangen: ${g} von ${WILDE.length}`; $('#tarten').innerHTML = WILDE.map(w => { const da = team.includes(w.id); return `<figure class="${da ? w.el : ''}"><img class="${da ? '' : 'fremd'}" src="bilder/${w.id}.webp" alt=""><figcaption>${da ? w.name : '???'}</figcaption></figure>`; }).join('');
   }
   function oeffneTeam() { if (!team.length || kampfAn || rede) return; loslassen(); maleTeam(); teamBild.hidden = false; teamBild.scrollTop = 0; $('#tzu').focus({ preventScroll: true }); }
   function schliesseTeam() { teamBild.hidden = true; document.activeElement?.blur(); }
@@ -215,20 +215,35 @@ bilderBereit.then(() => {
 
   // Kämpfe im hohen Gras
   let kampfAn = false, ruheSchritte = 4;
-  function heilen() { for (const id of team) stand[id].kp = maxKP(artVon(id).werte, stand[id].lvl); baelle = MAX_BAELLE; er.jubel = zeit; funken(er.x + .5, er.y + .4); sichern(); zeigeAbzeichen(); }
+  function heilen() { for (const id of team) stand[id].kp = maxKP(artVon(id, stand[id]).werte, stand[id].lvl); baelle = MAX_BAELLE; er.jubel = zeit; funken(er.x + .5, er.y + .4); sichern(); zeigeAbzeichen(); }
   async function begegnung(t) {
     kampfAn = true; loslassen(); const s = wer(), bl = $('#blende');
     if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
     const lage = { team, stand, baelle, x: ich.x, y: ich.y, trainer: t }, e = await kaempfe(lage); baelle = lage.baelle; kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
     if (e === 'niederlage') { const h = HAEUSER.find(h => h.id === 'heilhaus'), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser.'] }); }
     if (e === 'sieg' && t && !t.arena) { besiegt.push(t.nr); sprich({ name: t.name, text: [...t.sieg, besiegt.length === 3 ? 'Das war der dritte Sieg. Tara lässt dich jetzt in die Arena!' : `Du hast ${besiegt.length} von 3 Trainern besiegt.`] }); }
-    if (e === 'gefangen') { const n = team.length - 1; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle wilden Monster gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} wilden Monstern. Tippe oben links, um dein Team zu sehen.`] }); }
-    sichern(); zeigeAbzeichen(); return e;
+    if (e === 'gefangen') { const n = team.length - 1; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle wilden Sparks gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} wilden Sparks. Tippe oben links, um dein Team zu sehen.`] }); }
+    sichern(); zeigeAbzeichen(); if (e !== 'niederlage' && !t?.arena) pruefeEntwicklung(); return e;
   }
+  // Entwicklung: fragt nach dem Kampf, wenn das Level reicht. Wer ablehnt, wird beim nächsten Level wieder gefragt.
+  const evo = $('#evo');
+  function pruefeEntwicklung() {
+    const st = stand[partnerId], neu = naechsteForm(partnerId, st); if (!neu || st.nein === st.lvl) return;
+    const alt = wer(), frage = () => sprich({ text: [`Nanu? ${alt.name} fängt an zu leuchten!`, `${alt.name} möchte sich entwickeln. Seid ihr bereit?`], frage: ['Ja, los!', 'Noch nicht'] }, ja => { if (ja) zeigeEntwicklung(alt); else { st.nein = st.lvl; } });
+    if (rede) { const d = rede.danach; rede.danach = j => { d?.(j); frage(); }; } else frage();
+  }
+  async function zeigeEntwicklung(alt) {
+    loslassen(); const st = stand[partnerId], neu = entwickle(partnerId, st), a = $('#evoalt'), n = $('#evoneu'), tx = $('#evotext'), pause = ms => new Promise(ja => setTimeout(ja, ruhig ? 100 : ms)); delete st.nein; sichern();
+    a.src = `bilder/${alt.id}.webp`; n.src = `bilder/${neu.id}.webp`; n.alt = neu.name; evo.className = neu.el; tx.textContent = `${alt.name} entwickelt sich ...`; $('#evozu').hidden = true; evo.hidden = false;
+    await Promise.all([a.decode(), n.decode()].map(p => p.catch(() => {}))); await pause(900); evo.classList.add('hell'); await pause(800);
+    if (!ruhig) for (let i = 0, d = 420; i < 13; i++, d = Math.max(70, d * .8)) { evo.classList.toggle('tausch', i % 2 === 0); await pause(d); }
+    evo.classList.add('tausch', 'blitz'); await pause(420); evo.classList.remove('hell'); evo.classList.add('fertig'); tx.textContent = `Dein ${alt.name} ist jetzt ${neu.name}!`; zeigeAbzeichen(); er.jubel = zeit; await pause(700); $('#evozu').hidden = false; $('#evozu').focus({ preventScroll: true });
+  }
+  $('#evozu').addEventListener('click', () => { evo.hidden = true; document.activeElement?.blur(); funken(er.x + .5, er.y + .3); });
   // Siegerehrung mit Konfetti
   const pokal = $('#pokal');
   function zeigePokal() {
-    loslassen(); $('#pokal p').textContent = `${HELDEN.find(h => h.id === ich.held)?.name || 'Du'} und das Team haben die Arena gewonnen!`; $('#pteam').innerHTML = team.map(id => `<img src="bilder/${id}.webp" alt="${artVon(id).name}">`).join(''); pokal.hidden = false; $('#pzu').focus({ preventScroll: true });
+    loslassen(); $('#pokal p').textContent = `${HELDEN.find(h => h.id === ich.held)?.name || 'Du'} und das Team haben die Arena gewonnen!`; $('#pteam').innerHTML = team.map(id => artVon(id, stand[id])).map(s => `<img src="bilder/${s.id}.webp" alt="${s.name}">`).join(''); pokal.hidden = false; $('#pzu').focus({ preventScroll: true });
     if (ruhig) return; const c = $('#konfetti'), q = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight; const t = Array.from({ length: 130 }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height, v: 90 + Math.random() * 150, r: Math.random() * 6, f: ['#3454c4', '#35c4d7', '#ef7a5f', '#ffffff', '#5bb53a'][(Math.random() * 5) | 0] })); let a = performance.now();
     (function bild(n) { if (pokal.hidden) return; const d = Math.min(.05, (n - a) / 1000); a = n; q.clearRect(0, 0, c.width, c.height); for (const k of t) { k.y += k.v * d; k.r += d * 4; if (k.y > c.height + 20) k.y = -20; q.save(); q.translate(k.x + Math.sin(k.r) * 14, k.y); q.rotate(k.r); q.fillStyle = k.f; q.fillRect(-6, -4, 12, 8); q.restore(); } requestAnimationFrame(bild); })(a);
   }
@@ -286,13 +301,13 @@ bilderBereit.then(() => {
     for (const s of SCHILDER) dinge.push([s.y + .95, () => g.drawImage(schild.c, s.x + .5 - schild.w / 2, s.y + .97 - schild.h, schild.w, schild.h)]);
     for (const [i, s] of STARTER.entries()) if (s.id !== partnerId) {
       const n = Math.floor(zeit / 2600 + i * 1.7), blick = ruhig ? 'down' : ['down', 'left', 'down', 'right', 'down'][(n * 3 + i) % 5];
-      dinge.push([s.y + .85, () => kleinesMonster(g, s.id, s.x + .5, s.y + .85, blick, 0, 0, ruhig ? 0 : Math.sin(zeit / 380 + i * 2) * .02)]);
+      dinge.push([s.y + .85, () => kleinerSpark(g, s.id, s.x + .5, s.y + .85, blick, 0, 0, ruhig ? 0 : Math.sin(zeit / 380 + i * 2) * .02)]);
     }
     if (partnerId) {
       const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * .1, y = fy + (fy - ich.vy) * .28, j = (zeit - er.jubel) / 260;
       if (ich.t < 1) er.still = zeit; else if (zeit - er.still > 700) er.dir = zuMir();
       const ph = lauf ? Math.sin(t * Math.PI) * (er.schritt % 2 ? 1 : -1) : 0, hoch = !ruhig && !lauf && j < 3 ? Math.abs(Math.sin(j * Math.PI)) * .28 : 0;
-      dinge.push([y + .84, () => kleinesMonster(g, partnerId, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);
+      dinge.push([y + .84, () => kleinerSpark(g, wer().id, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);
     }
     for (const l of leute) { if (zeit > (l.bis ?? 0)) { l.blick = l.dir; if (Math.random() < .5) l.blick = ['left', 'right', 'down', l.dir][(Math.random() * 4) | 0]; l.bis = zeit + 1800 + Math.random() * 3000; } dinge.push([l.y + .85, () => { if (l.id === 'bruno' && l.blick === 'up') { g.beginPath(); g.moveTo(l.x + .7, l.y + .3); g.lineTo(l.x + 1.05, l.y - .75); g.strokeStyle = '#6b4a30'; g.lineWidth = .05; g.stroke(); g.beginPath(); g.moveTo(l.x + 1.05, l.y - .75); g.lineTo(l.x + 1.05, l.y - .35); g.strokeStyle = '#ffffffb0'; g.lineWidth = .015; g.stroke(); ell(g, l.x + 1.05, l.y - .33, .05, .05); malt(g, '#e8705a', INK, .015); } figur(g, l.x + .5, l.y + .85, l.id, l.blick, 0); }]); }
     for (const t of DRAUSSEN) { const im = rede?.o.nr === t.nr || (Math.abs(ich.x - t.x) + Math.abs(ich.y - t.y) < 4), dx = ich.x - t.x, dy = ich.y - t.y, blick = im && (dx || dy) ? Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up' : t.dir; dinge.push([t.y + .85, () => { figur(g, t.x + .5, t.y + .85, trainerHeld(t.nr).id, blick, 0); if (partnerId && !besiegt.includes(t.nr) && !rede && Math.abs(ich.x - t.x) + Math.abs(ich.y - t.y) > 1) { const x = t.x + .5, y = t.y - 1.02 + (ruhig ? 0 : Math.sin(zeit / 220) * .06); rund(g, x - .15, y - .4, .3, .46, .1); malt(g, '#ef7a5f', INK, .035); g.beginPath(); g.moveTo(x, y - .31); g.lineTo(x, y - .15); malt(g, null, INK, .065); ell(g, x, y - .04, .035, .035); malt(g, INK, null); } }]); }
@@ -316,7 +331,7 @@ bilderBereit.then(() => {
     if (feldKampf.hidden) zeichne(); requestAnimationFrame(bildlauf);
   }
   $('#laden').remove(); ortPruefen(); zeigeAbzeichen();
-  const begruesse = () => { if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst dein erstes Monster!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); };
+  const begruesse = () => { if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst deinen ersten Spark!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); };
   if (ich.held) begruesse(); else oeffneHeld(begruesse);
   requestAnimationFrame(bildlauf);
 }).catch(e => { const l = document.querySelector('#laden'); if (l) l.textContent = 'Die Bilder konnten nicht geladen werden. Bitte lade die Seite neu.'; console.error(e); });
