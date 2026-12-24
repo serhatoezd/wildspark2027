@@ -1,6 +1,6 @@
 // Figuren: großer Kopf, kleiner Körper. Ansicht von vorne, von hinten und von der Seite, dazu Laufphasen.
 const PERSONEN = {
-  held: { haar: 'zacken', hf: '#34324f', auge: '#c9781c', haut: '#f6cfa9', jacke: '#e2503a', innen: '#fff3dc', hose: '#3d4a80', schuh: '#5b3a34', gurt: '#f7bf3d', art: 'kampf', mut: .09 },
+  held: { haar: 'zacken', hf: '#34324f', auge: '#c9781c', haut: '#f6cfa9', jacke: '#e2503a', innen: '#fff3dc', hose: '#3d4a80', schuh: '#5b3a34', gurt: '#f7bf3d', art: 'kampf', mutig: true },
   linde: { haar: 'dutt', hf: '#a7a9b8', auge: '#5a7a4a', haut: '#f3cdb0', jacke: '#fbfaf4', innen: '#77b37a', hose: '#6a5a80', schuh: '#5a4038', art: 'kittel', brille: true },
   mila: { haar: 'zoepfe', hf: '#d8692e', auge: '#4a8a3a', haut: '#fbd9bd', jacke: '#f4c445', innen: '#ffffff', hose: '#fbd9bd', schuh: '#7a4aa0', art: 'kleid', k: .86 },
   bruno: { haar: 'bart', hf: '#eeeae2', auge: '#4a6a8a', haut: '#e2ae86', jacke: '#5d8a5a', innen: '#c9a45c', hose: '#80624a', schuh: '#3f5a4a', art: 'weste', hut: '#c79a55', breit: 1.2 },
@@ -99,21 +99,33 @@ const FRISUR = {
       if (fr.rv) kopf(fr.rv, dunkel(p.hf, 1.06)); if (p.haar === 'schweif') kopf('M-.3-.85H.3L.25-.6H-.25Z', '#f2c14e', 1.4);
     } else {
       if (seite && fr.sh) kopf(fr.sh, dunkel(p.hf, .85));
-      const q = kopf(seite ? 'M-.95-.2Q-1 0-1.06 .22L-.96 .36Q-.95 .72-.55 .86Q0 1.02 .45 .86Q1 .62 .97-.1Q.9-1 0-1Q-.85-1-.95-.2Z' : 'M-.97-.1Q-1 .62-.45 .86Q0 1.02 .45 .86Q1 .62 .97-.1Q.9-1 0-1Q-.9-1-.97-.1Z', p.haut);
+      const q = kopf(p.mutig ? (seite ? 'M-.95-.2Q-1 0-1.09 .2L-.97 .33Q-1 .62-.84 .84Q-.66 1.02-.34 .97Q.25 .92 .62 .66Q1 .42 .97-.1Q.9-1 0-1Q-.85-1-.95-.2Z' : 'M-.97-.1Q-1 .45-.66 .72L-.24 1Q0 1.1 .24 1L.66 .72Q1 .45 .97-.1Q.9-1 0-1Q-.9-1-.97-.1Z') : seite ? 'M-.95-.2Q-1 0-1.06 .22L-.96 .36Q-.95 .72-.55 .86Q0 1.02 .45 .86Q1 .62 .97-.1Q.9-1 0-1Q-.85-1-.95-.2Z' : 'M-.97-.1Q-1 .62-.45 .86Q0 1.02 .45 .86Q1 .62 .97-.1Q.9-1 0-1Q-.9-1-.97-.1Z', p.haut);
       g.save(); g.translate(0, KY); g.scale(R, R);
       schatten(q, 'M-1.1-1H1.1V-.05Q.5-.3 0 0Q-.5-.3-1.1-.05Z', .14);
-      const ew = seite ? .15 : .2, eh = .29, ey = .22, streng = p.art === 'ruestung' ? .1 : 0, braue = streng || p.mut || 0;
-      for (const k of seite ? [-1] : [-1, 1]) {
+      const ew = seite ? .15 : .2, eh = .29, ey = .22, streng = p.art === 'ruestung' ? .1 : 0;
+      if (p.mutig) { // Kämpfergesicht: schmale, schräge Augen, starke Brauen, Grinsen, Pflaster
+        for (const k of seite ? [-1] : [-1, 1]) {
+          const X = v => seite ? -.98 + v * .86 : k * v, ix = X(seite ? .36 : .43), rx = seite ? .11 : .14;
+          const w = f(`M${X(.18)} .1Q${X(.44)} -.1 ${X(.7)} -.02Q${X(.76)} .28 ${X(.62)} .43Q${X(.42)} .52 ${X(.25)} .42Z`, '#fff', 0);
+          g.save(); g.clip(w); kreis(ix, .22, rx * 1.05, .26, p.auge); kreis(ix, .18, rx * .62, .15, '#22181e'); g.restore(); kreis(ix - .06, .1, .055, .07, '#fff');
+          f(`M${X(.15)} .13Q${X(.44)} -.11 ${X(.71)} -.03L${X(.76)} .09`, null, .1); f(`M${X(.32)} .47Q${X(.44)} .51 ${X(.58)} .46`, null, .04);
+          f(`M${X(.12)} -.12Q${X(.5)} -.34 ${X(.8)} -.22Q${X(.5)} -.24 ${X(.14)} -.01Z`, dunkel(p.hf, .7), .03);
+        }
+        if (!seite) f('M.02 .5L-.05 .6H.03', null, .05, '#a8654e');
+        const m = f(seite ? 'M-.9 .66Q-.7 .74-.5 .6Q-.54 .82-.72 .83Q-.86 .8-.9 .66Z' : 'M-.22 .7Q.06 .78 .3 .62Q.24 .89 .04 .89Q-.14 .88-.22 .7Z', '#a8433f', 0);
+        g.save(); g.clip(m); f('M-1 .5H1V.75H-1Z', '#fff', 0); g.restore(); f(seite ? 'M-.9 .66Q-.7 .74-.5 .6Q-.54 .82-.72 .83Q-.86 .8-.9 .66Z' : 'M-.22 .7Q.06 .78 .3 .62Q.24 .89 .04 .89Q-.14 .88-.22 .7Z', null, .055);
+        g.save(); g.translate(seite ? -.24 : .62, .6); g.rotate(-.45); f('M-.16-.07H.16V.07H-.16Z', '#fff1cf', .035); f('M-.05-.07V.07M.05-.07V.07', null, .025, '#c99a6a'); g.restore();
+      } else for (const k of seite ? [-1] : [-1, 1]) {
         const ex = seite ? .56 : .43; kreis(k * ex, ey, ew, eh, '#fff'); g.save(); g.clip(); kreis(k * ex * (seite ? 1.06 : .96), ey + eh * .08, ew * .76, eh * .86, p.auge); kreis(k * ex * (seite ? 1.08 : .96), ey - eh * .1, ew * .46, eh * .5, '#22181e'); g.restore();
         kreis(k * ex * .96 - ew * .28, ey - eh * .38, ew * .3, eh * .26, '#fff');
         f(`M${k * (ex - ew * 1.05)} ${ey - eh * .72}Q${k * ex} ${ey - eh * 1.32} ${k * (ex + ew * 1.2)} ${ey - eh * .45}`, null, .1);
-        f(`M${k * (ex - ew * .8)} ${ey - eh * 1.75 + braue}Q${k * ex} ${ey - eh * 2} ${k * (ex + ew)} ${ey - eh * 1.65 - braue}`, null, p.haar === 'bart' ? .15 : .07, p.haar === 'bart' ? '#d8d2c6' : dunkel(p.hf, .6));
+        f(`M${k * (ex - ew * .8)} ${ey - eh * 1.75 + streng}Q${k * ex} ${ey - eh * 2} ${k * (ex + ew)} ${ey - eh * 1.65 - streng}`, null, p.haar === 'bart' ? .15 : .07, p.haar === 'bart' ? '#d8d2c6' : dunkel(p.hf, .6));
         kreis(seite ? -.35 : k * .63, ey + eh + .12, .15, .08, '#ee7f7066'); if (p.brille) kreis(k * ex, ey + .02, seite ? .24 : .3, .33, null, .06, '#7a4a3a');
       }
       if (p.brille) f(seite ? `M-.32 ${ey}L.4 ${ey - .06}` : `M-.13 ${ey}H.13`, null, .06, '#7a4a3a');
-      if (!seite) f('M-.03 .53L.04 .59', null, .055, '#a8654e');
+      if (!seite && !p.mutig) f('M-.03 .53L.04 .59', null, .055, '#a8654e');
       if (seite ? fr.sb : fr.b) f(seite ? fr.sb : fr.b, p.hf, 1.7 / R);
-      const my = .75 + (fr.b ? .06 : 0), mx = seite ? -.68 : 0, mw = seite ? .11 : .17; streng ? f(`M${mx - .12} ${my}Q${mx + .08} ${my + .04} ${mx + .18} ${my - .07}`, null, .065) : f(`M${mx - mw} ${my - .03}Q${mx} ${my + .19} ${mx + mw} ${my - .03}Z`, '#a8433f', .055);
+      const my = .75 + (fr.b ? .06 : 0), mx = seite ? -.68 : 0, mw = seite ? .11 : .17; p.mutig || (streng ? f(`M${mx - .12} ${my}Q${mx + .08} ${my + .04} ${mx + .18} ${my - .07}`, null, .065) : f(`M${mx - mw} ${my - .03}Q${mx} ${my + .19} ${mx + mw} ${my - .03}Z`, '#a8433f', .055));
       const vq = f(seite ? fr.s : fr.v, p.hf, 1.7 / R); if (fr.gv) f(seite ? fr.gs : fr.gv, '#ffb52e', 1.3 / R); g.save(); g.clip(vq); f('M-.72-.7Q-.3-.93 .3-.86', null, .13, '#ffffff66'); g.restore();
       if (seite && fr.sv) f(fr.sv, dunkel(p.hf, .9), 1.7 / R);
       if (p.haar === 'schweif') f(seite ? 'M.5-1.1L.82-.95L.98-.55L.7-.55L.42-.85Z' : 'M.55-1.12Q.85-1.1 1-.82L.78-.72Q.68-.9 .48-.96Z', '#f2c14e', 1.4 / R);
