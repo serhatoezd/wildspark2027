@@ -95,9 +95,13 @@ test('jede Entwicklung ist beim Mitlaufen deutlich größer als die Form davor',
 
 const alleAttacken = () => { const m = new Map(); for (const l of Object.values(R.ATTACKEN)) for (const a of l) if (!m.has(a.name)) m.set(a.name, a); return [...m.values()]; };
 test('jede Attacke hat eine eigene Wirkung, eigene Texte und eine eigene Animation', () => {
-  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 72);
+  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 56);
   for (const { name, el, staerke, trifft, kurz, text, mal, effekt, ...rest } of alle) { const k = (staerke ? 'Angriff ' : 'Hilfe ') + JSON.stringify(rest, (_, v) => typeof v === 'number' ? Math.sign(v) : v); // auch nur andere Zahlen zählen als dasselbe
     assert.ok(!sig.has(k), `${name} macht dasselbe wie ${sig.get(k)}: ${k}`); sig.set(k, name); assert.ok(Object.keys(rest).length, name); assert.ok(kurz && kurz.length <= 27 && text, name); assert.ok(!txt.has(text) && !txt.has(kurz), name); txt.add(text); txt.add(kurz); if (el === 'normal' || !staerke) assert.ok(new RegExp(`async '?${name}'?\\(`).test(fx), 'keine Animation: ' + name); }
+});
+test('jeder Spark hat eine Attacke, die nur er kann, und gleiche Namen wirken überall gleich', () => {
+  const wer = new Map(), wirkt = new Map(); for (const [id, l] of Object.entries(R.ATTACKEN)) for (const { staerke, ...a } of l) { wer.set(a.name, [...(wer.get(a.name) || []), id]); if (wirkt.has(a.name)) assert.deepEqual(a, wirkt.get(a.name), a.name); wirkt.set(a.name, a); }
+  for (const [id, l] of Object.entries(R.ATTACKEN)) { assert.deepEqual(wer.get(l[2].name), [id], id); assert.equal(new Set(l.map(a => a.name)).size, 4, id); }
 });
 test('alle Attacken laufen in tausenden Kämpfen ohne Fehler, keine ist nutzlos oder übermächtig', () => {
   const z = zufall(11), ids = Object.keys(R.ATTACKEN), kosten = [];
@@ -107,7 +111,7 @@ test('alle Attacken laufen in tausenden Kämpfen ohne Fehler, keine ist nutzlos 
 test('Zustände: Schlaf kostet eine Runde, Laden trifft danach, Schutzhaus blockt, Schneide geht durch', () => {
   const neu = id => R.kaempfer(R.artVon(id), 12, null, R.ATTACKEN[id]), f = () => .5; let a = neu('fizzferret'), b = neu('pebbladillo');
   const d = a.att[2]; assert.equal(R.fuehreAus(d, a, b, f).art, 'laden'); assert.equal(R.zwang(a), d); assert.equal(R.fuehreAus(d, a, b, f).art, 'treffer'); assert.equal(R.zwang(a), null);
-  a = neu('mosskit'); a.kp = 5; R.fuehreAus(a.att[3], a, b, f); assert.ok(a.kp > 20 && R.zwang(a).pause); assert.equal(R.vorZug(a, f).darf, false); assert.equal(R.zwang(a), null); assert.equal(R.vorZug(a, f).darf, true); assert.deepEqual(a.zustand, {});
+  a = neu('mosskit'); a.zustand.schlaf = 2; assert.ok(R.zwang(a).pause); assert.equal(R.vorZug(a, f).darf, false); assert.equal(R.zwang(a), null); assert.equal(R.vorZug(a, f).darf, true); assert.deepEqual(a.zustand, {});
   a = neu('swirlsnail'); b = neu('leafhog'); R.fuehreAus(a.att[3], a, b, f); assert.equal(R.fuehreAus(b.att[1], b, a, f).art, 'daneben'); assert.equal(R.fuehreAus(b.att[1], b, a, f).art, 'treffer'); R.fuehreAus(a.att[3], a, b, f); const c = neu('chompetal'); assert.equal(R.fuehreAus(c.att[1], c, a, f).art, 'treffer');
   a = neu('lavimp'); a.zustand.brand = 3; a.kraft = 2; R.frisch(a); assert.equal(a.kraft, 0); assert.equal(a.zustand.brand, 3); assert.ok(R.zuerst(neu('pebbladillo'), neu('fizzferret'), f, null, { zuletzt: true }) && R.zuerst(neu('pebbladillo'), neu('fizzferret'), f, { zuerst: true }));
 });

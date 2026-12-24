@@ -36,7 +36,7 @@
   const fang = $('#kfang'), wechsel = $('#kwechsel'), aktionen = $('#kaktionen');
   const vonHinten = id => `bilder/${id}-hinten.webp`;
   function maleKnoepfe(ich, w, lage) {
-    knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el, a.name, [a.kurz, passt(a, w)], a, !a.rest));
+    knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el + (a === ich.att[2] ? ' spezial' : ''), a.name, [a.kurz, passt(a, w)], a, !a.rest));
     const da = lage.team.includes(w.id); fang.hidden = !!lage.trainer; fang.querySelector('span').textContent = da ? 'Hast du schon' : `Fangen (${lage.baelle})`; fang.disabled = da || !lage.baelle; flucht.textContent = lage.trainer ? 'Aufgeben' : 'Weglaufen';
     wechsel.textContent = 'Wechseln'; wechsel.disabled = !lage.team.some(id => id !== ich.platz && lage.stand[id].kp > 0); flucht.disabled = false;
   }
