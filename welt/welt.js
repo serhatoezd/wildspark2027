@@ -318,7 +318,7 @@ bilderBereit.then(() => {
       dinge.push([s.y + .85, () => kleinerSpark(g, s.id, s.x + .5, s.y + .85, blick, 0, 0, ruhig ? 0 : Math.sin(zeit / 380 + i * 2) * .02)]);
     }
     if (partnerId) {
-      const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * .1, y = fy + (fy - ich.vy) * .28, j = (zeit - er.jubel) / 260;
+      const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * (STARTER.includes(wer()) ? .1 : .34), /* breite Sparks brauchen seitlich mehr Abstand */ y = fy + (fy - ich.vy) * .28, j = (zeit - er.jubel) / 260;
       if (ich.t < 1) er.still = zeit; else if (zeit - er.still > 700) er.dir = zuMir();
       const ph = lauf ? Math.sin(t * Math.PI) * (er.schritt % 2 ? 1 : -1) : 0, hoch = !ruhig && !lauf && j < 3 ? Math.abs(Math.sin(j * Math.PI)) * .28 : 0;
       dinge.push([y + .84, () => kleinerSpark(g, wer().id, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);
