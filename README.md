@@ -1,16 +1,9 @@
 # Wildspark
 
-Monster-Kampfspiel für den Browser: drei Monster wählen, fünf Gegner besiegen, Champion werden.
+Monster-Abenteuer für den Browser (im Aufbau): Dorf Lichtenau, Raschelwiese, Silberbach.
 
-- **Spielen:** `index.html` im Browser öffnen
+- **Spielen:** https://serhatoezd.github.io/wildspark2027/welt/
 - **Tests:** `node --test`
-- `logic.js` Regeln und Werte, `art.js` Zeichnungen, `game.js` Ablauf, `style.css` Aussehen
-- Konzept: [docs/konzept.md](docs/konzept.md)
-
-## Neue Welt (im Aufbau)
-
-`welt/index.html` ist das neue Abenteuer zum Herumlaufen: Dorf Lichtenau, Raschelwiese, Silberbach.
-
 - `welt/karte.js` Karte, Leute und Texte, `welt/malen.js` Landschaft, `welt/figuren.js` Personen, `welt/partner.js` Starter klein für die Welt, `welt/welt.js` Ablauf
 - Steuerung: Pfeiltasten oder WASD, Umschalt zum Rennen, Leertaste zum Reden, am Handy Steuerkreuz und Knöpfe
 
