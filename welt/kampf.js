@@ -12,11 +12,11 @@
   let platz = null;
   function stelleAuf() {
     const w = feld.clientWidth, h = feld.clientHeight, hf = h - $('#kunten').offsetHeight - 10, breit = Math.min(w, 1250), l = (w - breit) / 2, m = Math.round(Math.min(breit * .42, hf * (h <= 480 ? .62 : .5), 360));
-    const p = { wild: { x: l + breit * .74, y: hf * .68 }, ich: { x: l + breit * (w > 640 ? .37 : .33), y: hf * .95 }, held: { x: Math.max(m * .3, l + breit * .12), y: hf * .66 } };
-    if (h <= 480 && w > 560) { p.wild = { x: w * .65, y: hf * .84 }; p.ich = { x: w * .45, y: hf * .97 }; p.held = { x: w * .32, y: hf * .82 }; } // Handy quer: zwischen den Schildern
+    const p = { wild: { x: l + breit * .74, y: hf * .68 }, ich: { x: l + breit * (w > 640 ? .37 : .33), y: hf * .95 } };
+    if (h <= 480 && w > 560) { p.wild = { x: w * .65, y: hf * .84 }; p.ich = { x: w * .45, y: hf * .97 }; } // Handy quer: zwischen den Schildern
     const setze = (e, q, b) => { e.style.width = e.style.height = b + 'px'; e.style.left = q.x - b / 2 + 'px'; e.style.top = q.y - b + 'px'; };
-    setze($('#kwild'), p.wild, m); setze($('#kich'), p.ich, Math.round(m * 1.06)); setze($('#kheld'), p.held, Math.round(m * .86));
-    maleSzene(platz.art, $('#kbild'), $('#kmitte'), $('#kvorn'), { w, h, hf, m, ...p, el: platz.el, elw: platz.elw });
+    setze($('#kwild'), p.wild, m); setze($('#kich'), p.ich, Math.round(m * 1.06));
+    maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kmitte'), $('#kvorn'), { w, h, hf, m, ...p, el: platz.el, elw: platz.elw, saat: platz.saat });
     const d = Math.min(devicePixelRatio || 1, 2); fx.width = w * d; fx.height = h * d;
   }
   addEventListener('resize', () => { if (!feld.hidden) stelleAuf(); });
@@ -74,7 +74,7 @@
   // Sparkball fliegt, klappt auf, das Monster wird zum Funken, der Ball wackelt
   const laeuft = (e, bilder, opt) => ruhig ? Promise.resolve() : e.animate(bilder, { fill: 'forwards', ...opt }).finished.catch(() => {});
   async function wirf(w, ew, z) {
-    const ball = $('#kball'), h = $('#kheld'), m = ew.offsetWidth, g = Math.max(46, m * .3), x = ew.offsetLeft + m / 2, y = ew.offsetTop + m, x0 = h.offsetLeft + h.offsetWidth * .8, y0 = h.offsetTop + h.offsetHeight * .6, p = fangChance(w), ok = z() < p, wackler = ok ? 3 : 1 + Math.floor(z() * 2);
+    const ball = $('#kball'), m = ew.offsetWidth, g = Math.max(46, m * .3), x = ew.offsetLeft + m / 2, y = ew.offsetTop + m, x0 = -g, y0 = y + m * .5, p = fangChance(w), ok = z() < p, wackler = ok ? 3 : 1 + Math.floor(z() * 2);
     ball.style.cssText = `width:${g}px;left:${x - g / 2}px;top:${y - g * 1.15}px`; ball.className = ''; ball.hidden = false;
     await laeuft(ball, [{ transform: `translate(${x0 - x}px,${y0 - y}px) rotate(-500deg) scale(.7)` }, { transform: `translate(${(x0 - x) / 2}px,${(y0 - y) / 2 - m * .55}px) rotate(-250deg)`, easing: 'ease-in' }, { transform: `translate(0,${-m * .35}px) rotate(0)` }], { duration: 620, easing: 'ease-out' });
     ball.className = 'offen'; const weg = laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(.5)', filter: 'brightness(4)', opacity: 1, offset: .5 }, { transform: 'scale(.05)', filter: 'brightness(6)', opacity: 0 }], { duration: 460 }); flug('heilen', ew, ew, 14); await weg; ew.style.opacity = 0; ball.className = 'voll'; await pause(160);
@@ -86,7 +86,7 @@
     return ok;
   }
   let zeige = () => {};
-  // lage: { team, stand, baelle, x, y, held } wird im Kampf verändert. Ergebnis: 'sieg', 'gefangen', 'flucht' oder 'niederlage'
+  // lage: { team, stand, baelle, x, y } wird im Kampf verändert. Ergebnis: 'sieg', 'gefangen', 'flucht' oder 'niederlage'
   globalThis.kaempfe = async lage => {
     const { team, stand } = lage, w = wildesMonster(lage.y, z), ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild'), drin = new Map();
     let ich, s, st;
@@ -95,7 +95,7 @@
     zeige = () => { balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); };
     const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; await ei.decode().catch(() => {}); zeige(); await laeuft(ei, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 380 }); await sag(`Los, ${s.name}!`); };
     hole(team.find(id => stand[id].kp > 0) || team[0]);
-    ew.src = bild(w.id); ew.alt = w.name; ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kball').hidden = true; tw.className = 'tafel ' + w.el; ew.className = ''; maleKnoepfe(ich, w, lage); text.textContent = ''; $('#kheld').style.backgroundImage = `url(bilder/${lage.held}.webp)`; platz = { art: szeneFuer(lage.x, lage.y, z), el: s.el, elw: w.el };
+    ew.src = bild(w.id); ew.alt = w.name; ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kball').hidden = true; tw.className = 'tafel ' + w.el; ew.className = ''; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: ortFuer(lage.x, lage.y), zeit: zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el };
     feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); feld.classList.add('los'); await pause(600); feld.classList.remove('los');
     let ende; const wildDran = () => zug(wildWahl(w, ich, z), w, ich, ew, ei, 'zurueck');
     await sag(`Ein wildes ${w.name} raschelt aus dem Gras!`);

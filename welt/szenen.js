@@ -1,10 +1,18 @@
-// Kampfplätze: 'wiese' (Tag, im hohen Gras), 'wald', 'bach' (Sonnenuntergang) und 'nacht'. Alles aus teile.webp und boden.webp.
-const szeneFuer = (x, y, z) => { const nass = [-3, -2, -1, 0, 1, 2, 3].some(i => KARTE[y + i]?.[x] === '~'), r = z(); return r < .25 ? 'nacht' : nass ? 'bach' : r < .6 ? 'wald' : 'wiese'; };
+// Kampfplätze passend zum Ort: 'dorf', 'wiese', 'wald', 'bach' oder 'tor', dazu Tag, Abend oder Nacht. Alles aus teile.webp und boden.webp.
+const ortFuer = (x, y) => {
+  if (y < 9) return 'tor';
+  if ([-3, -2, -1, 1, 2, 3].some(i => KARTE[y + i]?.[x] === '~')) return 'bach';
+  if (y >= 17) return 'dorf';
+  let b = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (KARTE[y + j]?.[x + i] === 'T') b++;
+  return b >= 3 ? 'wald' : 'wiese';
+};
+const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' : 'nacht'; };
 {
+  const TON = { tag: null, abend: '#ffb98a', nacht: '#4a63ad' }, HIMMEL = { tag: ['#58b8f0', '#a9dff7', '#eafaf2'], abend: ['#5a4a9a', '#e8697a', '#ffb36a', '#ffe3a0'], nacht: ['#0d1440', '#22357a', '#3f6aa0'] };
   const LICHT = { feuer: '#ffb347', wasser: '#7fd4ff', pflanze: '#c8ff9a' };
-  // o: w, h Bildgröße; hf Höhe über der Knopfkarte; m Monstergröße; wild, ich, held: Fußpunkte; el, elw: Typen
-  globalThis.maleSzene = (art, hinten, mitte, vorne, o) => {
-    const { w, h, hf, m, wild, ich, held } = o, d = Math.min(devicePixelRatio || 1, 2), z = rnd(1 + Math.floor(Math.random() * 1e6)), e = m / 300;
+  // o: w, h Bildgröße; hf Höhe über der Knopfkarte; m Monstergröße; wild, ich: Fußpunkte; el, elw: Typen; saat: gleiches Bild beim Drehen des Handys
+  globalThis.maleSzene = (art, zeit, hinten, mitte, vorne, o) => {
+    const { w, h, hf, m, wild, ich } = o, d = Math.min(devicePixelRatio || 1, 2), z = rnd(o.saat), e = m / 300;
     let g; const auf = c => { c.width = w * d; c.height = h * d; g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingQuality = 'high'; };
     auf(hinten);
     const teil = (n, x, y, b, sp) => { const [i, j, p, q] = TEILE[n], k = b * q / p; g.save(); g.translate(x, y); if (sp) g.scale(-1, 1); g.drawImage(teileBild, i, j, p, q, -b / 2, -k, b, k); g.restore(); };
@@ -17,47 +25,62 @@ const szeneFuer = (x, y, z) => { const nass = [-3, -2, -1, 0, 1, 2, 3].some(i =>
     const schatten = (p, b, a = .5) => { const v = g.createRadialGradient(0, 0, 0, 0, 0, 1); v.addColorStop(0, `rgba(18,50,30,${a})`); v.addColorStop(.6, `rgba(18,50,30,${a * .65})`); v.addColorStop(1, 'rgba(18,50,30,0)'); g.save(); g.translate(p.x, p.y - 4 * e); g.scale(b, b * .22); g.fillStyle = v; g.fillRect(-1, -1, 2, 2); g.restore(); };
     const reihe = (y, b, x0, x1) => { for (let x = x0; x < x1; x += b * .5) teil('gras', x + z() * b * .1, y + z() * b * .08, b, z() > .5); };
     const wald = (y, b, arten, dicht = .6) => { for (let i = 0, x = -b * .2; x < w + b * .5; i++, x += b * dicht) teil(arten[Math.floor(z() * arten.length)], x, y + (i % 2) * b * .1 + z() * b * .05, b * (.9 + z() * .25), z() > .5); };
-    const u = wild.y - m * .72; let vorneTon, gross = 175 * e;
+    const u = wild.y - m * .72, gross = 175 * e, dunkel = zeit === 'nacht';
+    // Färbt alles bisher Gemalte in die Tageszeit; auf leeren Stellen bleibt es durchsichtig
+    const toene = () => { const t = TON[zeit]; if (!t) return; const c = document.createElement('canvas'), q = g.canvas; c.width = q.width; c.height = q.height; const k = c.getContext('2d'); k.drawImage(q, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = t; k.fillRect(0, 0, c.width, c.height); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.drawImage(c, 0, 0); g.restore(); };
+    const himmel = () => {
+      const sx = w * .5; verlauf(0, u + 10, HIMMEL[zeit]);
+      if (zeit === 'tag') { for (const [x, y, r] of [[.2, .42, 1], [.55, .22, .8], [.86, .5, 1.1]]) { g.fillStyle = '#ffffffd0'; g.beginPath(); for (const [a, b, c] of [[-34, 5, 22], [0, -7, 31], [34, 4, 24], [12, 9, 22], [-14, 9, 22]]) { const X = w * x + a * r * e * 1.3, Y = u * y + b * r * e * 1.3, R = c * r * e * 1.2; g.moveTo(X + R, Y); g.arc(X, Y, R, 0, 7); } g.fill(); } }
+      if (zeit === 'abend') { glanz(sx, u - 10, m * 1.4, '#fff3b8', 'ee'); g.fillStyle = '#fff6cf'; ell(g, sx, u - m * .2, m * .19, m * .19); g.fill(); }
+      if (dunkel) { g.fillStyle = '#fff'; for (let i = 0; i < 110; i++) { g.globalAlpha = .35 + z() * .65; ell(g, z() * w, z() * u, .7 + z() * 1.3, .7 + z() * 1.3); g.fill(); } g.globalAlpha = 1; glanz(sx, u * .5, m * .8, '#dfe9ff', 'aa'); g.fillStyle = '#fbf6dc'; ell(g, sx, u * .5, m * .15, m * .15); g.fill(); }
+    };
+    const huegel = () => { g.fillStyle = '#8fc9b0'; g.beginPath(); g.moveTo(0, u + 4); for (let x = 0; x <= w + 10; x += 10) g.lineTo(x, u - m * .26 + Math.sin(x / (170 * e) + 1) * m * .1 + Math.sin(x / (61 * e)) * m * .025); g.lineTo(w, u + 4); g.fill(); };
+    // Sandweg, der nach hinten schmaler wird
+    const pfad = (ziel, breit) => { const p = new Path2D(), b = breit * e, v = u + 8 * e; p.moveTo(ziel - b * .16, v); p.bezierCurveTo(ziel - b * .3, u + (h - u) * .3, w * .42 - b, u + (h - u) * .45, w * .4 - b * 1.4, h + 9); p.lineTo(w * .4 + b * 1.5, h + 9); p.bezierCurveTo(w * .5 + b, u + (h - u) * .45, ziel + b * .5, u + (h - u) * .3, ziel + b * .16, v); p.closePath(); g.save(); g.lineJoin = 'round'; g.strokeStyle = '#3f8a2c'; g.lineWidth = 7 * e; g.stroke(p); g.fillStyle = muster(1, Math.max(.6, .85 * e)); g.fill(p); g.restore(); };
+    const zaun = (y, x0, x1, b) => { for (let x = x0; x < x1; x += b * .93) teil('zaun', x + b / 2, y, b); };
 
+    // Himmel und Landschaft getrennt, damit die Tageszeit nur die Landschaft färbt
+    const flach = art === 'wiese' || art === 'wald'; if (!flach) himmel();
+    const himmelBild = document.createElement('canvas'); himmelBild.width = hinten.width; himmelBild.height = hinten.height; himmelBild.getContext('2d').drawImage(hinten, 0, 0); g.clearRect(0, 0, w, h);
     if (art === 'wiese') {
       g.fillStyle = muster(0, Math.max(.75, 1.05 * e)); g.fillRect(0, 0, w, h);
       wald(u - 34 * e, 220 * e, ['baum', 'apfel', 'tanne', 'baum'], .48); wald(u + 14 * e, 220 * e, ['baum', 'apfel', 'tanne'], .5); verlauf(u - 20 * e, u + 70 * e, ['#1d4f2640', '#1d4f2600']);
-      const weg = ich.y - m * .12, p = new Path2D(); p.moveTo(-20, weg); p.bezierCurveTo(w * .25, weg - 26 * e, w * .4, weg + 40 * e, w * .6, weg + 14 * e); p.bezierCurveTo(w * .78, weg - 14 * e, w * .9, weg + 24 * e, w + 20, weg); p.lineTo(w + 20, h + 20); p.lineTo(-20, h + 20); p.closePath();
-      g.fillStyle = muster(1, Math.max(.75, 1.05 * e)); g.fill(p); g.lineWidth = 9 * e; g.strokeStyle = '#3f8a2c'; g.stroke(p);
-      for (let y = wild.y - m * .3; y < wild.y + 4; y += 34 * e) reihe(y, 150 * e, wild.x - m * .8, wild.x + m * .85);
-      teil('weiss', w * .5, wild.y - m * .2, 64 * e); teil('gelb', held.x + m * .45, held.y - m * .5, 70 * e);
+      teil('stein', w * .08, wild.y - m * .1, 90 * e); teil('busch', w * .24, wild.y - m * .28, 130 * e); teil('weiss', w * .5, wild.y - m * .2, 64 * e); teil('gelb', w * .13, ich.y - m * .5, 70 * e); teil('weiss', w * .66, ich.y - m * .1, 60 * e);
     } else if (art === 'wald') {
       verlauf(0, h, ['#0f4a3a', '#2f8a45', '#1f6a35']); ebene(() => wald(u + 40 * e, 330 * e, ['tanne', 'baum'], .42), '#0c3b3066', 5); ebene(() => wald(u + 88 * e, 290 * e, ['baum', 'apfel', 'tanne'], .7), '#0f4a3a26', 2);
-      ebene(() => { for (let i = 0; i < 4; i++) { const x = w * (.12 + i * .25 + z() * .06), b = (70 + z() * 90) * e, v = g.createLinearGradient(0, 0, 0, wild.y); v.addColorStop(0, '#fff3a870'); v.addColorStop(1, '#fff3a800'); g.fillStyle = v; g.beginPath(); g.moveTo(x + 120 * e, 0); g.lineTo(x + 120 * e + b, 0); g.lineTo(x + b - 90 * e, wild.y); g.lineTo(x - 130 * e, wild.y); g.fill(); } }, null, 7);
+      if (!dunkel) ebene(() => { for (let i = 0; i < 4; i++) { const x = w * (.12 + i * .25 + z() * .06), b = (70 + z() * 90) * e, v = g.createLinearGradient(0, 0, 0, wild.y); v.addColorStop(0, '#fff3a870'); v.addColorStop(1, '#fff3a800'); g.fillStyle = v; g.beginPath(); g.moveTo(x + 120 * e, 0); g.lineTo(x + 120 * e + b, 0); g.lineTo(x + b - 90 * e, wild.y); g.lineTo(x - 130 * e, wild.y); g.fill(); } }, null, 7);
       ebene(() => { for (let y = u + 95 * e; y < wild.y + 6; y += 38 * e) reihe(y, gross, -40, w + 80); }, '#0f3f2c55');
       ebene(() => { for (let y = wild.y + 34 * e; y < ich.y; y += 40 * e) reihe(y, gross * 1.12, -40, w + 80); }, '#0f3f2c1c');
     } else if (art === 'bach') {
-      verlauf(0, u, ['#5a4a9a', '#e8697a', '#ffb36a', '#ffe3a0']); const sx = w * .5; glanz(sx, u - 10, m * 1.4, '#fff3b8', 'ee'); g.fillStyle = '#fff6cf'; ell(g, sx, u - m * .16, m * .2, m * .2); g.fill();
-      g.fillStyle = '#8a5f9c'; g.beginPath(); g.moveTo(0, u); for (let x = 0; x <= w + 10; x += 10) g.lineTo(x, u - m * .24 + Math.sin(x / (170 * e)) * m * .11 + Math.sin(x / (61 * e)) * m * .03); g.lineTo(w, u); g.fill();
-      ebene(() => wald(u + 6, 125 * e, ['tanne', 'baum', 'tanne'], .5), '#6b3a3ea8', 3);
-      const v = wild.y - m * .34; g.fillStyle = muster(2, Math.max(.6, .9 * e)); g.fillRect(0, u, w, v - u + 20); verlauf(u, v + 20, ['#ffb37a', '#c98ad0'], 'multiply'); g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = '#ffe9a880'; for (let i = 0; i < 24; i++) { const y = u + 4 + z() * (v - u), b = (20 + z() * 80) * e; rund(g, sx - b / 2 + (z() - .5) * (y - u + 30) * 1.6, y, b, 3, 1.5); g.fill(); } g.restore();
-      ebene(() => tiefe(v + 8), '#ff8a4a30'); ebene(() => { for (let x = -10; x < w + 60; x += (50 + z() * 30) * e) teil('stein', x, v + 26 * e + z() * 10, (62 + z() * 40) * e, z() > .5); }, '#c9604a40');
-      teil('weiss', w * .54, ich.y - m * .5, 56 * e); vorneTon = '#ff8a4a30';
+      huegel(); ebene(() => wald(u + 6, 135 * e, ['tanne', 'baum', 'tanne', 'apfel'], .5), '#2f7a5a40', 2);
+      const v = wild.y - m * .3; g.fillStyle = muster(2, Math.max(.6, .9 * e)); g.fillRect(0, u, w, v - u + 20); g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = zeit === 'tag' ? '#ffffff70' : '#ffe9a880'; for (let i = 0; i < 24; i++) { const y = u + 4 + z() * (v - u), b = (20 + z() * 80) * e; rund(g, w * .5 - b / 2 + (z() - .5) * (y - u + 30) * 1.6, y, b, 3, 1.5); g.fill(); } g.restore();
+      for (const x of [.12, .4, .93]) teil('rose', w * x, u + (v - u) * (.5 + z() * .3), 76 * e, z() > .5);
+      ebene(() => tiefe(v + 8)); for (let x = -10; x < w + 60; x += (50 + z() * 30) * e) teil('stein', x, v + 26 * e + z() * 10, (62 + z() * 40) * e, z() > .5);
+      teil('weiss', w * .54, ich.y - m * .5, 56 * e); teil('gelb', w * .1, wild.y + m * .1, 62 * e);
+    } else if (art === 'dorf') {
+      huegel(); ebene(() => wald(u + 2, 105 * e, ['tanne', 'baum', 'baum'], .5), '#a9dcc84d', 2); ebene(() => tiefe(u - 2)); pfad(w * .47, 74);
+      const breit = Math.max(1, Math.round(w / (560 * e))), H = ['zuhause', 'heilhaus', 'labor']; for (let i = 0; i < breit * 3; i++) { const x = w * (i + .5) / (breit * 3) + (z() - .5) * 20 * e; if (Math.abs(x - w * .47) < 70 * e) continue; teil('baum', x + 92 * e, u + 12 * e, 86 * e); teil(H[(i + 3 * breit - (breit * 3 >> 1)) % 3], x, u + 22 * e, 156 * e); }
+      zaun(u + 40 * e, -10, w * .47 - 34 * e, 74 * e); zaun(u + 40 * e, w * .47 + 28 * e, w + 20, 74 * e);
+      teil('schild', w * .47 + 66 * e, u + 74 * e, 44 * e); teil('busch', w * .05, wild.y - m * .1, 130 * e); teil('gelb', w * .6, ich.y - m * .42, 60 * e); teil('weiss', w * .16, wild.y + m * .06, 54 * e);
     } else {
-      verlauf(0, u + 20, ['#0d1440', '#22357a', '#3f6aa0']); g.fillStyle = '#fff'; for (let i = 0; i < 110; i++) { g.globalAlpha = .35 + z() * .65; ell(g, z() * w, z() * u, .7 + z() * 1.3, .7 + z() * 1.3); g.fill(); } g.globalAlpha = 1; const mx = w * .5; glanz(mx, u * .45, m * .8, '#dfe9ff', 'aa'); g.fillStyle = '#fbf6dc'; ell(g, mx, u * .45, m * .16, m * .16); g.fill();
-      ebene(() => wald(u + 16 * e, 175 * e, ['tanne', 'baum', 'tanne'], .4), '#0b2440c4', 3); ebene(() => { tiefe(u + 6); teil('tanne', w * .02, held.y - m * .5, 230 * e); teil('busch', w * .97, wild.y - m * .22, 130 * e); teil('stein', w * .52, wild.y - m * .3, 84 * e); }, '#0a2a4a98');
-      glanz(wild.x, wild.y - m * .4, m * 1.1, LICHT[o.elw], '88'); glanz(ich.x, ich.y - m * .4, m * 1.1, LICHT[o.el], '77'); vorneTon = '#0a2a4a80';
+      huegel(); ebene(() => tiefe(u - 2)); pfad(w * .46, 92);
+      wald(u + 14 * e, 180 * e, ['tanne', 'baum', 'apfel', 'tanne'], .45); teil('tor', w * .46, u + 34 * e, 330 * e);
+      for (const x of [-1, 1]) teil('stein', w * .46 + x * 205 * e, u + 46 * e, 84 * e, x > 0); teil('busch', w * .97, wild.y - m * .1, 130 * e); teil('stein', w * .06, wild.y, 100 * e); teil('weiss', w * .62, ich.y - m * .4, 58 * e);
     }
-    if (art !== 'wald') schatten(wild, m * .6); schatten(ich, m * .62); if (art !== 'wald') schatten(held, m * .34, .45);
+    if (art !== 'wald') { schatten(wild, m * .75); for (let y = wild.y - m * .2; y < wild.y + 4; y += 32 * e) reihe(y, 145 * e, wild.x - m * .74, wild.x + m * .8); schatten(ich, m * .62); }
+    toene(); g.save(); g.globalCompositeOperation = 'destination-over'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(himmelBild, 0, 0); g.restore();
+    if (dunkel) { glanz(wild.x, wild.y - m * .4, m * 1.1, LICHT[o.elw], '77'); glanz(ich.x, ich.y - m * .4, m * 1.1, LICHT[o.el], '66'); }
 
     // Mitte: Gras vor dem wilden Monster, aber hinter dem Partner
     auf(mitte);
-    ebene(() => {
-      if (art === 'wald') { reihe(wild.y + 24 * e, gross, -40, w + 80); for (let y = wild.y + 58 * e; y < ich.y - 8 * e; y += 40 * e) reihe(y, gross * 1.12, -40, w + 80); }
-      else if (art === 'wiese') reihe(wild.y + 13 * e, 130 * e, wild.x - m * .62, wild.x + m * .7);
-      else for (const [x, b] of [[-.5, 92], [.46, 100], [.28, 74]]) teil('gras', wild.x + m * x, wild.y + 10 * e, b * e, z() > .5);
-    }, vorneTon);
+    if (art === 'wald') { reihe(wild.y + 24 * e, gross, -40, w + 80); ebene(() => { for (let y = wild.y + 58 * e; y < ich.y - 8 * e; y += 40 * e) reihe(y, gross * 1.12, -40, w + 80); }); }
+    else reihe(wild.y + 13 * e, 130 * e, wild.x - m * .62, wild.x + m * .7);
+    toene();
     // Vordergrund: Gras vor dem Partner, Glühwürmchen, Lichtstaub
     auf(vorne);
-    ebene(() => {
-      if (art === 'wald') for (let y = ich.y + 26 * e; y < h + 60; y += 46 * e) reihe(y, gross * 1.3, -60, w + 90);
-      else for (const [x, y, b] of [[-.62, .1, 210], [.5, .06, 150]]) teil('gras', ich.x + m * x, ich.y + m * y, b * e, z() > .5);
-    }, vorneTon);
-    if (art === 'wald' || art === 'nacht') { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < (art === 'nacht' ? 46 : 30); i++) { const x = z() * w, y = u * .6 + z() * (hf - u * .6), r = (4 + z() * 7) * Math.max(.7, e); glanz(x, y, r * 2.2, art === 'nacht' ? '#f0ff8a' : '#fff0a0', 'cc'); g.fillStyle = '#ffffe0'; ell(g, x, y, r * .28, r * .28); g.fill(); } }
+    if (art === 'wald') for (let y = ich.y + 26 * e; y < h + 60; y += 46 * e) reihe(y, gross * 1.3, -60, w + 90);
+    else for (const [x, y, b] of [[-.62, .1, 210], [.5, .06, 150]]) teil('gras', ich.x + m * x, ich.y + m * y, b * e, z() > .5);
+    toene();
+    if (art === 'wald' || dunkel) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < (dunkel ? 46 : 30); i++) { const x = z() * w, y = u * .6 + z() * (hf - u * .6), r = (4 + z() * 7) * Math.max(.7, e); glanz(x, y, r * 2.2, dunkel ? '#f0ff8a' : '#fff0a0', 'cc'); g.fillStyle = '#ffffe0'; ell(g, x, y, r * .28, r * .28); g.fill(); } }
   };
 }
