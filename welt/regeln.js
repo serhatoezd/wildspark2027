@@ -38,6 +38,8 @@ const heilesTeam = (team, starter) => { if (!starter) return []; const t = (Arra
 // Kämpfer für einen Kampf; Stufen (schutz, kraft) gelten nur in diesem Kampf
 const kaempfer = (m, lvl, kp, attacken) => ({ id: m.id, name: m.name, el: m.el, lvl, max: maxKP(m.werte, lvl), kp: kp ?? maxKP(m.werte, lvl), ang: 8 + m.werte.Angriff + lvl, ver: 8 + m.werte.Kraft * .8 + lvl, tempo: m.werte.Tempo * 2 + lvl, schutz: 0, kraft: 0, att: attacken.map(a => ({ ...a, rest: a.mal ?? Infinity })) });
 const wildesMonster = (y, z) => { const m = WILDE[Math.floor(z() * WILDE.length)], lvl = (y < 9 ? 6 : 3) + Math.floor(z() * 3); return kaempfer(m, lvl, null, [{ name: m.att[0], el: 'normal', staerke: 26, trifft: 95 }, { name: m.att[1], el: m.el, staerke: 31, trifft: 90 }]); };
+// Ein Monster im Team eines Trainers: etwas stärkere Attacken als wilde
+const trainerMonster = (id, lvl) => { const m = artVon(id), a = ATTACKEN[id]; return kaempfer(m, lvl, null, [{ ...a[0], staerke: 34, trifft: 97 }, { ...a[1], staerke: 41, trifft: 95 }]); };
 // Führt eine Attacke aus und sagt, was passiert ist
 function fuehreAus(a, von, auf, z) {
   if (a.rest <= 0) return { art: 'leer' };
@@ -59,4 +61,4 @@ function bekommeEP(s, st, ep) {
   if (st.lvl === MAX_LEVEL) st.ep = 0;
   return neu;
 }
-if (typeof module !== 'undefined') module.exports = { artVon, MAX_BAELLE, fangChance, heilesTeam, ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
+if (typeof module !== 'undefined') module.exports = { artVon, MAX_BAELLE, fangChance, heilesTeam, ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, fuehreAus, wildWahl, zuerst, bekommeEP };

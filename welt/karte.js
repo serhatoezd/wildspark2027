@@ -19,8 +19,17 @@ const LEUTE = [
   { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Monster.', 'Tidrake, Lavimp und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },
   { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden liegt die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
   { id: 'bruno', name: 'Bruno', x: 8, y: 11, dir: 'up', text: ['Pssst! Du verscheuchst mir die Fische.', 'Im Silberbach glitzert es manchmal blau. Ob das ein Wassermonster ist?'] },
-  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Halt! Hinter diesem Tor beginnt der Weg zur Arena.', 'Komm wieder, wenn du ein starkes Team hast.'] },
+  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Halt! Hinter diesem Tor beginnt der Weg zur Arena.', 'Besiege zuerst die drei Trainer auf dem Weg hierher, dann lasse ich dich hinein.'] },
 ];
+// Trainer: Aussehen und Namen bekommen sie von den Helden, die man nicht spielt (der Reihe nach). Nr. 3 und 4 warten in der Arena.
+const TRAINER = [
+  { nr: 0, x: 16, y: 19, dir: 'left', team: [['leafhog', 5], ['coalchick', 5]], vor: ['Hey, dein Partner sieht stark aus!', 'Meine zwei haben auch trainiert. Lust auf einen Kampf?'], sieg: ['Wow, ihr seid ein tolles Team!'], nach: ['Ich übe weiter. Der nächste Trainer wartet am Silberbach.'] },
+  { nr: 1, x: 14, y: 12, dir: 'left', team: [['swirlsnail', 7], ['mosskit', 7]], vor: ['Hier am Silberbach kommt niemand einfach so vorbei.', 'Zeig mir, was ihr könnt!'], sieg: ['Puh, das ging schnell. Respekt!'], nach: ['Vor dem Arenator steht noch jemand. Achtung, der Kampf wird schwer!'] },
+  { nr: 2, x: 17, y: 5, dir: 'down', team: [['embermoth', 9], ['bubbletoad', 9], ['leafhog', 8]], vor: ['Zur Arena wollt ihr? Dann müsst ihr erst an mir vorbei!', 'Bist du bereit?'], sieg: ['Ihr seid wirklich so weit. Sprich mit Tara, sie bewacht das Tor.'], nach: ['Viel Glück in der Arena! Heil dein Team vorher im Heilhaus.'] },
+  { nr: 3, arena: true, team: [['coalchick', 11], ['swirlsnail', 11], ['mosskit', 11]] },
+  { nr: 4, arena: true, team: [['tidrake', 12], ['lavimp', 12], ['chompetal', 13]] },
+];
+const DRAUSSEN = TRAINER.filter(t => !t.arena);
 const SCHILDER = [
   { x: 13, y: 24, text: ['Norden: Raschelwiese und Silberbach', 'Süden: Dorf Lichtenau'] },
   { x: 18, y: 31 - 1, text: ['Labor von Dr. Linde'] },
@@ -71,15 +80,15 @@ const aufWiese = () => STARTER.filter(s => s.id !== partnerId);
 // Ohne Partner geht es am Zaun nicht weiter nach Norden
 const gesperrt = (x, y) => !partnerId && y === 22 && KARTE[y][x] !== 'T';
 const amOrt = (liste, x, y) => liste.find(o => o.x === x && o.y === y);
-const frei = (x, y) => x >= 0 && y >= 0 && x < KW && y < KH && '.#B w*'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, aufWiese()].some(l => amOrt(l, x, y));
+const frei = (x, y) => x >= 0 && y >= 0 && x < KW && y < KH && '.#B w*'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, DRAUSSEN, aufWiese()].some(l => amOrt(l, x, y));
 // Was steht auf diesem Feld zum Ansprechen?
 function wasIst(x, y) {
-  const o = amOrt(LEUTE, x, y) || amOrt(aufWiese(), x, y) || amOrt(SCHILDER, x, y);
+  const o = amOrt(LEUTE, x, y) || amOrt(aufWiese(), x, y) || amOrt(SCHILDER, x, y) || amOrt(DRAUSSEN, x, y);
   if (o) return o;
   const h = HAEUSER.find(h => tuer(h).x === x && tuer(h).y === y);
   if (h) return h;
-  if (KARTE[y]?.[x] === 'G') return { text: ['Das Tor ist fest verschlossen.'] };
+  if (KARTE[y]?.[x] === 'G') return { tor: true, text: ['Das Tor ist fest verschlossen.'] };
   if (KARTE[y]?.[x] === '~') return { text: ['Das Wasser ist klar und kalt.'] };
 }
 const ortVon = y => ORTE.find(o => y <= o.bis).name;
-if (typeof module !== 'undefined') module.exports = { HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
+if (typeof module !== 'undefined') module.exports = { TRAINER, DRAUSSEN, HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };

@@ -119,3 +119,9 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 @keyframes blende{0%,50%{opacity:0}25%,75%,100%{opacity:1}}
 @media(max-height:480px){#kunten{bottom:6px;padding:5px 8px 7px;gap:4px 8px;border-width:3px}#ktext{font-size:16px;min-height:1.4em}#kaktionen button{min-height:36px;padding:2px 12px;font-size:14px}#kfang svg{height:22px}#kattacken{max-height:104px}#kattacken{gap:7px}#kattacken button{min-height:46px;padding:3px 9px}#kattacken b{font-size:15px}#kattacken small{font-size:12.5px}.tafel{width:24%;padding:3px 10px 6px 14px}.tafel b{font-size:15px}.tafel p{font-size:13px}#twild{left:6px}#tich{right:6px}.tafel .zahl{margin-top:0;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#kampf *{animation:none!important;transition:none!important}#blende{display:none}}
+.rest{display:flex;gap:5px;margin-top:5px}.rest:empty{display:none}.rest i{width:13px;height:13px;border:2px solid var(--ink);border-radius:50%;background:linear-gradient(#3454c4 45%,#ffc93c 45% 58%,#35c4d7 58%)}.rest .aus{background:#cfc8ba;opacity:.6}
+#kaktionen:has(#kfang[hidden]){grid-template-columns:1fr 1fr}
+#pokal{position:fixed;inset:0;z-index:6;background:radial-gradient(circle at 50% 35%,#fff3b8,#f7c945 45%,#ef8a4a);display:grid;place-items:center;overflow-y:auto;padding:16px}
+#pokal canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#pokal>div{position:relative;text-align:center;background:var(--paper);border:4px solid var(--ink);border-radius:24px;padding:18px 22px 22px;width:min(100%,460px)}
+#pokal svg{height:min(26vh,150px)}#pokal h2{margin:6px 0 4px;font:400 clamp(24px,7vw,36px)/1.1 Chango,"Arial Black",sans-serif}#pokal p{margin:0 0 10px}#pteam{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:14px}#pteam img{width:62px;height:58px;object-fit:contain}
+#pzu{min-height:48px;padding:8px 26px;border:3px solid var(--ink);border-radius:14px;background:var(--spark);font-weight:800}

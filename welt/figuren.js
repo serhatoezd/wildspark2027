@@ -7,7 +7,7 @@
   for (const n of [...HELDEN.map(h => h.id), 'leute']) { const b = new Image(); b.onload = () => { bild[n] = b; }; b.src = `bilder/${n}.webp`; }
   globalThis.figur = (g, x, y, id, dir, phase) => {
     ell(g, x, y, id === 'bruno' ? .4 : .32, .11); g.fillStyle = '#1d4f2660'; g.fill();
-    const ich = id === 'held', b = bild[ich ? held : 'leute']; if (!b) return;
+    const ich = !(id in SPALTE), b = bild[id === 'held' ? held : ich ? id : 'leute']; if (!b) return;
     const sicht = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, w = ich ? 240 : 250, h = ich ? 244 : 246;
     const sx = ich ? sicht : SPALTE[id], sy = !ich ? sicht : Math.abs(phase) < .45 ? 0 : phase > 0 ? 1 : 2;
     g.save(); g.translate(x, y - Math.abs(phase) * .03); if (dir === 'right') g.scale(-1, 1);
