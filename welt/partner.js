@@ -79,18 +79,9 @@
       else { f('M-6.5 -36.500Q0 -33.5 6.5 -36.500Q5 -29.5 0 -29.500Q-5 -29.5 -6.5 -36.500Z', '#a83f45', 1.3); f('M-4.5 -35.800l1.2 3 1.6 -2.400M4.5 -35.800l-1.2 3 -1.6 -2.4', '#ffffff', .8); for (const x of [-2, 2]) o(x, -40.5, .8, .8, K, 0); }
     } else { if (id === 'tidrake') { f('M-3 -33L0 -39L3 -33ZM-3 -25L0 -31L3 -25Z', m.tief, 1.3); welle(1, .1 + ph * .1); welle(-1, .1 - ph * .1); } schwanz(); }
   }
-  // Gemalte Schrittbilder: Spalten vorne, hinten, Seite; Zeilen stehen, gehen. mitte = Körpermitte in der Zelle
-  const GEMALT = { tidrake: { mitte: [.45, .457, .43], b: null } }, ZB = 198, ZH = 210, HOCH = 1.42;
-  for (const id in GEMALT) { const b = new Image(); b.onload = () => { GEMALT[id].b = b; }; b.src = `bilder/${id}-schritte.webp`; }
   // hoch: Hüpfer, breite: Atmen (0..1)
   globalThis.kleinesMonster = (g, id, x, y, dir, phase, hoch = 0, atem = 0) => {
     const ph = Math.round(phase * 3) / 3 || 0, blick = dir === 'right' ? 'left' : dir, s = id + blick + ph.toFixed(1);
-    const m = GEMALT[id];
-    if (m?.b) {
-      const sp = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, h = HOCH * (1 + atem), w = HOCH * ZB / ZH, geht = Math.abs(phase) > .45;
-      ell(g, x, y, .3 - hoch * .25, .1 - hoch * .08); g.fillStyle = '#26352c50'; g.fill();
-      g.save(); g.translate(x, y - hoch - Math.abs(phase) * .03); if (dir === 'right') g.scale(-1, 1); g.drawImage(m.b, sp * ZB, geht ? ZH : 0, ZB, ZH, -w * m.mitte[sp], -h + .035, w, h); g.restore(); return;
-    }
     if (!LAGER.has(s)) LAGER.set(s, blatt(BW, BH, 2.2, c => { c.translate(BW / 2, BH - 10); male(c, id, blick, ph); }).c);
     ell(g, x, y, .3 - hoch * .25, .1 - hoch * .08); g.fillStyle = '#26352c50'; g.fill();
     g.save(); g.translate(x, y - hoch); g.scale(dir === 'right' ? -GR : GR, GR * (1 + atem)); g.drawImage(LAGER.get(s), -BW / 2, 10 - BH, BW, BH); g.restore();
