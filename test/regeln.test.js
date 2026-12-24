@@ -73,7 +73,7 @@ test('acht Typen: jeder ist gegen zwei stark, nie in beide Richtungen, jeder hat
 });
 test('30 Sparks, alle mit Attacken, Bildern, Sprüchen und einer Stufe', () => {
   const alle = [...STARTER, ...R.WILDE, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.equal(alle.length, 30); assert.equal(new Set(alle.map(s => s.id)).size, 30);
-  for (const s of alle) { assert.equal(R.ATTACKEN[s.id].length, 4, s.id); assert.equal(s.partner.length, 3, s.id); assert.ok(R.stufeVon(s.id), s.id); assert.ok(R.ELEMENTE[s.el]); for (const t of ['', '-hinten']) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', s.id + t + '.webp')), s.id + t); }
+  for (const s of alle) { assert.equal(R.ATTACKEN[s.id].length, 4, s.id); assert.equal(s.partner.length, 3, s.id); assert.ok(R.stufeVon(s.id), s.id); assert.ok(R.ELEMENTE[s.el]); for (const t of ['', '-hinten', '-lauf']) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', s.id + t + '.webp')), s.id + t); }
 });
 test('Seltene kommen seltener und sind schwerer zu fangen', () => {
   const z = zufall(3), n = {}; for (let i = 0; i < 40000; i++) { const w = R.wilderFund(z); n[w.id] = (n[w.id] || 0) + 1 / 40000; } assert.equal(Object.keys(n).length, R.WILDE.length); console.log(Object.entries(n).map(([k, v]) => k + ' ' + (v * 100).toFixed(1) + '%').join(' '));
