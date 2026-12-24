@@ -16,7 +16,7 @@
     const wild = { x: l + breit * (quer ? .68 : .735), y: hf * (quer ? .72 : .56) }, ich = { x: l + Math.max(mi * .5 + 6, breit * .29), y: hf + (quer ? 4 : 6) };
     const setze = (e, q, b) => { e.style.width = e.style.height = b + 'px'; e.style.left = q.x - b / 2 + 'px'; e.style.top = q.y - b + 'px'; };
     setze($('#kwild'), wild, m); setze($('#kich'), ich, mi); $('#tich').style.bottom = unten + 22 + 'px';
-    maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kmitte'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat });
+    maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat });
     const d = Math.min(devicePixelRatio || 1, 2); fx.width = w * d; fx.height = h * d;
   }
   addEventListener('resize', () => { if (!feld.hidden) stelleAuf(); });
@@ -98,7 +98,7 @@
     ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kball').hidden = true; tw.className = 'tafel ' + w.el; ew.className = ''; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: ortFuer(lage.x, lage.y), zeit: zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el };
     feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); feld.classList.add('los'); await pause(600); feld.classList.remove('los');
     let ende; const wildDran = () => zug(wildWahl(w, ich, z), w, ich, ew, ei, 'zurueck');
-    await sag(`Ein wildes ${w.name} raschelt aus dem Gras!`);
+    await sag(`Ein wildes ${w.name} springt aus dem Gras!`);
     while (!ende) {
       maleKnoepfe(ich, w, lage); text.textContent = `Was soll ${s.name} tun?`; let a = await warteWahl();
       if (a === 'wechseln') { a = await waehleMonster(ich, lage, false); if (a === 'wechseln') continue; if (a !== 'flucht') { await wechsle(a); await wildDran(); a = null; } }

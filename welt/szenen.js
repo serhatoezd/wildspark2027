@@ -11,7 +11,7 @@ const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' 
   const TON = { tag: null, abend: '#ffb98a', nacht: '#4a63ad' }, HIMMEL = { tag: ['#58b8f0', '#a9dff7', '#eafaf2'], abend: ['#5a4a9a', '#e8697a', '#ffb36a', '#ffe3a0'], nacht: ['#0d1440', '#22357a', '#3f6aa0'] };
   const LICHT = { feuer: '#ffb347', wasser: '#7fd4ff', pflanze: '#c8ff9a' };
   // o: w, h Bildgröße; hf Höhe über der Knopfkarte; m, mi Größe von Gegner und eigenem Monster; wild, ich: Fußpunkte; el, elw: Typen; saat: gleiches Bild beim Drehen des Handys
-  globalThis.maleSzene = (art, zeit, hinten, mitte, vorne, o) => {
+  globalThis.maleSzene = (art, zeit, hinten, vorne, o) => {
     const { w, h, hf, m, mi, wild, ich } = o, d = Math.min(devicePixelRatio || 1, 2), z = rnd(o.saat), e = Math.max(m / 270, .5);
     let g; const auf = c => { c.width = w * d; c.height = h * d; g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingQuality = 'high'; };
     auf(hinten);
@@ -23,9 +23,8 @@ const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' 
     const muster = (i, s) => { const b = bodenBild.width / 3, c = document.createElement('canvas'); c.width = b; c.height = bodenBild.height; c.getContext('2d').drawImage(bodenBild, -i * b, 0); const p = g.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix().scale(s)); return p; };
     const tiefe = y0 => { const b = bodenBild.width / 3, H = bodenBild.height; let v = 0; for (let y = y0; y < h; y += 1) { const k = (.35 + (y - y0) / (h - y0) * 1.1) * Math.max(.6, e); v += 1 / k; const br = b * k; for (let x = w / 2 - Math.ceil(w / 2 / br) * br; x < w; x += br - 1) g.drawImage(bodenBild, 0, Math.floor(v % (H - 1)), b, 1, x, y, br, 1.6); } };
     const schatten = (p, b, a = .5) => { const v = g.createRadialGradient(0, 0, 0, 0, 0, 1); v.addColorStop(0, `rgba(18,50,30,${a})`); v.addColorStop(.6, `rgba(18,50,30,${a * .65})`); v.addColorStop(1, 'rgba(18,50,30,0)'); g.save(); g.translate(p.x, p.y - 4 * e); g.scale(b, b * .22); g.fillStyle = v; g.fillRect(-1, -1, 2, 2); g.restore(); };
-    const reihe = (y, b, x0, x1) => { for (let x = x0; x < x1; x += b * .5) teil('gras', x + z() * b * .1, y + z() * b * .08, b, z() > .5); };
     const wald = (y, b, arten, dicht = .6) => { for (let i = 0, x = -b * .2; x < w + b * .5; i++, x += b * dicht) teil(arten[Math.floor(z() * arten.length)], x, y + (i % 2) * b * .1 + z() * b * .05, b * (.9 + z() * .25), z() > .5); };
-    const u = wild.y - m * .72, gross = 175 * e, dunkel = zeit === 'nacht';
+    const u = wild.y - m * .72, dunkel = zeit === 'nacht';
     // Färbt alles bisher Gemalte in die Tageszeit; auf leeren Stellen bleibt es durchsichtig
     const toene = () => { const t = TON[zeit]; if (!t) return; const c = document.createElement('canvas'), q = g.canvas; c.width = q.width; c.height = q.height; const k = c.getContext('2d'); k.drawImage(q, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = t; k.fillRect(0, 0, c.width, c.height); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.drawImage(c, 0, 0); g.restore(); };
     const himmel = () => {
@@ -49,8 +48,9 @@ const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' 
     } else if (art === 'wald') {
       verlauf(0, h, ['#0f4a3a', '#2f8a45', '#1f6a35']); ebene(() => wald(u + 40 * e, 330 * e, ['tanne', 'baum'], .42), '#0c3b3066', 5); ebene(() => wald(u + 88 * e, 290 * e, ['baum', 'apfel', 'tanne'], .7), '#0f4a3a26', 2);
       if (!dunkel) ebene(() => { for (let i = 0; i < 4; i++) { const x = w * (.12 + i * .25 + z() * .06), b = (70 + z() * 90) * e, v = g.createLinearGradient(0, 0, 0, wild.y); v.addColorStop(0, '#fff3a870'); v.addColorStop(1, '#fff3a800'); g.fillStyle = v; g.beginPath(); g.moveTo(x + 120 * e, 0); g.lineTo(x + 120 * e + b, 0); g.lineTo(x + b - 90 * e, wild.y); g.lineTo(x - 130 * e, wild.y); g.fill(); } }, null, 7);
-      ebene(() => { for (let y = u + 95 * e; y < wild.y + 6; y += 38 * e) reihe(y, gross, -40, w + 80); }, '#0f3f2c55');
-      ebene(() => { for (let y = wild.y + 34 * e; y < ich.y; y += 40 * e) reihe(y, gross * 1.12, -40, w + 80); }, '#0f3f2c1c');
+      const v = u + 64 * e; ebene(() => tiefe(v), '#0f3f2c2e'); verlauf(v, v + 90 * e, ['#0c2f22a0', '#0c2f2200']);
+      for (let x = -20; x < w + 60; x += (44 + z() * 26) * e) teil(z() > .8 ? 'busch' : 'gras', x, v + (14 + z() * 12) * e, (92 + z() * 34) * e, z() > .5); // Rand der Lichtung
+      teil('stein', w * .1, wild.y + m * .02, 88 * e); teil('weiss', w * .55, ich.y - m * .42, 58 * e); teil('gelb', w * .93, wild.y + m * .3, 58 * e);
     } else if (art === 'bach') {
       huegel(); ebene(() => wald(u + 6, 135 * e, ['tanne', 'baum', 'tanne', 'apfel'], .5), '#2f7a5a40', 2);
       const v = wild.y - m * .3; g.fillStyle = muster(2, Math.max(.6, .9 * e)); g.fillRect(0, u, w, v - u + 20); g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = zeit === 'tag' ? '#ffffff70' : '#ffe9a880'; for (let i = 0; i < 24; i++) { const y = u + 4 + z() * (v - u), b = (20 + z() * 80) * e; rund(g, w * .5 - b / 2 + (z() - .5) * (y - u + 30) * 1.6, y, b, 3, 1.5); g.fill(); } g.restore();
@@ -67,19 +67,13 @@ const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' 
       wald(u + 14 * e, 180 * e, ['tanne', 'baum', 'apfel', 'tanne'], .45); teil('tor', w * .46, u + 34 * e, 330 * e);
       for (const x of [-1, 1]) teil('stein', w * .46 + x * 205 * e, u + 46 * e, 84 * e, x > 0); teil('busch', w * .97, wild.y - m * .1, 130 * e); teil('stein', w * .06, wild.y, 100 * e); teil('weiss', w * .62, ich.y - m * .4, 58 * e);
     }
-    if (art !== 'wald') { schatten(wild, m * .75); for (let y = wild.y - m * .2; y < wild.y + 4; y += 32 * e) reihe(y, 145 * e, wild.x - m * .74, wild.x + m * .8); schatten(ich, mi * .5); }
+    schatten(wild, m * .56); schatten(ich, mi * .5);
     toene(); g.save(); g.globalCompositeOperation = 'destination-over'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(himmelBild, 0, 0); g.restore();
     if (dunkel) { glanz(wild.x, wild.y - m * .4, m * 1.1, LICHT[o.elw], '77'); glanz(ich.x, ich.y - mi * .4, mi * .8, LICHT[o.el], '66'); }
 
-    // Mitte: Gras vor dem wilden Monster, aber hinter dem Partner
-    auf(mitte);
-    if (art === 'wald') { reihe(wild.y + 24 * e, gross, -40, w + 80); ebene(() => { for (let y = wild.y + 58 * e; y < ich.y - 8 * e; y += 40 * e) reihe(y, gross * 1.12, -40, w + 80); }); }
-    else reihe(wild.y + 13 * e, 130 * e, wild.x - m * .62, wild.x + m * .7);
-    toene();
     // Vordergrund: Gras vor dem Partner, Glühwürmchen, Lichtstaub
     auf(vorne);
-    if (art === 'wald') for (let y = ich.y + 26 * e; y < h + 60; y += 46 * e) reihe(y, gross * 1.3, -60, w + 90);
-    else for (const [x, y, b] of [[-.42, .05, 200], [.4, .04, 170], [.05, .075, 150]]) teil('gras', ich.x + mi * x, ich.y + mi * y, b * e, z() > .5);
+    for (const [x, y, b] of [[-.42, .05, 200], [.4, .04, 170], [.05, .075, 150]]) teil('gras', ich.x + mi * x, ich.y + mi * y, b * e, z() > .5);
     toene();
     if (art === 'wald' || dunkel) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < (dunkel ? 46 : 30); i++) { const x = z() * w, y = u * .6 + z() * (hf - u * .6), r = (4 + z() * 7) * Math.max(.7, e); glanz(x, y, r * 2.2, dunkel ? '#f0ff8a' : '#fff0a0', 'cc'); g.fillStyle = '#ffffe0'; ell(g, x, y, r * .28, r * .28); g.fill(); } }
   };
