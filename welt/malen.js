@@ -1,4 +1,4 @@
-// Zeichnet Landschaft, Häuser, Bäume und Figuren im Tusche-und-Wasserfarben-Look.
+// Baut die Landschaft aus gemalten Teilen: bilder/teile.webp (Häuser, Natur) und bilder/boden.webp (Wiese, Weg, Wasser).
 const INK = '#3a3030';
 const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const blatt = (w, h, s, f) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const g = c.getContext('2d'); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; f(g); return { c, w, h }; };
@@ -11,11 +11,6 @@ function farbflecken(g, x, y, w, h, n, farben, r, seed) {
     const a = x + z() * w, b = y + z() * h, q = r * (.5 + z()), v = g.createRadialGradient(a, b, 0, a, b, q), f = farben[(z() * farben.length) | 0];
     v.addColorStop(0, f + '40'); v.addColorStop(.75, f + '2a'); v.addColorStop(1, f + '00'); g.fillStyle = v; g.fillRect(a - q, b - q, q * 2, q * 2);
   }
-}
-let korn;
-function papier(g, w, h) { // feines Papierkorn
-  if (!korn) { korn = document.createElement('canvas'); korn.width = korn.height = 192; const q = korn.getContext('2d'), d = q.createImageData(192, 192), z = rnd(77); for (let i = 0; i < d.data.length; i += 4) { const v = z() > .5 ? 255 : 60; d.data[i] = d.data[i + 1] = v; d.data[i + 2] = v * .9; d.data[i + 3] = z() * 20; } q.putImageData(d, 0, 0); }
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(korn, 'repeat'); g.globalCompositeOperation = 'source-atop'; g.fillRect(0, 0, w, h); g.restore();
 }
 // Zusammenhängende Fläche aus Feldern mit runden Ecken
 function flaeche(ist) {
@@ -31,94 +26,53 @@ function flaeche(ist) {
   }
   return p;
 }
+// Ausschnitte in teile.webp: x, y, Breite, Höhe
+const TEILE = { zuhause: [2, 2, 401, 358], labor: [406, 2, 399, 358], heilhaus: [808, 2, 401, 358], baum: [2, 363, 207, 230], apfel: [212, 363, 207, 223], tanne: [422, 363, 190, 239], busch: [615, 363, 205, 169], stein: [823, 363, 139, 112], zaun: [965, 363, 220, 107], schild: [2, 605, 109, 157], gras: [114, 605, 261, 122], tor: [378, 605, 306, 166], weiss: [687, 605, 157, 118], gelb: [847, 605, 160, 125], rose: [1010, 605, 135, 136] };
+const lade = n => new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = nein; b.src = `bilder/${n}.webp`; });
+let teileBild, bodenBild;
+const bilderBereit = Promise.all([lade('teile'), lade('boden')]).then(([t, b]) => { teileBild = t; bodenBild = b; });
+// Ein Teil in Feldgröße: w Felder breit, Höhe passend
+const maleTeil = (n, w, s = 100, spiegel) => { const [x, y, a, b] = TEILE[n], h = w * b / a; return blatt(w, h, s, g => { g.imageSmoothingQuality = 'high'; if (spiegel) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(teileBild, x, y, a, b, 0, 0, w, h); }); };
+// Grasbüschel laufen unten weich aus, damit keine Streifen entstehen
+const maleGras = spiegel => { const b = maleTeil('gras', 1.5, 100, spiegel), g = b.c.getContext('2d'), v = g.createLinearGradient(0, b.h * .55, 0, b.h); v.addColorStop(0, '#0000'); v.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = v; g.fillRect(0, 0, b.w, b.h); return b; };
+const zufallBei = (x, y) => { const s = Math.sin(x * 91.7 + y * 47.3) * 9871.3; return s - Math.floor(s); };
 function maleBoden(s) {
   return blatt(KW, KH, s, g => {
-    const ist = c => (x, y) => { const f = KARTE[Math.max(0, Math.min(KH - 1, y))][Math.max(0, Math.min(KW - 1, x))]; return c.includes(f); };
-    g.fillStyle = '#a9cf83'; g.fillRect(0, 0, KW, KH);
-    farbflecken(g, 0, 0, KW, KH, 420, ['#7fb368', '#c9e08f', '#8fc48a', '#d8e3a0'], 2, 11);
+    const ist = c => (x, y) => c.includes(KARTE[Math.max(0, Math.min(KH - 1, y))][Math.max(0, Math.min(KW - 1, x))]);
+    const [wiese, sand, nass] = [0, 1, 2].map(i => { const w = bodenBild.width / 3, h = bodenBild.height, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bodenBild, -i * w, 0); const p = g.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix().scale(3.4 / w)); return p; });
+    const teil = (n, x, y, w, dreh) => { const [a, b, c, d] = TEILE[n], h = w * d / c; g.save(); g.translate(x, y); if (dreh) g.scale(-1, 1); g.drawImage(teileBild, a, b, c, d, -w / 2, -h, w, h); g.restore(); };
+    g.imageSmoothingQuality = 'high';
+    g.fillStyle = wiese; g.fillRect(0, 0, KW, KH); farbflecken(g, 0, 0, KW, KH, 200, ['#5fae3c', '#c4ea6a', '#6fbf4a'], 3, 11);
     const z = rnd(5);
-    g.strokeStyle = '#5f9455'; g.lineWidth = .03; // Grashalme
-    for (let i = 0; i < 900; i++) { const x = z() * KW, y = z() * KH, h = .1 + z() * .08; g.beginPath(); g.moveTo(x - .06, y - h * .8); g.lineTo(x, y); g.lineTo(x + .02, y - h); g.moveTo(x, y); g.lineTo(x + .09, y - h * .7); g.globalAlpha = .55; g.stroke(); } g.globalAlpha = 1;
+    // Ränder zwischen zwei Flächen: fn(x, y, waagerecht, nach innen)
+    const kanten = (ist, fn) => { for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if (ist(x, y)) for (const [a, b] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (x + a >= 0 && y + b >= 0 && x + a < KW && y + b < KH && !ist(x + a, y + b)) fn(x, y, a, b); };
+    // Grasbüschel wachsen über den Rand
+    const saum = ist => { const p = new Path2D(); kanten(ist, (x, y, a, b) => { for (let i = 0; i < 6; i++) { const t = (i + .2 + z() * .6) / 6, r = .085 + z() * .075, u = a ? x + (a > 0 ? 1 : 0) : x + t, v = b ? y + (b > 0 ? 1 : 0) : y + t; p.moveTo(u + r, v); p.arc(u, v, r, 0, 7); } }); return p; };
+    const rand = (form, ist) => { const p = saum(ist); g.save(); g.clip(form); g.translate(0, .06); g.fillStyle = '#7a5a2a50'; g.fill(p); g.translate(0, -.06); g.strokeStyle = '#3f8a2c'; g.lineWidth = .1; g.stroke(p); g.fillStyle = wiese; g.fill(p); g.fillStyle = '#5fae3c1c'; g.fill(p); g.restore(); };
     // Weg
-    const weg = flaeche((x, y) => ist('#')(x, y) || (KARTE[y]?.[x] === 'B') || KARTE[y]?.[x] === 'G');
-    g.strokeStyle = '#8a7048'; g.lineWidth = .1; g.stroke(weg); g.fillStyle = '#ead3a0'; g.fill(weg);
-    g.save(); g.clip(weg); farbflecken(g, 0, 0, KW, KH, 380, ['#d3b277', '#f7e8c2', '#c9a469'], 1.1, 23);
-    for (let i = 0; i < 700; i++) { ell(g, z() * KW, z() * KH, .03 + z() * .05, .025 + z() * .03); malt(g, '#c3a06a', '#9a7a4c', .012); } g.restore();
-    // Wasser mit Ufer
-    const w = flaeche((x, y) => ist('~B')(x, y));
-    g.strokeStyle = '#7c6a4c'; g.lineWidth = .3; g.stroke(w); g.strokeStyle = '#d9c391'; g.lineWidth = .22; g.stroke(w);
-    g.fillStyle = '#6fbfd3'; g.fill(w); g.save(); g.clip(w); farbflecken(g, 0, 0, KW, KH, 520, ['#3f97b8', '#a6e2e6', '#4fadc6'], 1.4, 31);
-    g.strokeStyle = '#e9fbfa'; g.lineWidth = .2; g.globalAlpha = .8; g.stroke(flaeche((x, y) => !ist('~B')(x, y))); g.globalAlpha = 1; g.restore();
-    const hoch = flaeche(ist('w')); g.save(); g.fillStyle = '#6fa95c'; g.globalAlpha = .75; g.fill(hoch); g.restore();
+    const istWeg = (x, y) => ist('#BG')(x, y), weg = flaeche(istWeg);
+    g.fillStyle = sand; g.fill(weg); g.save(); g.clip(weg); farbflecken(g, 0, 0, KW, KH, 160, ['#e0b468', '#fff0c0'], 1.6, 23); g.restore(); rand(weg, (x, y) => istWeg(x, y) || ist('~')(x, y));
+    // Wasser mit Sandufer und Steinen
+    const istNass = (x, y) => ist('~B')(x, y), w = flaeche(istNass);
+    g.lineJoin = 'round'; g.strokeStyle = '#3f8a2c'; g.lineWidth = .52; g.stroke(w); g.strokeStyle = '#e9c57e'; g.lineWidth = .42; g.stroke(w); g.strokeStyle = '#1f7fb0'; g.lineWidth = .1; g.stroke(w);
+    g.fillStyle = nass; g.fill(w); g.save(); g.clip(w); farbflecken(g, 0, 0, KW, KH, 200, ['#1c86c8', '#7fe0f4'], 1.8, 31); const land = flaeche((x, y) => !istNass(x, y)); g.strokeStyle = '#0f6aa048'; g.lineWidth = .6; g.stroke(land); g.strokeStyle = '#d8f8ff'; g.lineWidth = .16; g.stroke(land); g.restore();
+    const steine = []; kanten(istNass, (x, y, a, b) => { if (ist('B')(x, y) || ist('#')(x + a, y + b)) return; for (const t of [.22, .72]) if (z() > .3) steine.push([a ? x + (a > 0 ? 1.04 : -.04) : x + t + z() * .15, (b ? y + (b > 0 ? 1.1 : .02) : y + t) + .2, .42 + z() * .26, z() > .5]); });
+    steine.sort((a, b) => a[1] - b[1]); for (const q of steine) teil('stein', ...q);
+    for (let y = 1; y < KH - 1; y++) for (let x = 1; x < KW - 1; x++) if (KARTE[y][x] === '~' && KARTE[y][x + 1] === '~' && KARTE[y - 1][x] === '~' && zufallBei(x + 3, y) > .72) teil('rose', x + .6, y + .75, .8, z() > .5);
+    // Boden unter dem hohen Gras
+    g.save(); g.fillStyle = '#2f8a35'; g.globalAlpha = .85; g.fill(flaeche(ist('w'))); g.restore();
     // Blumen
-    const bl = ['#fffdf4', '#f7c6d2', '#f6d566', '#c9b8ec'];
-    for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === '*') for (let i = 0; i < 3; i++) {
-      const a = x + .2 + z() * .6, b = y + .25 + z() * .55, f = bl[(x * 3 + y * 5) % 4];
-      g.beginPath(); g.moveTo(a, b); g.lineTo(a, b + .16); g.strokeStyle = '#55894d'; g.lineWidth = .03; g.stroke();
-      for (let k = 0; k < 5; k++) { ell(g, a + Math.cos(k * 1.257) * .06, b + Math.sin(k * 1.257) * .06, .045, .045); malt(g, f, INK + '90', .012); }
-      ell(g, a, b, .035, .035); malt(g, f === '#f6d566' ? '#c9763a' : '#f0b63e', null);
-    }
+    for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === '*') { const r = zufallBei(x, y + 9); teil(r > .45 ? 'weiss' : 'gelb', x + .4 + z() * .2, y + .72 + z() * .2, .62 + z() * .14, z() > .5); }
     // Brücke
-    for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === 'B') { for (let i = 0; i < 4; i++) { g.beginPath(); g.rect(x, y + i * .25, 1, .25); malt(g, ['#c79a62', '#bb8c55', '#d2a76f', '#b98a57'][(i + x) % 4], '#6b4a30', .025); } }
-    for (const x of [12, 14]) { g.beginPath(); g.rect(x - .07, 8.8, .14, 2.4); malt(g, '#a87848', INK, .03); for (const y of [8.8, 9.9, 11.1]) { rund(g, x - .12, y - .3, .24, .42, .05); malt(g, '#b98652', INK, .03); } }
-    // Schatten unter Bäumen und Häusern
-    for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if ('TS'.includes(KARTE[y][x])) { ell(g, x + .5, y + .86, .5, .2); g.fillStyle = '#2f4a3a40'; g.fill(); }
-    for (const h of HAEUSER) { rund(g, h.x + .1, h.y + h.h - .5, h.w + .1, .66, .2); g.fillStyle = '#2f4a3a48'; g.fill(); }
-    papier(g, KW * s, KH * s);
-  });
-}
-function maleBaum(s, art) {
-  return blatt(2, 2.6, s, g => {
-    const z = rnd(41 + art * 13), nadel = art === 2;
-    g.beginPath(); g.moveTo(.86, 2.42); g.quadraticCurveTo(.93, 2, .9, 1.6); g.lineTo(1.12, 1.6); g.quadraticCurveTo(1.09, 2, 1.18, 2.42); g.quadraticCurveTo(1, 2.5, .86, 2.42); malt(g, '#93694a');
-    const F = [['#6fa65a', '#4f8650', '#a9cf74'], ['#83b25a', '#5c8f4c', '#c3d97a'], ['#4f8f74', '#376f62', '#86bd95']][art];
-    if (nadel) for (let i = 0; i < 3; i++) { const y = 2.04 - i * .47, b = .78 - i * .17; g.beginPath(); g.moveTo(1, y - 1.02); g.quadraticCurveTo(1 + b * .35, y - .35, 1 + b, y); for (let k = 1; k <= 5; k++) g.quadraticCurveTo(1 + b - (k - .5) * b * .4, y + .16, 1 + b - k * b * .4, y); g.quadraticCurveTo(1 - b * .35, y - .35, 1, y - 1.02); malt(g, F[0], INK, .04); g.save(); g.clip(); farbflecken(g, 0, y - 1, 1, 1, 7, [F[2]], .5, 3 + i); farbflecken(g, 1, y - 1, 1, 1.2, 9, [F[1]], .5, 9 + i); g.restore(); }
-    else {
-      const K = [[1, .62, .46], [.55, .88, .4], [1.46, .9, .4], [.42, 1.32, .36], [1.58, 1.34, .36], [1, 1.2, .58], [.78, 1.6, .36], [1.26, 1.6, .36]], p = new Path2D();
-      for (const [x, y, r] of K) { p.moveTo(x + r, y); p.arc(x, y, r, 0, 7); }
-      g.strokeStyle = INK; g.lineWidth = .085; g.stroke(p); g.fillStyle = F[0]; g.fill(p); g.save(); g.clip(p);
-      farbflecken(g, .1, .2, 1.1, 1, 16, [F[2]], .5, 7 + art); farbflecken(g, .7, .9, 1.3, 1.1, 22, [F[1]], .55, 17 + art);
-      g.strokeStyle = F[1]; g.lineWidth = .035; for (let i = 0; i < 16; i++) { const a = .3 + z() * 1.4, b = .4 + z() * 1.4; g.beginPath(); g.arc(a, b, .1, .4, 2.6); g.stroke(); }
-      if (art === 1) for (let i = 0; i < 6; i++) { ell(g, .4 + z() * 1.2, .6 + z() * 1, .065, .065); malt(g, '#e2705a', INK, .02); }
-      g.restore();
+    for (const [x0, y0, b, h] of [[12, 8.86, 2, 2.28]]) {
+      g.fillStyle = '#0f4a6a50'; g.fillRect(x0 - .1, y0 + .2, b + .32, h); const n = 9;
+      for (let i = 0; i < n; i++) { rund(g, x0 - .06, y0 + i * h / n, b + .12, h / n, .05); malt(g, ['#c98d4c', '#bd8143', '#d49a58'][i % 3], '#3d2618', .035); g.beginPath(); g.moveTo(x0 + .2 + z(), y0 + (i + .45) * h / n); g.lineTo(x0 + .7 + z(), y0 + (i + .45) * h / n); malt(g, null, '#8f5c2e', .02); }
+      for (const x of [x0 - .04, x0 + b + .04]) { rund(g, x - .07, y0 - .16, .14, h + .1, .05); malt(g, '#a9703a', '#3d2618', .035); for (const y of [y0 - .1, y0 + h / 2, y0 + h - .1]) { rund(g, x - .14, y - .34, .28, .5, .06); malt(g, '#b87a40', '#3d2618', .035); ell(g, x, y - .33, .14, .07); malt(g, '#e2b06c', '#3d2618', .03); } }
     }
-    papier(g, 2 * s, 2.6 * s);
+    // Schatten
+    g.fillStyle = '#1d4f2650'; for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if ('TS'.includes(KARTE[y][x])) { ell(g, x + .5, y + .88, .62, .22); g.fill(); }
+    for (const h of HAEUSER) { rund(g, h.x + .1, h.y + h.h - .4, h.w + .15, .58, .2); g.fill(); }
   });
 }
-const maleStein = s => blatt(1.1, 1, s, g => { g.beginPath(); g.moveTo(.1, .85); g.quadraticCurveTo(.05, .45, .35, .28); g.quadraticCurveTo(.6, .1, .85, .4); g.quadraticCurveTo(1.05, .6, .98, .85); g.quadraticCurveTo(.55, .98, .1, .85); malt(g, '#b9b5a8', INK, .04); g.save(); g.clip(); farbflecken(g, .5, .4, .6, .5, 9, ['#827e7a'], .3, 4); farbflecken(g, .1, .1, .5, .4, 5, ['#f0ecdc'], .3, 6); g.restore(); g.beginPath(); g.moveTo(.42, .4); g.lineTo(.52, .56); g.lineTo(.46, .68); g.strokeStyle = INK + '90'; g.lineWidth = .025; g.stroke(); });
-const maleZaun = s => blatt(1, 1, s, g => { for (const y of [.42, .66]) { g.beginPath(); g.rect(0, y, 1, .11); malt(g, '#d9b27c', INK, .025); } for (const x of [.2, .7]) { g.beginPath(); g.moveTo(x - .08, .92); g.lineTo(x - .08, .3); g.lineTo(x, .2); g.lineTo(x + .08, .3); g.lineTo(x + .08, .92); g.closePath(); malt(g, '#e6c48f', INK, .03); } });
-const maleSchild = s => blatt(1, 1, s, g => { g.beginPath(); g.rect(.44, .5, .12, .45); malt(g, '#a87848', INK, .03); rund(g, .1, .14, .8, .46, .06); malt(g, '#e0b67c', INK, .035); g.strokeStyle = '#7d5a38'; g.lineWidth = .04; g.beginPath(); g.moveTo(.22, .3); g.lineTo(.74, .3); g.moveTo(.22, .44); g.lineTo(.6, .44); g.stroke(); });
-// Grasbüschel: hinten und vorne getrennt, damit die Figur darin steht
-const maleGras = (s, vorn, art) => blatt(1.2, 1, s, g => {
-  const z = rnd((vorn ? 91 : 57) + art * 17), n = vorn ? 6 : 7;
-  for (let i = 0; i < n; i++) {
-    const x = .16 + (i + z() * .7) * (.9 / n), h = (vorn ? .3 : .5) + z() * .2, k = (z() - .5) * .34, u = .97 - z() * .1;
-    g.beginPath(); g.moveTo(x - .08, u); g.quadraticCurveTo(x - .07 + k * .1, u - h * .6, x + k, u - h); g.quadraticCurveTo(x + .09 + k * .3, u - h * .5, x + .09, u); g.quadraticCurveTo(x, u + .05, x - .08, u);
-    malt(g, (vorn ? ['#86bf68', '#76b160', '#96c972'] : ['#5c9d58', '#69a95c', '#54935a'])[(z() * 3) | 0], '#3f7048', .02);
-  }
-});
-const maleTor = s => blatt(2.4, 2.4, s, g => {
-  for (const x of [.05, 1.95]) { rund(g, x, .5, .4, 1.85, .05); malt(g, '#c3bdb0', INK, .04); for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(x, .5 + i * .37); g.lineTo(x + .4, .5 + i * .37); malt(g, null, INK + '80', .02); } ell(g, x + .2, .36, .17, .17); malt(g, '#f2c14e', INK, .035); }
-  g.beginPath(); g.rect(.45, .85, 1.5, 1.5); malt(g, '#9a6b45', INK, .04); for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(.45 + i * .25, .85); g.lineTo(.45 + i * .25, 2.35); malt(g, null, '#5e3f2a', .025); }
-  for (const y of [1.1, 1.95]) { g.beginPath(); g.rect(.45, y, 1.5, .13); malt(g, '#5b5f6b', INK, .025); }
-  ell(g, 1.2, 1.55, .24, .24); malt(g, '#f2c14e', INK, .035); g.beginPath(); g.moveTo(1.25, 1.36); g.lineTo(1.1, 1.58); g.lineTo(1.2, 1.58); g.lineTo(1.14, 1.75); g.lineTo(1.32, 1.51); g.lineTo(1.21, 1.51); g.closePath(); malt(g, '#fffbe8', INK, .02);
-});
-function maleHaus(s, h) {
-  const w = h.w, H = h.h + .7;
-  return blatt(w + .6, H, s, g => {
-    g.translate(.3, 0); const wy = H - 1.75, tx = (w >> 1) + .5;
-    g.beginPath(); g.rect(w - 1.15, .1, .42, .9); malt(g, '#b98a74', INK, .04); rund(g, w - 1.22, .04, .56, .16, .04); malt(g, '#d3a78e', INK, .035); // Schornstein
-    g.beginPath(); g.rect(.12, wy, w - .24, 1.7); malt(g, h.wand, INK, .045); g.save(); g.clip(); farbflecken(g, 0, wy, w, 1.7, 16, ['#d9b98c', '#ffffff'], .8, 8); g.fillStyle = '#4a3a4038'; g.fillRect(0, wy, w, .22);
-    g.restore(); g.beginPath(); g.rect(.12, H - .27, w - .24, .22); malt(g, '#b7ab9a', INK, .03);
-    // Dach
-    const p = new Path2D(); p.moveTo(.55, .55); p.quadraticCurveTo(w / 2, .42, w - .55, .55); p.lineTo(w + .22, wy + .02); p.quadraticCurveTo(w / 2, wy + .18, -.22, wy + .02); p.closePath();
-    g.fillStyle = h.dach; g.fill(p); g.save(); g.clip(p); farbflecken(g, 0, .4, w, 1, 16, ['#ffe3c0'], .8, 5); farbflecken(g, 0, wy - 1, w, 1.2, 20, ['#4a2f4a'], .8, 6);
-    g.strokeStyle = INK + '70'; g.lineWidth = .028; const n = Math.round((wy - .5) / .34); for (let r = 0; r < n + 1; r++) for (let i = -1; i < w * 2.4; i++) { const y = .5 + r * .34, x = i * .44 + (r % 2) * .22 - .2; g.beginPath(); g.arc(x + .22, y, .22, 0, Math.PI); g.stroke(); } g.restore(); g.strokeStyle = INK; g.lineWidth = .05; g.stroke(p);
-    // Tür und Fenster
-    rund(g, tx - .36, H - 1.17, .72, 1.1, [.3, .3, 0, 0]); malt(g, '#8a5b3c', INK, .04); g.beginPath(); g.moveTo(tx, H - 1.17); g.lineTo(tx, H - .07); malt(g, null, '#5e3b28', .025); ell(g, tx + .22, H - .55, .045, .045); malt(g, '#f2c14e', INK, .02);
-    for (const x of w > 5 ? [.75, 1.75, w - .85] : [1, w - 1]) if (Math.abs(x - tx) > .8) { rund(g, x - .32, H - 1.2, .64, .55, .06); malt(g, '#aee0e8', INK, .04); g.beginPath(); g.moveTo(x, H - 1.2); g.lineTo(x, H - .65); g.moveTo(x - .32, H - .93); g.lineTo(x + .32, H - .93); malt(g, null, '#fff8e6', .045); rund(g, x - .38, H - .66, .76, .14, .03); malt(g, '#c98f5c', INK, .025); for (let i = 0; i < 4; i++) { ell(g, x - .26 + i * .17, H - .7, .075, .075); malt(g, ['#ef8a7a', '#f6d566', '#fff'][i % 3], INK, .015); } }
-    // Zeichen am Dach
-    if (h.id !== 'zuhause') { const y = wy - .42; ell(g, tx, y, .36, .36); malt(g, '#fff8e6', INK, .04); if (h.id === 'heilhaus') { g.beginPath(); g.moveTo(tx, y + .22); g.bezierCurveTo(tx - .4, y - .08, tx - .14, y - .32, tx, y - .08); g.bezierCurveTo(tx + .14, y - .32, tx + .4, y - .08, tx, y + .22); malt(g, '#e8705a', INK, .03); } else { g.beginPath(); g.moveTo(tx - .07, y - .22); g.lineTo(tx - .07, y - .04); g.lineTo(tx - .19, y + .18); g.lineTo(tx + .19, y + .18); g.lineTo(tx + .07, y - .04); g.lineTo(tx + .07, y - .22); g.closePath(); malt(g, '#7fd0a8', INK, .03); } }
-    papier(g, (w + .6) * s, H * s);
-  });
-}
+// Häuser: Tür steht genau auf dem Türfeld
+const maleHaus = (s, h) => { const w = h.w > 5 ? 6.3 : 5.5, b = maleTeil(h.id, w, s); return { ...b, x: tuer(h).x + .5 - w / 2, y: h.y + h.h - b.h + .06 }; };

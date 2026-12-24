@@ -1,5 +1,5 @@
 // Ablauf der Welt: laufen, ansprechen, Kamera, Bild für Bild zeichnen.
-{
+bilderBereit.then(() => {
   let zeit = 0;
   const $ = s => document.querySelector(s), cv = $('#welt'), g = cv.getContext('2d'), SPEICHER = 'wildspark-welt';
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
@@ -19,7 +19,8 @@
   const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId })); } catch {} };
 
   // Bilder einmal vormalen
-  const S = 128, boden = maleBoden(88), baeume = [0, 1, 2].map(a => maleBaum(S, a)), stein = maleStein(S), zaun = maleZaun(S), schild = maleSchild(S), tor = maleTor(S), gras = [0, 1, 2].map(a => [maleGras(S, false, a), maleGras(S, true, a)]), art = (x, y) => { const s = Math.sin(x * 91.7 + y * 47.3) * 9871.3; return Math.floor((s - Math.floor(s)) * 3); }, haus = HAEUSER.map(h => maleHaus(110, h));
+  const boden = maleBoden(88), baeume = [maleTeil('baum', 2.2), maleTeil('apfel', 2.2), maleTeil('tanne', 2.1)], stein = maleTeil('stein', 1.08), busch = maleTeil('busch', 1.35), zaun = maleTeil('zaun', 2.1), schild = maleTeil('schild', .84), tor = maleTeil('tor', 3.3), gras = [maleGras(false), maleGras(true)], haus = HAEUSER.map(h => maleHaus(90, h));
+  const art = (x, y) => Math.floor(zufallBei(x, y) * 3);
   let B = 0, H = 0, F = 48, dpr = 1;
   function groesse() { dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; cv.width = B * dpr; cv.height = H * dpr; F = Math.max(Math.min(68, Math.max(40, Math.min(B / 9, H / 9.5))), B / KW, H / KH); }
   addEventListener('resize', groesse); groesse();
@@ -187,17 +188,17 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = KARTE[y][x], m = (b, dx, dy, u = y + 1) => dinge.push([u, () => g.drawImage(b.c, x + dx, y + dy, b.w, b.h)]);
       if (c === '~') { const w = ruhig ? 1 : zeit / 1400 + x * 1.7 + y * 2.3, s = Math.sin(w); if ((x * 7 + y * 3) % 3 === 0) { g.strokeStyle = `rgba(240,253,252,${.35 + .35 * s})`; g.lineWidth = .045; g.beginPath(); g.moveTo(x + .2 + s * .1, y + .5); g.quadraticCurveTo(x + .4 + s * .1, y + .4, x + .6 + s * .1, y + .5); g.stroke(); } }
-      else if (c === 'T') m(baeume[art(x, y)], -.5, -1.5, y + .95);
-      else if (c === 'S') m(stein, -.05, 0, y + .9);
-      else if (c === 'Z') m(zaun, 0, 0, y + .9);
+      else if (c === 'T') { const b = baeume[art(x, y)]; m(b, .5 - b.w / 2, 1 - b.h, y + .95); }
+      else if (c === 'S') { const b = (x + y) % 2 ? stein : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
+      else if (c === 'Z') { if (KARTE[y][x - 1] !== 'Z') m(zaun, 1 - zaun.w / 2, .95 - zaun.h, y + .9); }
       else if (c === 'w') {
         const seit = zeit - (wackeln.get(x + ',' + y) ?? -1e9), k = ruhig ? 0 : Math.sin(zeit / 900 + x * .8 + y * .5) * .035 + (seit < 600 ? Math.sin(seit / 45) * .16 * (1 - seit / 600) : 0);
-        gras[art(x, y)].forEach((b, i) => dinge.push([y + (i ? 1 : .45), () => { g.save(); g.transform(1, 0, -k, 1, k * (y + (i ? 1.05 : .55)), 0); g.drawImage(b.c, x - .1, y + (i ? .08 : -.42), b.w, b.h); g.restore(); }]));
+        const q = zufallBei(x, y); for (const [i, u, dx, h] of [[0, y + .42 + q * .12, -.2 + q * .3, .74], [1, y + .74 + q * .1, .2 - q * .35, .7], [0, y + 1.06, .1 - q * .3, .56]]) { const b = gras[(i + (q * 7 | 0)) % 2]; dinge.push([u, () => { g.save(); g.transform(1, 0, -k, 1, k * u, 0); g.drawImage(b.c, x + .5 - b.w / 2 + dx, u - h, b.w, h + .06); g.restore(); }]); }
       }
     }
-    HAEUSER.forEach((h, i) => dinge.push([h.y + h.h, () => g.drawImage(haus[i].c, h.x - .3, h.y - .7, haus[i].w, haus[i].h)]));
-    dinge.push([1.9, () => g.drawImage(tor.c, 19.8, -.4, tor.w, tor.h)]);
-    for (const s of SCHILDER) dinge.push([s.y + .95, () => g.drawImage(schild.c, s.x, s.y, 1, 1)]);
+    HAEUSER.forEach((h, i) => dinge.push([h.y + h.h, () => g.drawImage(haus[i].c, haus[i].x, haus[i].y, haus[i].w, haus[i].h)]));
+    dinge.push([1.99, () => g.drawImage(tor.c, 21 - tor.w / 2, 2.05 - tor.h, tor.w, tor.h)]);
+    for (const s of SCHILDER) dinge.push([s.y + .95, () => g.drawImage(schild.c, s.x + .5 - schild.w / 2, s.y + .97 - schild.h, schild.w, schild.h)]);
     for (const [i, s] of STARTER.entries()) if (s.id !== partnerId) {
       const n = Math.floor(zeit / 2600 + i * 1.7), blick = ruhig ? 'down' : ['down', 'left', 'down', 'right', 'down'][(n * 3 + i) % 5];
       dinge.push([s.y + .85, () => kleinesMonster(g, s.id, s.x + .5, s.y + .85, blick, 0, 0, ruhig ? 0 : Math.sin(zeit / 380 + i * 2) * .02)]);
@@ -230,4 +231,4 @@
   }
   $('#laden').remove(); ortPruefen(); zeigeAbzeichen();
   if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst dein erstes Monster!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); requestAnimationFrame(bildlauf);
-}
+}).catch(e => { const l = document.querySelector('#laden'); if (l) l.textContent = 'Die Bilder konnten nicht geladen werden. Bitte lade die Seite neu.'; console.error(e); });
