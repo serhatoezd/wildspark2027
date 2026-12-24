@@ -54,10 +54,10 @@
   async function zug(a, von, auf, ev, ea) {
     text.textContent = `${ev.id === 'kwild' ? gegner : ''}${von.name} setzt ${a.name} ein!`; await warte(ruhig ? 1200 : 560);
     const r = fuehreAus(a, von, auf, z), seite = ev.id === 'kich' ? 1 : -1;
-    if (r.art === 'daneben') { if (!ruhig) { await attackeFx(a, ev, { offsetLeft: ea.offsetLeft + seite * ea.offsetWidth * .75, offsetTop: ea.offsetTop - ea.offsetHeight * .3, offsetWidth: ea.offsetWidth, offsetHeight: ea.offsetHeight }); await beweg(ea, [{ transform: 'none' }, { transform: `translateX(${-seite * 16}%) rotate(${-seite * 5}deg)` }, { transform: 'none' }], 340); } zahl(ea, 'daneben', 'leicht'); return sag('Daneben!'); }
-    if (r.art !== 'treffer') { if (!ruhig) await hilfeFx(ev, r.art); zeige(); if (r.art === 'heilen' && r.wert) zahl(ev, '+' + r.wert, 'gut'); return sag(r.art === 'heilen' ? (r.wert ? `${von.name} heilt ${r.wert} KP.` : `${von.name} ist schon fit.`) : r.art === 'schutz' ? `${von.name} ist jetzt besser geschützt.` : `${von.name} greift jetzt stärker an.`); }
+    if (a.staerke) klangAttacke(a); if (r.art === 'daneben') { if (!ruhig) { await attackeFx(a, ev, { offsetLeft: ea.offsetLeft + seite * ea.offsetWidth * .75, offsetTop: ea.offsetTop - ea.offsetHeight * .3, offsetWidth: ea.offsetWidth, offsetHeight: ea.offsetHeight }); await beweg(ea, [{ transform: 'none' }, { transform: `translateX(${-seite * 16}%) rotate(${-seite * 5}deg)` }, { transform: 'none' }], 340); } zahl(ea, 'daneben', 'leicht'); return sag('Daneben!'); }
+    if (r.art !== 'treffer') { klang('heilen'); if (!ruhig) await hilfeFx(ev, r.art); zeige(); if (r.art === 'heilen' && r.wert) zahl(ev, '+' + r.wert, 'gut'); return sag(r.art === 'heilen' ? (r.wert ? `${von.name} heilt ${r.wert} KP.` : `${von.name} ist schon fit.`) : r.art === 'schutz' ? `${von.name} ist jetzt besser geschützt.` : `${von.name} greift jetzt stärker an.`); }
     const wucht = (a.staerke > 60 ? 2 : 1) + (r.wirkung > 1 ? .6 : 0) + (r.voll ? 1 : 0); if (!ruhig) await attackeFx(a, ev, ea);
-    zeige(); zahl(ea, r.wert, r.voll ? 'voll' : r.wirkung > 1 ? 'stark' : r.wirkung < 1 ? 'leicht' : '');
+    klang('treffer', { laut: Math.min(1, .55 + wucht * .15), tempo: wucht > 2 ? .8 : 1 }); zeige(); zahl(ea, r.wert, r.voll ? 'voll' : r.wirkung > 1 ? 'stark' : r.wirkung < 1 ? 'leicht' : '');
     if (!ruhig) { einschlagFx(ea, a.el, wucht); ruettle(5 + wucht * 4); await beweg(ea, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translate(${seite * (5 + wucht * 3)}%,${-seite * 2}%) scale(.95,1.03)`, filter: 'brightness(6) saturate(0)', offset: .12 }, { transform: `translate(${seite * (3 + wucht * 2)}%,0) scale(1.03,.96)`, filter: 'brightness(1)', offset: .3 }, { transform: `translate(${-seite * 2}%,0)`, filter: 'brightness(2.5)', offset: .45 }, { transform: `translate(${seite * 1.5}%,0)`, filter: 'brightness(1)', offset: .65 }, { transform: 'none', filter: 'none' }], 520); await pause(180); }
     if (r.voll) await sag('Volltreffer!');
     if (r.wirkung > 1) await sag('Das war sehr stark!'); else if (r.wirkung < 1) await sag('Das wirkt nur schwach ...');
@@ -66,14 +66,14 @@
   const laeuft = (e, bilder, opt) => ruhig ? Promise.resolve() : e.animate(bilder, { fill: 'forwards', ...opt }).finished.catch(() => {});
   async function wirf(w, ew, z) {
     const ball = $('#kball'), m = ew.offsetWidth, g = Math.max(46, m * .3), x = ew.offsetLeft + m / 2, y = ew.offsetTop + m, x0 = -g, y0 = y + m * .5, p = fangChance(w), ok = z() < p, wackler = ok ? 3 : 1 + Math.floor(z() * 2);
-    ball.style.cssText = `width:${g}px;left:${x - g / 2}px;top:${y - g * 1.15}px`; ball.className = ''; ball.hidden = false;
+    ball.style.cssText = `width:${g}px;left:${x - g / 2}px;top:${y - g * 1.15}px`; ball.className = ''; ball.hidden = false; klang('wurf');
     await laeuft(ball, [{ transform: `translate(${x0 - x}px,${y0 - y}px) rotate(-500deg) scale(.7)` }, { transform: `translate(${(x0 - x) / 2}px,${(y0 - y) / 2 - m * .55}px) rotate(-250deg)`, easing: 'ease-in' }, { transform: `translate(0,${-m * .35}px) rotate(0)` }], { duration: 620, easing: 'ease-out' });
-    ball.className = 'offen'; const weg = laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(.5)', filter: 'brightness(4)', opacity: 1, offset: .5 }, { transform: 'scale(.05)', filter: 'brightness(6)', opacity: 0 }], { duration: 460 }); funkeln(ew, 'heilen', 14); await weg; ew.style.opacity = 0; ball.className = 'voll'; await pause(160);
+    ball.className = 'offen'; klang('ball'); const weg = laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(.5)', filter: 'brightness(4)', opacity: 1, offset: .5 }, { transform: 'scale(.05)', filter: 'brightness(6)', opacity: 0 }], { duration: 460 }); funkeln(ew, 'heilen', 14); await weg; ew.style.opacity = 0; ball.className = 'voll'; await pause(160);
     await laeuft(ball, [{ transform: `translate(0,${-m * .35}px)` }, { transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-14px)', easing: 'ease-in' }, { transform: 'none' }], { duration: 480, easing: 'ease-in' });
-    for (let i = 0; i < wackler; i++) { await pause(330); await laeuft(ball, [{ transform: 'rotate(0)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(17deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(0)' }], { duration: 430 }); }
+    for (let i = 0; i < wackler; i++) { await pause(330); klang('wackeln'); await laeuft(ball, [{ transform: 'rotate(0)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(17deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(0)' }], { duration: 430 }); }
     await pause(280);
-    if (ok) { funkeln(ball, 'heilen', 26); await laeuft(ball, [{ transform: 'none' }, { transform: 'scale(1.35) translateY(-12px)' }, { transform: 'none' }], { duration: 420 }); }
-    else { ball.className = 'offen'; await pause(200); ball.hidden = true; ew.style.opacity = ''; funkeln(ew, w.el, 18); await laeuft(ew, [{ transform: 'scale(.2)', filter: 'brightness(5)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 380 }); ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); }
+    if (ok) { klang('heilen'); funkeln(ball, 'heilen', 26); await laeuft(ball, [{ transform: 'none' }, { transform: 'scale(1.35) translateY(-12px)' }, { transform: 'none' }], { duration: 420 }); }
+    else { ball.className = 'offen'; klang('ball'); await pause(200); ball.hidden = true; ew.style.opacity = ''; funkeln(ew, w.el, 18); await laeuft(ew, [{ transform: 'scale(.2)', filter: 'brightness(5)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 380 }); ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); }
     return ok;
   }
   let zeige = () => {};
@@ -88,6 +88,7 @@
     hole(team.find(id => stand[id].kp > 0) || team[0]);
     const zeigeGegner = () => { ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; ew.className = ''; if (platz) { platz.elw = w.el; platz.stufeWild = artVon(w.id).stufe || 0; } };
     platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: t?.arena ? 'arena' : ortFuer(lage.x, lage.y), zeit: t?.arena ? 'tag' : zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, stufe: s.stufe || 0, stufeWild: artVon(w.id).stufe || 0 };
+    umgebung(platz.art === 'arena' ? { arena: .8 } : { wiese: platz.zeit === 'nacht' ? .12 : .45, bach: platz.art === 'bach' ? .5 : 0 });
     feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf();
     if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(70%,-30%) scale(.8)', opacity: 0 }, { transform: 'translate(30%,-42%)', opacity: 1, offset: .45 }, { transform: 'scale(1.08,.9)', offset: .8 }, { transform: 'none' }], 560); staub(ew); } }
     let ende; const wildDran = () => zug(wildWahl(w, ich, z), w, ich, ew, ei);
@@ -96,7 +97,7 @@
     const erfahrung = async faktor => {
       const ep = Math.round(epFuerSieg(w.lvl) * faktor); await sag(`${s.name} bekommt ${ep} Erfahrung.`);
       const neu = bekommeEP(s, st, ep); ich.kp = st.kp; ich.lvl = st.lvl; ich.max = maxKP(s.werte, st.lvl); const n = kaempfer(s, st.lvl, st.kp, []); ich.ang = n.ang; ich.ver = n.ver; ich.tempo = n.tempo; zeige();
-      if (neu.length) { funkeln(ei, 'heilen', 26); await jubel(ei); await sag(`${s.name} erreicht Level ${st.lvl}!`); } else await pause(350);
+      if (neu.length) { klang('heilen'); funkeln(ei, 'heilen', 26); await jubel(ei); await sag(`${s.name} erreicht Level ${st.lvl}!`); } else await pause(350);
     };
     while (!ende) {
       maleKnoepfe(ich, w, lage); text.textContent = `Was soll ${s.name} tun?`; let a = await warteWahl();
@@ -111,6 +112,7 @@
       } else if (w.kp <= 0) ende = 'sieg';
       if (!ende && ich.kp <= 0) { await umfallen(ei, -1); await sag(`${s.name} ist zu erschöpft zum Kämpfen.`); if (team.some(id => stand[id].kp > 0)) { const n = await waehleMonster(ich, lage, true); await wechsle(n); } else ende = 'niederlage'; }
     }
+    if (ende === 'sieg' && t?.arena) klang('jubel');
     if (ende === 'sieg' && t) await sag(`Du hast gegen ${t.name} gewonnen!`);
     else if (ende === 'sieg' || ende === 'gefangen') {
       if (ende === 'sieg') { await umfallen(ew, 1); await sag(`Der wilde ${w.name} zieht sich zurück. Gewonnen!`); }
