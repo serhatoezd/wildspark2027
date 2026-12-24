@@ -2,7 +2,7 @@
 bilderBereit.then(() => {
   let zeit = 0;
   const $ = s => document.querySelector(s), cv = $('#welt'), g = cv.getContext('2d'), SPEICHER = 'wildspark-welt';
-  // Testmodus (Adresse mit #test): alle wilden Sparks sind im Team, die Arena ist offen. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
+  // Testmodus (Adresse mit #test): alle Sparks und alle Entwicklungen sind im Team, die Arena ist offen. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
   const istTest = () => location.hash === '#test', test = istTest(); addEventListener('hashchange', () => { if (istTest() !== test) location.reload(); });
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   setzePartner(ich.partner);
@@ -10,11 +10,15 @@ bilderBereit.then(() => {
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
   ich.vx = ich.x; ich.vy = ich.y;
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function testStand(s) { const partner = STARTER.some(x => x.id === s.partner) ? s.partner : STARTER[0].id, team = [partner, ...WILDE.map(w => w.id)]; return { x: 14, y: 24, dir: 'down', held: s.held || HELDEN[0].id, partner, folgt: WILDE[0].id, team, besiegt: [0, 1, 2], stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999, form: id === partner ? 1 : 0 }])) }; }
+  function testStand(s) {
+    const partner = STARTER.some(x => x.id === s.partner) ? s.partner : STARTER[0].id, reihe = [partner, ...STARTER.map(x => x.id).filter(id => id !== partner)];
+    const team = [...reihe.flatMap(id => [id, ...FORMEN[id].filter(Boolean).map(f => f.id)]), ...WILDE.map(w => w.id)]; // jede Entwicklung als eigener Spark
+    return { x: 14, y: 24, dir: 'down', held: s.held || HELDEN[0].id, partner, folgt: team[2], team, besiegt: [0, 1, 2], stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999 }])) };
+  }
   function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
   function ladeEcht() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, besiegt: s.besiegt, champion: s.champion, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
   // Level, Erfahrung und KP merkt sich jeder Starter einzeln
-  const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])])), team = heilesTeam(ich.team, partnerId);
+  const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])])), team = test ? ich.team : heilesTeam(ich.team, partnerId);
   for (const id of team) stand[id] = heilerStand(artVon(id), ich.stand?.[id]);
   if (team.length && !team.some(id => stand[id].kp > 0)) stand[team[0]].kp = 1;
   const besiegt = [0, 1, 2].filter(n => Array.isArray(ich.besiegt) && ich.besiegt.includes(n)); let champion = ich.champion === true;
@@ -182,7 +186,7 @@ bilderBereit.then(() => {
   $('#spaeter').addEventListener('click', schliesseWahl);
   $('#nimm').addEventListener('click', () => {
     const s = STARTER[gewaehlt], neu = s.id !== partnerId; schliesseWahl(); if (!neu) return;
-    const alt = team.indexOf(partnerId); if (alt < 0) team.unshift(s.id); else team[alt] = s.id;
+    const alt = team.indexOf(partnerId); if (team.includes(s.id)) { /* nur im Testmodus: schon dabei */ } else if (alt < 0) team.unshift(s.id); else team[alt] = s.id;
     setzePartner(s.id); folgt = s.id; stellePartner(); sichern(); zeigeAbzeichen(); er.jubel = zeit; funken(er.x + .5, er.y + .4);
     sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Ab jetzt seid ihr ein Team. Dreh dich um und sprich deinen Partner an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Sparks. Wird ${s.name} müde, geht zusammen ins Heilhaus mit dem Herz auf dem Dach.`, `Und nimm diese ${MAX_BAELLE} Sparkbälle mit! Ist ein wilder Spark müde, kannst du ihn damit fangen.`] }));
   });
