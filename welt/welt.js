@@ -40,8 +40,17 @@ bilderBereit.then(() => {
   // Bilder einmal vormalen
   const boden = maleBoden(88), baeume = [maleTeil('baum', 2.2), maleTeil('apfel', 2.2), maleTeil('tanne', 2.1)], stein = maleTeil('stein', 1.08), busch = maleTeil('busch', 1.35), zaun = maleTeil('zaun', 2.1), schild = maleTeil('schild', .84), tor = maleTeil('tor', 3.3), gras = [maleGras(false), maleGras(true)], haus = HAEUSER.map(h => maleHaus(90, h));
   const art = (x, y) => Math.floor(zufallBei(x, y) * 3);
+  // Hohes Gras: die drei Halmreihen eines Feldes. 0 und 1 stehen hinter einer Figur auf dem Feld, 2 davor.
+  const halme = (x, y) => { const q = zufallBei(x, y); return [[0, y + .42 + q * .12, -.2 + q * .3, .74], [1, y + .74 + q * .1, .2 - q * .35, .7], [0, y + 1.06, .1 - q * .3, .56]].map(([i, u, dx, h]) => ({ b: gras[(i + (q * 7 | 0)) % 2], u, dx, h })); };
+  const malHalm = (g, x, { b, u, dx, h }) => g.drawImage(b.c, x + .5 - b.w / 2 + dx, u - h, b.w, h + .06);
+  // Ganze Reihen vormalen, sonst müsste das Handy in jedem Bild über 100 Halme einzeln malen
+  const GS = 88, grasReihen = []; for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === 'w') {
+    const a = x; while (KARTE[y][x + 1] === 'w') x++; const n = x - a + 1, alle = Array.from({ length: n }, (_, i) => halme(a + i, y).map(k => [a + i, k]));
+    for (const [teile, fuss] of [[[0, 1], y + .8], [[2], y + 1.06]]) { const c = document.createElement('canvas'), oben = fuss - 1.2; c.width = (n + 2) * GS; c.height = 1.35 * GS; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.setTransform(GS, 0, 0, GS, -(a - 1) * GS, -oben * GS); for (const t of teile) for (const f of alle) malHalm(q, ...f[t]); grasReihen.push({ c, x: a - 1, y: oben, w: n + 2, fuss, u: teile[0] ? y + 1.06 : y + .8, reihe: y }); }
+  }
   let B = 0, H = 0, F = 48, dpr = 1;
-  function groesse() { dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; cv.width = B * dpr; cv.height = H * dpr; F = Math.max(Math.min(68, Math.max(40, Math.min(B / 9, H / 9.5))), B / KW, H / KH); }
+  let schaerfe = 2; // sinkt, wenn das Gerät nicht mitkommt
+  function groesse() { dpr = Math.min(devicePixelRatio || 1, schaerfe); B = innerWidth; H = innerHeight; cv.width = B * dpr; cv.height = H * dpr; F = Math.max(Math.min(68, Math.max(40, Math.min(B / 9, H / 9.5))), B / KW, H / KH); }
   addEventListener('resize', groesse); groesse();
 
   // Eingabe
@@ -311,11 +320,9 @@ bilderBereit.then(() => {
       else if (c === 'T') { const b = baeume[art(x, y)]; m(b, .5 - b.w / 2, 1 - b.h, y + .95); }
       else if (c === 'S') { const b = (x + y) % 2 ? stein : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
       else if (c === 'Z') { if (KARTE[y][x - 1] !== 'Z') m(zaun, 1 - zaun.w / 2, .95 - zaun.h, y + .9); }
-      else if (c === 'w') {
-        const seit = zeit - (wackeln.get(x + ',' + y) ?? -1e9), k = ruhig ? 0 : Math.sin(zeit / 900 + x * .8 + y * .5) * .035 + (seit < 600 ? Math.sin(seit / 45) * .16 * (1 - seit / 600) : 0);
-        const q = zufallBei(x, y); for (const [i, u, dx, h] of [[0, y + .42 + q * .12, -.2 + q * .3, .74], [1, y + .74 + q * .1, .2 - q * .35, .7], [0, y + 1.06, .1 - q * .3, .56]]) { const b = gras[(i + (q * 7 | 0)) % 2]; dinge.push([u, () => { g.save(); g.transform(1, 0, -k, 1, k * u, 0); g.drawImage(b.c, x + .5 - b.w / 2 + dx, u - h, b.w, h + .06); g.restore(); }]); }
-      }
+      else if (c === 'w') { const seit = zeit - (wackeln.get(x + ',' + y) ?? -1e9); if (!ruhig && seit < 600) { const k = Math.sin(seit / 45) * .16 * (1 - seit / 600); for (const f of halme(x, y)) dinge.push([f.u + .001, () => { g.save(); g.transform(1, 0, -k, 1, k * f.u, 0); malHalm(g, x, f); g.restore(); }]); } }
     }
+    for (const f of grasReihen) if (f.reihe >= y0 && f.reihe <= y1 && f.x < x1 + 1 && f.x + f.w > x0) { const k = ruhig ? 0 : Math.sin(zeit / 900 + f.reihe * .9) * .035; dinge.push([f.u, () => { g.save(); g.transform(1, 0, -k, 1, k * f.fuss, 0); g.drawImage(f.c, f.x, f.y, f.w, 1.35); g.restore(); }]); }
     HAEUSER.forEach((h, i) => dinge.push([h.y + h.h, () => g.drawImage(haus[i].c, haus[i].x, haus[i].y, haus[i].w, haus[i].h)]));
     dinge.push([1.99, () => g.drawImage(tor.c, 21 - tor.w / 2, 2.05 - tor.h, tor.w, tor.h)]);
     for (const s of SCHILDER) dinge.push([s.y + .95, () => g.drawImage(schild.c, s.x + .5 - schild.w / 2, s.y + .97 - schild.h, schild.w, schild.h)]);
@@ -340,7 +347,7 @@ bilderBereit.then(() => {
     // Hinweis über ansprechbaren Dingen
     if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) || o.team ? .95 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); rund(g, x - .24, y - .34, .48, .36, .12); malt(g, '#fffaf0', INK, .03); for (const k of [-.11, 0, .11]) { ell(g, x + k, y - .16, .032, .032); malt(g, INK, null); } } } else $('#aktion').classList.toggle('an', !!rede);
   }
-  let vor = 0; const feldKampf = $('#kampf');
+  let vor = 0, langsam = 0, gezaehlt = 0; const feldKampf = $('#kampf');
   function bildlauf(t) {
     const dt = Math.max(0, Math.min(.1, (t - vor) / 1000 || 0)); vor = t; zeit = t;
     ich.steht = ich.t >= 1 && !(daumen || gedrueckt.length || route.length) || (ich.steht && ich.t >= 1); if (ich.t < 1) ich.steht = false;
@@ -348,6 +355,7 @@ bilderBereit.then(() => {
     if (rede && rede.n < rede.voll.length) { rede.n = Math.min(rede.voll.length, rede.n + dt * 45); rtext.textContent = rede.voll.slice(0, rede.n | 0); if (rede.n >= rede.voll.length) textFertig(); }
     for (const b of blaetter) b.t += dt; while (blaetter[0]?.t > .7) blaetter.shift();
     for (const b of sterne) b.t += dt * 1.3; while (sterne[0]?.t >= 1) sterne.shift();
+    if (feldKampf.hidden && !document.hidden) { if (dt < .1) { langsam += dt; if (++gezaehlt === 60) { if (langsam / 60 > .027 && dpr > 1) { schaerfe = Math.max(1, dpr - .35); groesse(); } langsam = gezaehlt = 0; } } }
     if (feldKampf.hidden) zeichne(); requestAnimationFrame(bildlauf);
   }
   $('#test').hidden = !test; $('#test').addEventListener('click', () => { location.hash = ''; });

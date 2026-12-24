@@ -136,10 +136,11 @@
     beweg, ruettle, einschlagFx: (e, el, stark) => einschlag(mitte(e), el, stark),
     // Funkeln um eine Figur: Heilung, Level, Fangen
     funkeln: (e, el = 'heilen', n = 18) => { const z = mitte(e); for (let i = 0; i < n; i++) neu({ x: z.x + r(-.45, .45) * z.m, y: z.y + r(-.1, .45) * z.m, vy: -r(.4, 1.3) * z.m, s: r(.025, .055) * Math.max(120, z.m), s2: 1, form: el === 'pflanze' ? 'blatt' : el === 'heilen' && i % 3 === 0 ? 'kreuz' : 'stern', farbe: wahl(F[el] || F.heilen), vd: r(-4, 4), zeit: r(500, 950), alter: -r(0, 260) }); return warte(520); },
-    hilfeFx(e, art) {
+    hilfeFx(e, art, el) {
+      const fk = F[el] && el !== 'normal' ? F[el] : F.kraft;
       const z = mitte(e), m = z.m; if (art === 'heilen') return funkeln(e, 'heilen', 24);
       if (art === 'schutz') { ring(z, '#ffffff', m * .62, m * .7, 700, 7); return szene(820, (g, p) => { const k = raus(Math.min(1, p * 3)), R = m * .62 * k; g.globalAlpha = Math.min(1, (1 - p) * 3); g.translate(z.x, z.y); const v = g.createRadialGradient(0, 0, R * .4, 0, 0, R); v.addColorStop(0, '#8fe3ff10'); v.addColorStop(1, '#8fe3ffa0'); g.fillStyle = v; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.lineWidth = 5; g.strokeStyle = '#e9fbff'; g.stroke(); g.lineWidth = m * .05; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, R * .82, 3.4 + p * 2, 4.3 + p * 2); g.stroke(); }); }
-      for (let i = 0; i < 16; i++) neu({ x: z.x + r(-.45, .45) * m, y: z.y + m * r(.1, .45), vy: -r(.9, 1.9) * m, s: r(.03, .06) * m, form: 'pfeil', farbe: wahl(F.kraft), zeit: r(450, 800), alter: -i * 28 }); neu({ x: z.x, y: z.y, s: m * .3, s2: m * .85, farbe: '#ff8a3a', glueh: true, zeit: 760 }); return warte(760);
+      for (let i = 0; i < 16; i++) neu({ x: z.x + r(-.45, .45) * m, y: z.y + m * r(.1, .45), vy: -r(.9, 1.9) * m, s: r(.03, .06) * m, form: 'pfeil', farbe: wahl(fk), zeit: r(450, 800), alter: -i * 28 }); neu({ x: z.x, y: z.y, s: m * .3, s2: m * .85, farbe: fk[0], glueh: true, zeit: 760 }); return warte(760);
     },
     // Ganze Attacke bis zum Treffer. von und auf sind die Bilder der beiden Sparks.
     async attackeFx(a, von, auf) {
