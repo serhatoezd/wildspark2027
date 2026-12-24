@@ -32,21 +32,56 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!wahl.hidden) { wahlTaste(e); return; }
     const d = tasten[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-    if (d) { e.preventDefault(); if (!e.repeat) { weg(d); gedrueckt.push(d); tipp = d; } }
+    if (d) { e.preventDefault(); if (!e.repeat) { weg(d); gedrueckt.push(d); tipp = d; halt(); } }
     else if (e.key === ' ' || e.key === 'Enter') { if (rede?.fragt) return; e.preventDefault(); if (!e.repeat) aktion(); }
     if (e.key === 'Shift') rennt = true;
   });
   addEventListener('keyup', e => { const d = tasten[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (d) weg(d); if (e.key === 'Shift') rennt = false; });
-  const loslassen = () => { gedrueckt.length = 0; daumen = tipp = null; rennt = false; zeigeDaumen(); };
+  const loslassen = () => { gedrueckt.length = 0; tipp = null; rennt = false; halt(); fingerWeg(); };
   addEventListener('blur', loslassen); document.addEventListener('visibilitychange', () => document.hidden && loslassen());
+  // Finger: irgendwo ziehen lenkt (das Kreuz kommt zum Finger), kurz tippen läuft dorthin
   const kreuz = $('#kreuz'), zeigeDaumen = () => { kreuz.dataset.dir = daumen || ''; };
-  const richte = e => { const r = kreuz.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; daumen = Math.hypot(x, y) < 10 ? daumen : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); zeigeDaumen(); };
-  kreuz.addEventListener('pointerdown', e => { e.preventDefault(); kreuz.setPointerCapture(e.pointerId); richte(e); tipp = daumen; });
-  kreuz.addEventListener('pointermove', e => { if (kreuz.hasPointerCapture(e.pointerId)) richte(e); });
-  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) kreuz.addEventListener(n, () => { daumen = null; zeigeDaumen(); });
+  let finger = null, neben = null, route = [], ziel = null, kameraX = 0, kameraY = 0;
+  const halt = () => { route = []; ziel = null; }, waag = d => d === 'left' || d === 'right';
+  function lenke(e) {
+    const f = finger; let x = e.clientX - f.mx, y = e.clientY - f.my; const l = Math.hypot(x, y);
+    if (!f.an) { if (l < 14) return; f.an = true; halt(); }
+    if (l > 58) { const k = (l - 58) / l; f.mx += x * k; f.my += y * k; x -= x * k; y -= y * k; }
+    if (!f.kreuz) kreuz.style.opacity = .35;
+    kreuz.style.translate = `${f.mx - f.hx}px ${f.my - f.hy}px`;
+    if (l < 9) return;
+    const ax = Math.abs(x), ay = Math.abs(y), quer = daumen ? (waag(daumen) ? ax * 1.35 > ay : ax > ay * 1.35) : ax > ay, h = x > 0 ? 'right' : 'left', v = y > 0 ? 'down' : 'up';
+    daumen = quer ? h : v; neben = quer ? (ay > ax * .4 ? v : null) : ax > ay * .4 ? h : null; zeigeDaumen();
+  }
+  const fingerWeg = () => { finger = daumen = neben = null; kreuz.style.translate = kreuz.style.opacity = ''; zeigeDaumen(); };
+  function fingerAn(e, amKreuz) {
+    if (finger || e.button > 0) return; e.preventDefault();
+    const r = kreuz.getBoundingClientRect(), hx = r.left + r.width / 2, hy = r.top + r.height / 2;
+    finger = { id: e.pointerId, hx, hy, mx: amKreuz ? hx : e.clientX, my: amKreuz ? hy : e.clientY, x: e.clientX, y: e.clientY, seit: performance.now(), an: amKreuz, kreuz: amKreuz };
+    if (amKreuz) { halt(); lenke(e); tipp = daumen; }
+  }
+  kreuz.addEventListener('pointerdown', e => fingerAn(e, true));
+  cv.addEventListener('pointerdown', e => fingerAn(e, false));
+  addEventListener('pointermove', e => { if (finger?.id === e.pointerId) lenke(e); });
+  addEventListener('pointerup', e => { if (finger?.id !== e.pointerId) return; const f = finger; fingerWeg(); if (!f.an && performance.now() - f.seit < 400) getippt(f.x, f.y); });
+  addEventListener('pointercancel', e => { if (finger?.id === e.pointerId) fingerWeg(); });
+  function getippt(sx, sy) {
+    if (rede) { if (!rede.fragt) weiter(); return; }
+    halt(); let x = Math.floor(sx / F + kameraX), y = Math.floor(sy / F + kameraY);
+    if (!wasDa(x, y) && wasDa(x, y + 1)) y++; // Köpfe ragen ins Feld darüber
+    const ding = wasDa(x, y) && !(x === ich.x && y === ich.y), von = new Map([[ich.x + ',' + ich.y, null]]), reihe = [[ich.x, ich.y]]; let best = null, wert = Infinity;
+    for (const [a, b] of reihe) {
+      const w = Math.abs(a - x) + Math.abs(b - y); if (w < wert) { wert = w; best = [a, b]; } if (w <= (ding ? 1 : 0)) break;
+      for (const d in DIR) { const u = a + DIR[d][0], v = b + DIR[d][1], k = u + ',' + v; if (!von.has(k) && frei(u, v) && !(gesperrt(u, v) && v < b)) { von.set(k, [a, b, d]); reihe.push([u, v]); } }
+    }
+    for (let p = von.get(best.join()); p; p = von.get(p[0] + ',' + p[1])) route.unshift(p[2]);
+    const richtung = ding && wert === 1 ? Object.keys(DIR).find(d => best[0] + DIR[d][0] === x && best[1] + DIR[d][1] === y) : null;
+    ziel = { x: richtung ? x : best[0], y: richtung ? y : best[1], dir: richtung };
+  }
   $('#aktion').addEventListener('pointerdown', e => { e.preventDefault(); aktion(); });
   $('#aktion').addEventListener('click', e => { if (e.detail === 0) aktion(); });
-  const lauf = $('#rennen'); lauf.addEventListener('click', () => { const an = lauf.getAttribute('aria-pressed') !== 'true'; lauf.setAttribute('aria-pressed', an); });
+  const lauf = $('#rennen'), rennUm = () => lauf.setAttribute('aria-pressed', lauf.getAttribute('aria-pressed') !== 'true');
+  lauf.addEventListener('pointerdown', e => { e.preventDefault(); rennUm(); }); lauf.addEventListener('click', e => { if (e.detail === 0) rennUm(); });
   addEventListener('contextmenu', e => e.preventDefault());
 
   // Gespräche
@@ -129,23 +164,26 @@
         ich.vx = ich.x - a * (1 - ich.t); ich.vy = ich.y - b * (1 - ich.t);
         if (ich.t < 1) return; ich.schritt++; betritt();
       }
-      const d = rede ? null : daumen || gedrueckt.at(-1) || tipp; tipp = null; if (!d) return;
+      let d = rede ? null : daumen || gedrueckt.at(-1) || tipp || route[0]; tipp = null;
+      if (!d) { if (ziel && !rede) { const z = ziel; halt(); if (z.dir) { ich.dir = z.dir; aktion(); } } return; }
+      { const [a, b] = DIR[d], n = d === daumen && neben && DIR[neben]; if (n && !frei(ich.x + a, ich.y + b) && !wasIst(ich.x + a, ich.y + b) && frei(ich.x + n[0], ich.y + n[1])) d = neben; } // an Ecken entlang rutschen
       if (d !== ich.dir) { ich.dir = d; gedreht = zeit; }
-      const [a, b] = DIR[d]; if (!frei(ich.x + a, ich.y + b)) return;
+      const [a, b] = DIR[d]; if (!frei(ich.x + a, ich.y + b)) { halt(); return; }
       if (gesperrt(ich.x + a, ich.y + b) && ich.y > ich.y + b) { loslassen(); sprich({ name: 'Dr. Linde', text: ['Warte! Ohne Partner ist es im hohen Gras zu gefährlich.', 'Komm zuerst zu mir vor das Labor im Dorf.'] }); return; }
-      if (ich.steht && zeit - gedreht < 90) return; // kurzer Tipp dreht nur um
+      if (ich.steht && !route.length && zeit - gedreht < 90) return; // kurzer Tipp dreht nur um
       er.ax = er.x; er.ay = er.y; er.x = ich.x; er.y = ich.y; er.schritt++; { const x = er.x - er.ax, y = er.y - er.ay; if (x || y) er.dir = x ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; }
-      ich.x += a; ich.y += b; ich.t = 0;
+      ich.x += a; ich.y += b; ich.t = 0; route.shift();
     }
   }
   function zeichne() {
     const px = ich.vx + .5, py = ich.vy + .5, bw = B / F, bh = H / F;
     const kx = Math.max(0, Math.min(KW - bw, px - bw / 2)), ky = Math.max(0, Math.min(KH - bh, py - bh / 2 + .2));
-    const q = F * dpr, ox = Math.round(kx * q) / q, oy = Math.round(ky * q) / q;
+    const q = F * dpr, ox = Math.round(kx * q) / q, oy = Math.round(ky * q) / q; kameraX = ox; kameraY = oy;
     g.setTransform(q, 0, 0, q, -ox * q, -oy * q);
     const sw = Math.min(bw, KW - ox), sh = Math.min(bh, KH - oy), bs = 88; g.drawImage(boden.c, ox * bs, oy * bs, sw * bs, sh * bs, ox, oy, sw, sh);
     const x0 = Math.max(0, Math.floor(ox) - 1), x1 = Math.min(KW - 1, Math.ceil(ox + bw) + 1), y0 = Math.max(0, Math.floor(oy) - 1), y1 = Math.min(KH - 1, Math.ceil(oy + bh) + 2), dinge = [];
     g.lineCap = 'round';
+    if (ziel) { const k = ruhig ? 0 : Math.sin(zeit / 160) * .03; ell(g, ziel.x + .5, ziel.y + .72, .36 + k, .17 + k / 2); malt(g, '#fffaf080', '#fffaf0', .05); }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = KARTE[y][x], m = (b, dx, dy, u = y + 1) => dinge.push([u, () => g.drawImage(b.c, x + dx, y + dy, b.w, b.h)]);
       if (c === '~') { const w = ruhig ? 1 : zeit / 1400 + x * 1.7 + y * 2.3, s = Math.sin(w); if ((x * 7 + y * 3) % 3 === 0) { g.strokeStyle = `rgba(240,253,252,${.35 + .35 * s})`; g.lineWidth = .045; g.beginPath(); g.moveTo(x + .2 + s * .1, y + .5); g.quadraticCurveTo(x + .4 + s * .1, y + .4, x + .6 + s * .1, y + .5); g.stroke(); } }
@@ -183,7 +221,7 @@
   let vor = 0;
   function bildlauf(t) {
     const dt = Math.min(.1, (t - vor) / 1000 || 0); vor = t; zeit = t;
-    ich.steht = ich.t >= 1 && !(daumen || gedrueckt.length) || (ich.steht && ich.t >= 1); if (ich.t < 1) ich.steht = false;
+    ich.steht = ich.t >= 1 && !(daumen || gedrueckt.length || route.length) || (ich.steht && ich.t >= 1); if (ich.t < 1) ich.steht = false;
     bewege(dt);
     if (rede && rede.n < rede.voll.length) { rede.n = Math.min(rede.voll.length, rede.n + dt * 45); rtext.textContent = rede.voll.slice(0, rede.n | 0); if (rede.n >= rede.voll.length) textFertig(); }
     for (const b of blaetter) b.t += dt; while (blaetter[0]?.t > .7) blaetter.shift();
@@ -191,5 +229,5 @@
     zeichne(); requestAnimationFrame(bildlauf);
   }
   $('#laden').remove(); ortPruefen(); zeigeAbzeichen();
-  if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst dein erstes Monster!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.'] }); requestAnimationFrame(bildlauf);
+  if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst dein erstes Monster!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); requestAnimationFrame(bildlauf);
 }
