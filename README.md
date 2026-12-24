@@ -3,6 +3,7 @@
 Monster-Abenteuer für den Browser (im Aufbau): Dorf Lichtenau, Raschelwiese, Silberbach.
 
 - **Spielen:** https://serhatoezd.github.io/wildspark2027/welt/
+- **Testmodus:** https://serhatoezd.github.io/wildspark2027/welt/#test (alle wilden Sparks, Arena offen, speichert nichts)
 - **Tests:** `node --test`
 - `welt/karte.js` Karte, Leute und Texte, `welt/malen.js` Landschaft aus gemalten Teilen, `welt/figuren.js` Personen, `welt/partner.js` Spark, der mitläuft, `welt/regeln.js` Kampfregeln, `welt/kampf.js` Kampfbildschirm, `welt/szenen.js` Kampfplätze, `welt/effekte.js` Animationen der Attacken, `welt/welt.js` Ablauf
 - Steuerung: Pfeiltasten oder WASD, Umschalt zum Rennen, Leertaste zum Reden, am Handy antippen, irgendwo ziehen oder Steuerkreuz

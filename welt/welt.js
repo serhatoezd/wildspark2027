@@ -2,13 +2,17 @@
 bilderBereit.then(() => {
   let zeit = 0;
   const $ = s => document.querySelector(s), cv = $('#welt'), g = cv.getContext('2d'), SPEICHER = 'wildspark-welt';
+  // Testmodus (Adresse mit #test): alle wilden Sparks sind im Team, die Arena ist offen. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
+  const istTest = () => location.hash === '#test', test = istTest(); addEventListener('hashchange', () => { if (istTest() !== test) location.reload(); });
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   setzePartner(ich.partner);
   const istHeld = id => HELDEN.some(h => h.id === id); if (istHeld(ich.held)) setzeHeld(ich.held); else ich.held = null;
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
   ich.vx = ich.x; ich.vy = ich.y;
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, besiegt: s.besiegt, champion: s.champion, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
+  function testStand(s) { const partner = STARTER.some(x => x.id === s.partner) ? s.partner : STARTER[0].id, team = [partner, ...WILDE.map(w => w.id)]; return { x: 14, y: 24, dir: 'down', held: s.held || HELDEN[0].id, partner, folgt: WILDE[0].id, team, besiegt: [0, 1, 2], stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999, form: id === partner ? 1 : 0 }])) }; }
+  function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
+  function ladeEcht() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, besiegt: s.besiegt, champion: s.champion, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
   // Level, Erfahrung und KP merkt sich jeder Starter einzeln
   const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])])), team = heilesTeam(ich.team, partnerId);
   for (const id of team) stand[id] = heilerStand(artVon(id), ich.stand?.[id]);
@@ -27,7 +31,7 @@ bilderBereit.then(() => {
     er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
-  const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, besiegt, champion })); } catch {} };
+  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, besiegt, champion })); } catch {} };
 
   // Bilder einmal vormalen
   const boden = maleBoden(88), baeume = [maleTeil('baum', 2.2), maleTeil('apfel', 2.2), maleTeil('tanne', 2.1)], stein = maleTeil('stein', 1.08), busch = maleTeil('busch', 1.35), zaun = maleTeil('zaun', 2.1), schild = maleTeil('schild', .84), tor = maleTeil('tor', 3.3), gras = [maleGras(false), maleGras(true)], haus = HAEUSER.map(h => maleHaus(90, h));
@@ -340,6 +344,7 @@ bilderBereit.then(() => {
     for (const b of sterne) b.t += dt * 1.3; while (sterne[0]?.t >= 1) sterne.shift();
     if (feldKampf.hidden) zeichne(); requestAnimationFrame(bildlauf);
   }
+  $('#test').hidden = !test; $('#test').addEventListener('click', () => { location.hash = ''; });
   $('#laden').remove(); ortPruefen(); zeigeAbzeichen();
   const begruesse = () => { if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst deinen ersten Spark!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); };
   if (ich.held) begruesse(); else oeffneHeld(begruesse);
