@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wildspark Welt</title>
+<meta name="claude:search" content="Wildspark Welt is the explorable world of a German-language monster-collecting adventure for the browser. Walk a hero through a hand-painted village, a meadow with tall grass and a river, talk to villagers, read signs and meet three original starter creatures. Works with keyboard and touch controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="welt" role="img" aria-label="Spielwelt: Dorf Lichtenau und die Raschelwiese"></canvas>
+<p id="laden">Die Welt wird gemalt …</p>
+<h1 id="ort"></h1>
+<div id="kreuz" role="group" aria-label="Steuerkreuz"><svg viewBox="0 0 150 150" aria-hidden="true"><path d="M52 6Q52 2 58 2H92Q98 2 98 8V52H142Q148 52 148 58V92Q148 98 142 98H98V142Q98 148 92 148H58Q52 148 52 142V98H8Q2 98 2 92V58Q2 52 8 52H52Z"/><circle class="up" cx="75" cy="27" r="20"/><circle class="down" cx="75" cy="123" r="20"/><circle class="left" cx="27" cy="75" r="20"/><circle class="right" cx="123" cy="75" r="20"/><path class="p" d="M75 14l12 18H63ZM75 136l12-18H63ZM14 75l18-12v24ZM136 75l-18-12v24Z"/></svg></div>
+<button id="rennen" aria-pressed="false">Rennen</button>
+<button id="aktion">Reden</button>
+<p id="hilfe">Pfeiltasten: laufen, Umschalt: rennen, Leertaste: reden</p>
+<div id="rede" hidden><span id="name"></span><p id="text" aria-hidden="true"></p></div>
+<div id="ansage" class="vh" aria-live="polite"></div>
+<script src="karte.js"></script>
+<script src="malen.js"></script>
+<script src="welt.js"></script>
+</body>
+</html>

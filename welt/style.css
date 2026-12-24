@@ -1,0 +1,31 @@
+:root{color-scheme:light;--ink:#3a3030;--paper:#fffaf0;--spark:#f2c14e;--coral:#ef7a5f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#8fc07a;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#laden{position:fixed;inset:0;display:grid;place-items:center;font-size:20px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#ort{position:fixed;top:18px;left:50%;translate:-50% -90px;background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:7px 20px;margin:0;font:400 20px/1.2 Chango,"Arial Black",sans-serif;white-space:nowrap;transition:translate .35s ease-out;pointer-events:none}
+#ort.da{translate:-50% 0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+#kreuz{position:fixed;left:18px;bottom:26px;width:148px;height:148px;touch-action:none}
+#kreuz svg{width:100%;height:100%;display:block;overflow:visible}
+#kreuz path{fill:#fffaf0d9;stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+#kreuz .p{fill:var(--ink);stroke:none}
+#kreuz circle{fill:var(--spark);opacity:0}
+#kreuz[data-dir=up] .up,#kreuz[data-dir=down] .down,#kreuz[data-dir=left] .left,#kreuz[data-dir=right] .right{opacity:.75}
+#aktion,#rennen{position:fixed;border:3px solid var(--ink);border-radius:50%;background:#fffaf0d9;padding:0}
+#aktion{right:20px;bottom:74px;width:84px;height:84px;font-size:17px;font-weight:800}
+#aktion.an{background:var(--spark)}
+#aktion:active{scale:.94}
+#rennen{right:108px;bottom:26px;width:66px;height:66px;font-size:15px}
+#rennen[aria-pressed=true]{background:var(--coral)}
+#rede{position:fixed;left:50%;bottom:20px;translate:-50% 0;width:min(calc(100% - 24px),660px);min-height:116px;background:var(--paper);border:4px solid var(--ink);border-radius:18px;padding:22px 40px 18px 20px;cursor:pointer;z-index:2}
+#rede p{margin:0;font-size:18px}
+#name{position:absolute;top:-19px;left:16px;background:var(--spark);border:3px solid var(--ink);border-radius:10px;padding:1px 14px;font-weight:800}
+#rede::after{content:"";position:absolute;right:18px;bottom:16px;border:9px solid transparent;border-top:12px solid var(--coral);border-bottom:0;opacity:0}
+#rede.fertig::after{opacity:1}
+#hilfe{position:fixed;left:16px;bottom:14px;margin:0;background:#fffaf0d9;border:2px solid var(--ink);border-radius:10px;padding:5px 12px;font-size:15px;display:none}
+@media(hover:hover) and (pointer:fine){#kreuz,#aktion,#rennen{display:none}#hilfe{display:block}}
+@media(max-height:480px){#kreuz{width:128px;height:128px;bottom:16px}#aktion{bottom:56px}#rennen{bottom:14px}#rede{min-height:92px;bottom:10px}}
+@media(prefers-reduced-motion:reduce){#ort{transition:none}}
