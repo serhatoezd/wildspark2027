@@ -1,83 +1,144 @@
 // Alle Zeichnungen: eigene Monster und Kampfplätze als SVG.
-const INK = '#1d2b3a';
-const eye = (x, y, r = 8, c = INK) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.2}" fill="${c}" stroke="none"/><circle cx="${x + r * .3}" cy="${y - r * .45}" r="${r * .35}" fill="#fff" stroke="none"/>`;
-const smile = (x, y, w = 9) => `<path d="M${x - w} ${y}q${w / 2} ${w * .8} ${w} 0q${w / 2} ${w * .8} ${w} 0" fill="none"/>`;
-const flame = (x, y, s, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path d="M0 0C-20-6-17-28-5-38C-6-28 2-27 5-46C20-30 22-6 0 0Z" fill="#ff7a2f"/><path d="M0-3C-9-7-7-17 1-24C10-16 9-6 0-3Z" fill="#ffd34d" stroke="none"/></g>`;
-const leaf = (x, y, s, a, c) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path d="M0 0C-17-14-13-38 0-52C13-38 17-14 0 0Z" fill="${c}"/><path d="M0-4V-36" stroke-width="2.5"/></g>`;
-const ring = (n, from, to, f) => Array.from({ length: n }, (_, i) => f(from + (to - from) * i / (n - 1), i)).join('');
+// Farbverläufe: einmal pro Seite eingefügt, von allen Zeichnungen gemeinsam genutzt.
+const GRADS = {
+  ember: ['#ffb765', '#f2703a', '#b2363c'], coal: ['#6d5566', '#46344a', '#2a1f33'], cream: ['#fffaf0', '#ffeacb', '#f0c7a0'],
+  rose: ['#ffd0d2', '#f0879a', '#a8446f'], wine: ['#c8527c', '#8d2f62', '#561b48'],
+  sea: ['#7fe3ef', '#2b93c4', '#234f97'], foam: ['#ffffff', '#c9f6fb', '#7fcbe6'], deep: ['#3f86c9', '#26509b', '#1b2f6b'],
+  violet: ['#b9a8ff', '#7763d6', '#43348f'], sand: ['#fff6d2', '#f8dd9c', '#dba866'],
+  nut: ['#d99a63', '#a5653d', '#673823'], oat: ['#fff3da', '#f6d9ab', '#d8a470'], autumn: ['#ffd95e', '#f28a2e', '#c23b2c'], leafy: ['#cdf07a', '#6fb63e', '#2f7440'],
+  moss: ['#b2e06a', '#5fa544', '#2a6540'], horn: ['#f4f7a6', '#b3cf4b', '#5f8a35'], stone: ['#f1e2c6', '#cdb08a', '#8d6c52'], bark: ['#94735b', '#654a3d', '#3f2d2b'],
+  petal: ['#fff0f4', '#ff9fbd', '#d94f82'],
+  iBlue: ['#152457', '#2b8bd6', '#97f3ff'], iGold: ['#6b2408', '#f09a1c', '#fff08a'], iRed: ['#4d0d25', '#e23d52', '#ffb59a'], iGreen: ['#0d3b33', '#23a06b', '#c8ff9d'], iPink: ['#4a1050', '#c044b4', '#ffc4f2'],
+};
+const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.entries(GRADS).map(([id, c]) => `<linearGradient id="g-${id}" x1="${id[0] === 'i' ? 0 : .2}" y1="0" x2="${id[0] === 'i' ? 0 : .75}" y2="1">${c.map((x, i) => `<stop offset="${i * .5}" stop-color="${x}"/>`).join('')}</linearGradient>`).join('')}
+<radialGradient id="g-flame" cx=".5" cy=".8" r=".8"><stop offset="0" stop-color="#fffcd8"/><stop offset=".4" stop-color="#ffcf3f"/><stop offset="1" stop-color="#ff5327"/></radialGradient>
+<radialGradient id="g-bubble" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#b6f1ff" stop-opacity=".55"/><stop offset="1" stop-color="#6aa8ff" stop-opacity=".85"/></radialGradient></defs></svg>`;
+if (typeof document !== 'undefined') document.body.insertAdjacentHTML('afterbegin', DEFS);
+
+const g = id => `fill="url(#g-${id})"`;
+const both = s => s + `<g transform="translate(200 0) scale(-1 1)">${s}</g>`;
+const at = (x, y, s, a, body) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${body}</g>`;
+const fire = (x, y, s, a = 0) => at(x, y, s, a, `<path d="M0 0C-24-4-28-26-15-46C-13-36-7-33-4-37C-8-52 0-66 12-74C9-60 17-54 20-42C24-46 24-52 23-56C34-36 28-6 0 0Z" ${g('flame')}/>`);
+const leaf = (x, y, s, a, c) => at(x, y, s, a, `<path d="M0 0C-20-14-17-42 0-62C17-42 20-14 0 0Z" ${g(c)}/><path d="M0-6V-44M0-18l-7-8M0-18l7-8M0-30l-5-7M0-30l5-7" fill="none" stroke-width="1.8" opacity=".55"/>`);
+const bubble = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" ${g('bubble')}/><path d="M${x - r * .6} ${y - r * .2}Q${x - r * .5} ${y - r * .65} ${x - r * .05} ${y - r * .68}" fill="none" stroke="#fff" stroke-width="${Math.max(2, r * .16)}"/>`;
+const flower = (x, y, s) => at(x, y, s, 0, [0, 72, 144, 216, 288].map(a => `<path d="M0 0C-9-6-8-17 0-19C8-17 9-6 0 0Z" ${g('petal')} transform="rotate(${a})"/>`).join('') + '<circle r="4.5" fill="#ffd34d"/>');
+const fan = (n, from, to, f) => Array.from({ length: n }, (_, i) => f(from + (to - from) * i / (n - 1), i)).join('');
 const polar = (cx, cy, r, a) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)];
+const shine = d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/>`;
+const shade = d => `<path d="${d}" fill="#2a1040" opacity=".2" stroke="none"/>`;
+// Augenpaar. fierce: schmaler, schräges Lid, Schlitzpupille
+const eyes = (dx, y, iris, fierce, line, s = 1) => [-1, 1].map(k => at(100 + k * dx, y, s, 0, `<g stroke="none">${fierce
+  ? `<g transform="scale(${-k} 1)"><path d="M-18-11Q2-12 17 3Q12 15-2 15Q-15 12-18-11Z" fill="#fff"/><path d="M-9-11.5Q4-10 11-2Q11 14 1 15Q-9 13-9-11.5Z" ${g(iris)}/></g><ellipse cx="0" cy="3" rx="2.6" ry="8" fill="#0d1026"/><circle cx="-4" cy="-3" r="3.4" fill="#fff"/><circle cx="4" cy="9" r="1.8" fill="#fff"/><path transform="scale(${-k} 1)" d="M-22-15Q2-17 20 3Q4-6-21-8Z" fill="${line}"/>`
+  : `<ellipse rx="15" ry="18" fill="#fff"/><ellipse cx="${-k}" cy="1" rx="12.5" ry="16" ${g(iris)}/><ellipse cx="${-k}" rx="5.5" ry="8.5" fill="#0d1026"/><circle cx="-5" cy="-7" r="5.2" fill="#fff"/><circle cx="5" cy="9" r="2.8" fill="#fff"/><path d="M-17-5Q-13-20 1-21Q14-19 17-5Q8-15 0-15.5Q-9-15-17-5Z" fill="${line}"/>`}</g>`)).join('');
+const blush = (dx, y) => `<g fill="#ff6f7d" opacity=".45" stroke="none"><ellipse cx="${100 - dx}" cy="${y}" rx="8" ry="4.5"/><ellipse cx="${100 + dx}" cy="${y}" rx="8" ry="4.5"/></g>`;
+const mouth = (y, fierce) => fierce
+  ? `<path d="M84 ${y}Q92 ${y + 6} 100 ${y + 1}Q108 ${y + 6} 116 ${y}Q112 ${y + 13} 100 ${y + 14}Q88 ${y + 13} 84 ${y}Z" fill="#7a1b33"/><path d="M88 ${y + 2.5}l3 7 4-6M112 ${y + 2.5}l-3 7-4-6" fill="#fff" stroke-width="1.8"/>`
+  : `<path d="M91 ${y}Q95.500 ${y + 6} 100 ${y}Q104.500 ${y + 6} 109 ${y}" fill="none"/>`;
+const claws = (x, y) => `<path d="M${x - 14} ${y}l4-9 5 9 5-10 5 10 5-9 4 9Z" fill="#fff" stroke-width="2"/>`;
+// Kopf der Entwicklung: kleiner, sitzt höher auf einem kräftigen Körper
+const lift = (s, y, head) => `<g transform="translate(100 ${y}) scale(${s}) translate(-100 -84)">${head}</g>`;
 
 const DRAW = {
-  // Kohleschwarzer Welpe mit glühenden Rissen
-  emberpup: e => `
-    <path d="M142 150q34-4 30-38q-16 4-20 16" fill="#4b3d47"/>${flame(166, 116, e ? 1.1 : .7, 14)}
-    ${e ? ring(9, -112, 112, a => { const [x, y] = polar(100, 92, 46, a); return flame(x, y, .85, a); }) : ''}
-    <ellipse cx="100" cy="146" rx="44" ry="36" fill="#4b3d47"/>
-    <path d="M80 136l10 12-6 12 12 10M122 134l-8 12 8 12" fill="none" stroke="#ff8b3d" stroke-width="5"/>
-    <rect x="66" y="162" width="24" height="24" rx="11" fill="#2f2730"/><rect x="110" y="162" width="24" height="24" rx="11" fill="#2f2730"/>
-    ${e ? '<path d="M62 70L54 24L88 48ZM138 70L146 24L112 48Z" fill="#2f2730"/>' : ''}
-    <ellipse cx="100" cy="88" rx="47" ry="41" fill="#5d4b56"/>
-    ${e ? '' : '<path d="M60 62C32 56 28 92 42 112C58 108 62 88 66 74ZM140 62C168 56 172 92 158 112C142 108 138 88 134 74Z" fill="#2f2730"/>'}
-    <path d="M100 48l-7 14 9 6-5 12" fill="none" stroke="#ff8b3d" stroke-width="5"/>
-    <ellipse cx="100" cy="106" rx="23" ry="17" fill="#ffc48a"/><ellipse cx="100" cy="98" rx="8" ry="6" fill="${INK}"/>${smile(100, 108)}
-    ${eye(78, 86)}${eye(122, 86)}`,
-  // Aschrosa Luchs, Ohrpinsel brennen wie Dochte
-  cinderlynx: e => `
-    <path d="M140 164q30 2 26-26" fill="none" stroke-width="18"/><path d="M140 164q30 2 26-26" fill="none" stroke="#e58f83" stroke-width="9"/>
-    <path d="M62 186C54 140 76 112 100 112S146 140 138 186Z" fill="#f2aa9c"/>
-    <path d="M84 186c-2-30 4-44 16-44s18 14 16 44Z" fill="#fff0e2"/>
-    ${flame(58, 34, e ? 1 : .55, -12)}${flame(142, 34, e ? 1 : .55, 12)}
-    <path d="M58 82L56 30L92 56ZM142 82L144 30L108 56Z" fill="#c8606b"/>
-    <path d="M100 48C130 48 146 64 146 84L${e ? '176 92L152 104L168 124L138 120' : '160 94L144 104L148 116'}C124 132 76 132 ${e ? '62 120L32 124L48 104L24 92' : '52 116L56 104L40 94'}L54 84C54 64 70 48 100 48Z" fill="#f2aa9c"/>
-    <path d="M100 52v14M86 54l4 12M114 54l-4 12" stroke="#c8606b" stroke-width="6"/>
-    ${e ? '<path d="M66 152l14 6M64 168l14 4M134 152l-14 6M136 168l-14 4" stroke="#c8606b" stroke-width="6"/>' : ''}
-    <ellipse cx="100" cy="108" rx="20" ry="13" fill="#fff0e2"/><path d="M93 99h14l-7 8Z" fill="#c8606b"/>${smile(100, 109, 8)}
-    <ellipse cx="77" cy="88" rx="11" ry="10" fill="#ffd34d"/><ellipse cx="123" cy="88" rx="11" ry="10" fill="#ffd34d"/>${eye(78, 88, 5)}${eye(122, 88, 5)}`,
-  // Schlanker Otter mit Regenstreifen und Wellenschwanz
-  splashotter: e => `
-    <path d="M126 168C168 178 184 148 172 118C160 132 150 140 128 142Z" fill="#3fb6c9"/><path d="M166 130c-2 9-1 15 3 21M150 141c-1 9 0 15 4 22" fill="none" stroke="#d9f7f5" stroke-width="5"/>
-    ${e ? '<path d="M68 122C40 112 26 128 16 150C36 146 46 152 66 150ZM132 122C152 100 172 96 188 104C176 114 170 128 138 150Z" fill="#7fe0df"/>' : ''}
-    <path d="M66 184C56 130 72 84 100 84S144 130 134 184Z" fill="#2a86a3"/>
-    <path d="M80 184c-4-40 4-66 20-66s24 26 20 66Z" fill="#d9f7f5"/>
-    <path d="M72 132q-10 14 8 22M128 132q10 14-8 22" fill="none" stroke-width="7"/>
-    <ellipse cx="80" cy="185" rx="17" ry="8" fill="#1d6680"/><ellipse cx="120" cy="185" rx="17" ry="8" fill="#1d6680"/>
-    <circle cx="62" cy="52" r="11" fill="#2a86a3"/><circle cx="138" cy="52" r="11" fill="#2a86a3"/>
-    <ellipse cx="100" cy="72" rx="45" ry="37" fill="#2a86a3"/>
-    ${e ? '<path d="M100 40C76 38 76 10 104 4C98 14 110 18 122 12C126 28 120 40 100 40Z" fill="#7fe0df"/>' : '<path d="M100 42C84 40 86 24 100 12C114 24 116 40 100 42Z" fill="#7fe0df"/>'}
-    <ellipse cx="100" cy="86" rx="27" ry="18" fill="#d9f7f5"/><ellipse cx="100" cy="77" rx="8" ry="6" fill="${INK}"/>${smile(100, 87)}
-    <path d="M62 84l-18-3M62 91l-17 5M138 84l18-3M138 91l17 5" stroke-width="3"/>${eye(76, 68)}${eye(124, 68)}`,
-  // Breite Kröte, trägt Blasen auf dem Rücken
-  bubbletoad: e => `
-    <g fill="#bff0f5" fill-opacity=".85">${e ? '<circle cx="100" cy="50" r="34"/><circle cx="58" cy="60" r="24"/><circle cx="142" cy="60" r="24"/><circle cx="30" cy="34" r="9"/><circle cx="168" cy="26" r="12"/>' : '<circle cx="100" cy="70" r="20"/><circle cx="66" cy="78" r="14"/><circle cx="136" cy="76" r="16"/><circle cx="152" cy="42" r="7"/>'}</g>
-    ${e ? '<path d="M84 34q8-12 20-10M48 52q5-8 12-7" stroke="#fff" fill="none"/>' : '<path d="M90 62q5-8 13-6" stroke="#fff" fill="none"/>'}
-    <ellipse cx="38" cy="166" rx="24" ry="20" fill="#5a57a8"/><ellipse cx="162" cy="166" rx="24" ry="20" fill="#5a57a8"/>
-    <path d="M100 86C156 86 178 118 174 148C170 178 140 186 100 186S30 178 26 148C22 118 44 86 100 86Z" fill="#7673cc"/>
-    <path d="M100 138c40 0 56 10 54 22c-4 20-30 26-54 26s-50-6-54-26c-2-12 14-22 54-22Z" fill="#f6e3b0"/>
-    <circle cx="62" cy="96" r="21" fill="#7673cc"/><circle cx="138" cy="96" r="21" fill="#7673cc"/>
-    <circle cx="62" cy="96" r="13" fill="${e ? '#ffd34d' : '#fff'}"/><circle cx="138" cy="96" r="13" fill="${e ? '#ffd34d' : '#fff'}"/>${eye(64, 97, 6)}${eye(136, 97, 6)}
-    <path d="M52 134Q100 160 148 134" fill="none"/><g fill="#5a57a8" stroke="none"><circle cx="100" cy="104" r="6"/><circle cx="114" cy="116" r="4"/><circle cx="86" cy="116" r="4"/></g>
-    <path d="M56 186q-4-14 10-16q14 2 10 16M124 186q-4-14 10-16q14 2 10 16" fill="#5a57a8"/>`,
-  // Igel mit Laub statt Stacheln
-  leafhog: e => `
-    ${ring(e ? 11 : 9, -118, 118, (a, i) => { const [x, y] = polar(100, 122, 42, a); return leaf(x, y, e ? 1.25 : .95, a, i % 2 ? '#f0b429' : '#d9622b'); })}
-    ${ring(8, -100, 100, (a, i) => { const [x, y] = polar(100, 122, 26, a); return leaf(x, y, e ? 1 : .8, a, i % 2 ? '#7fae3a' : '#f0b429'); })}
-    ${e ? '<g fill="#d8344f"><circle cx="58" cy="74" r="9"/><circle cx="142" cy="74" r="9"/><circle cx="100" cy="54" r="9"/></g>' : ''}
-    <ellipse cx="100" cy="138" rx="50" ry="44" fill="#a8714a"/><circle cx="62" cy="106" r="11" fill="#a8714a"/><circle cx="138" cy="106" r="11" fill="#a8714a"/>
-    <path d="M100 116c26 0 40 14 40 32s-16 32-40 32s-40-14-40-32s14-32 40-32Z" fill="#f7dcb4"/>
-    <ellipse cx="100" cy="142" rx="10" ry="8" fill="${INK}"/>${smile(100, 153)}${eye(76, 134)}${eye(124, 134)}
-    <ellipse cx="76" cy="184" rx="15" ry="7" fill="#7d4f31"/><ellipse cx="124" cy="184" rx="15" ry="7" fill="#7d4f31"/>`,
+  // Glutwelpe: Feuerfell, kohleschwarze Pfoten mit glühenden Rissen
+  emberpup: e => {
+    const L = '#4a1428';
+    const head = both(e
+      ? `<path d="M60 70C38 48 34 14 44-14C66-4 84 22 88 44Z" ${g('coal')}/><path d="M64 56C54 40 50 20 51 4C64 14 74 28 77 42Z" ${g('ember')} stroke="none"/>`
+      : `<path d="M62 60C34 44 16 58 12 88C10 106 22 118 34 112C48 104 52 88 62 82Z" ${g('coal')}/><path d="M30 66q-8 12-4 26l8-6 2 12" fill="none" stroke="#ff9a3d" stroke-width="4"/>`)
+      + `<path d="M100 34C134 34 152 58 150 82L${e ? '176 90L156 100L166 116L142 110' : '160 96L146 98'}C136 118 118 126 100 126S64 118 ${e ? '58 110L34 116L44 100L24 90' : '54 98L40 96'}L50 82C48 58 66 34 100 34Z" ${g('ember')}/>
+      <path d="M57 101C68 118 84 126 100 126S132 118 143 101C126 104 114 92 100 78C86 92 74 104 57 101Z" ${g('cream')} stroke="none"/>${shine('M66 54Q74 44 86 42')}
+      ${e ? fire(100, 46, .8) + fire(82, 48, .5, -24) + fire(118, 48, .5, 24) : fire(100, 44, .55)}
+      ${eyes(25, 83, 'iBlue', e, L)}<path d="M93 99Q100 95 107 99Q105 106 100 107Q95 106 93 99Z" fill="${L}"/>${mouth(110, e)}${e ? '' : blush(42, 103)}`;
+    return [L, e
+      ? `${fire(150, 168, 1.7, 34)}${fire(138, 172, 1.1, 62)}${both(`<path d="M50 128C28 140 26 166 32 186H62L76 150Z" ${g('ember')}/>`)}
+        <path d="M58 96C48 134 70 172 100 176C130 172 152 134 142 96Z" ${g('ember')}/>${both(`<path d="M60 104C42 122 46 152 44 186H84C80 160 92 140 88 116Z" ${g('ember')}/><path d="M46 154C44 168 44 178 42 187H84C81 176 82 166 84 154L74 162 66 152 56 162Z" ${g('coal')}/><path d="M60 168l5 6-4 6" fill="none" stroke="#ff9a3d" stroke-width="3.5"/>${claws(63, 188)}`)}
+        ${fan(9, -128, 128, a => { const [x, y] = polar(100, 70, 34, a); return fire(x, y, .85, a); })}<path d="M66 102C64 120 76 122 78 136C88 134 92 146 100 158C108 146 112 134 122 136C124 122 136 120 134 102Z" ${g('cream')}/>${shade('M70 100Q100 128 130 100L132 108Q100 138 68 108Z')}${lift(.74, 66, head)}`
+      : `${fire(140, 168, 1.15, 42)}<path d="M72 114C64 146 78 176 100 180C122 176 136 146 128 114Z" ${g('ember')}/><path d="M80 118C82 138 92 140 100 156C108 140 118 138 120 118Z" ${g('cream')}/>
+        ${both(`<path d="M76 130C62 144 56 164 54 184C62 191 78 191 84 184L90 152Z" ${g('ember')}/><path d="M57 164C55 172 54 178 53 184C62 192 78 192 85 184L87 166 77 172 68 163Z" ${g('coal')}/><path d="M69 174l4 5-4 5" fill="none" stroke="#ff9a3d" stroke-width="3"/>`)}${shade('M76 122Q100 140 124 122L126 130Q100 148 74 130Z')}${head}`];
+  },
+  // Luchs in Rosé, Ohrpinsel brennen wie Kerzendochte
+  cinderlynx: e => {
+    const L = '#481238';
+    const head = both(`${fire(e ? 46 : 52, e ? 4 : 18, e ? .75 : .45, -10)}<path d="M56 78C44 54 42 32 ${e ? '46 0' : '51 14'}C72 24 86 38 92 50Z" ${g('rose')}/><path d="M62 62C55 48 53 36 55 26C67 32 74 42 78 50Z" ${g('wine')} stroke="none"/>`)
+      + `<path d="M100 38C134 38 150 58 150 80L${e ? '186 86L160 98L178 116L150 112L156 134L132 122' : '170 90L152 98L160 114L140 110'}C126 126 112 128 100 128S74 126 ${e ? '68 122L44 134L50 112L22 116L40 98L14 86' : '60 110L40 114L48 98L30 90'}L50 80C50 58 66 38 100 38Z" ${g('rose')}/>
+      <path d="M72 108C82 100 92 102 100 96C108 102 118 100 128 108C120 124 110 128 100 128S80 124 72 108Z" ${g('cream')} stroke="none"/>
+      <path d="M100 42l6 20-6 8-6-8ZM84 44l6 16-5 5-7-15ZM116 44l-6 16 5 5 7-15Z" ${g('wine')} stroke="none"/>${shine('M60 66Q64 54 74 49')}
+      ${eyes(26, 85, 'iGold', e, L)}<path d="M94 100h12l-6 7Z" fill="${L}"/>${mouth(110, e)}${e ? '' : blush(42, 104)}`;
+    const tail = `<path d="M128 172C160 178 176 158 168 136C164 126 152 128 153 138C156 150 144 156 126 152Z" ${g('rose')}/>`;
+    return [L, e
+      ? `${tail}${fire(162, 134, .8, 16)}${both(`<path d="M76 140C48 134 34 160 40 187H84Z" ${g('rose')}/><path d="M50 150l14 8M44 164l15 5" stroke="#8d2f62" stroke-width="6" fill="none"/>`)}
+        <path d="M70 90C56 124 66 160 70 186H130C134 160 144 124 130 90Z" ${g('rose')}/>${both(`<path d="M72 128C66 150 70 170 62 188H98V140Z" ${g('rose')}/>${claws(80, 189)}`)}
+        <path d="M58 92C50 114 66 116 66 130C78 126 82 140 100 154C118 140 122 126 134 130C134 116 150 114 142 92Z" ${g('cream')}/>${shade('M68 98Q100 122 132 98L134 106Q100 134 66 106Z')}${lift(.76, 64, head)}`
+      : `${tail}<path d="M78 112C54 134 54 168 62 187H138C146 168 146 134 122 112Z" ${g('rose')}/><path d="M80 118C78 138 90 142 100 154C110 142 122 138 120 118Z" ${g('cream')}/>${both(`<path d="M80 146C74 162 76 176 70 187C78 192 92 192 98 187V152Z" ${g('rose')}/>`)}${shade('M72 120Q100 142 128 120L130 128Q100 150 70 128Z')}${head}`];
+  },
+  // Regenotter: Tropfenschopf, Wellenschwanz
+  splashotter: e => {
+    const L = '#142a5c';
+    const head = both(`<circle cx="56" cy="54" r="13" ${g('sea')}/><circle cx="57" cy="55" r="6" ${g('deep')} stroke="none"/>${e ? `<path d="M56 88C32 84 20 70 8 72C14 84 12 92 4 100C22 104 38 108 60 102Z" ${g('foam')}/>` : ''}`)
+      + (e ? `<path d="M74 48C62 18 84-8 118-10C108 0 114 8 128 6C122 14 128 22 138 22C130 30 132 40 126 50Z" ${g('foam')}/><path d="M88 42C82 22 94 8 106 4M104 40C100 26 108 18 118 16" fill="none" stroke="#5fb8dd" stroke-width="3"/>` : '')
+      + `<path d="M100 38C134 38 152 60 150 84C148 112 126 126 100 126S52 112 50 84C48 60 66 38 100 38Z" ${g('sea')}/>
+      <path d="M100 94C112 86 134 92 136 104C130 120 114 126 100 126S70 120 64 104C66 92 88 86 100 94Z" ${g('foam')} stroke="none"/>
+      ${e ? '' : `<path d="M100 48C78 46 82 20 104 2C122 22 124 46 100 48Z" ${g('foam')}/>`}${shine('M62 66Q68 52 80 48')}
+      ${eyes(26, 80, 'iPink', e, L)}<path d="M91 95Q100 90 109 95Q107 104 100 105Q93 104 91 95Z" fill="${L}"/>${mouth(109, e)}
+      <path d="M62 106l-20-2M63 112l-18 5M138 106l20-2M137 112l18 5" stroke-width="2.2" fill="none"/>${e ? '' : blush(43, 98)}`;
+    return [L, e
+      ? `<path d="M120 178C166 186 194 158 188 116C196 112 200 102 198 92C188 104 176 100 170 90C168 106 158 112 150 110C158 134 142 146 116 146Z" ${g('sea')}/><path d="M188 116C184 142 170 158 148 164M168 108C168 128 160 142 146 150" stroke="#dffaff" stroke-width="4" fill="none"/>
+        ${both(`<ellipse cx="70" cy="184" rx="24" ry="9" ${g('deep')}/>`)}<path d="M72 88C48 122 54 160 64 184H136C146 160 152 122 128 88Z" ${g('sea')}/><path d="M84 96C70 128 74 160 82 184H118C126 160 130 128 116 96Z" ${g('foam')}/><path d="M80 130q20 8 40 0M79 146q21 8 42 0M81 162q19 8 38 0" stroke="#7fcbe6" stroke-width="3" fill="none"/>
+        ${both(`<path d="M50 118C26 108 14 122 2 118C6 134 18 134 16 148C32 144 44 146 56 138Z" ${g('foam')}/><path d="M74 98C46 104 38 128 42 152C50 160 62 156 64 146C64 134 72 126 84 122Z" ${g('sea')}/>`)}${shade('M76 98Q100 116 124 98L126 106Q100 126 74 106Z')}${lift(.76, 62, head)}`
+      : `<path d="M120 178C158 184 176 160 168 132C156 142 146 146 124 148Z" ${g('sea')}/><path d="M164 144c-6 16-16 24-32 28" stroke="#dffaff" stroke-width="4" fill="none"/>
+        ${both(`<ellipse cx="78" cy="185" rx="18" ry="8" ${g('deep')}/>`)}<path d="M76 112C60 136 62 168 72 186H128C138 168 140 136 124 112Z" ${g('sea')}/><path d="M86 118C76 140 78 166 84 186H116C122 166 124 140 114 118Z" ${g('foam')}/>
+        ${both(`<path d="M74 126C58 134 56 150 64 160C74 162 80 152 82 142Z" ${g('sea')}/>`)}${shade('M78 120Q100 138 122 120L124 128Q100 146 76 128Z')}${head}`];
+  },
+  // Blasenkröte
+  bubbletoad: e => {
+    const L = '#251a5e';
+    const y = e ? 10 : 0;
+    return [L, `${e ? bubble(100, 24, 32) + bubble(48, 40, 22) + bubble(152, 40, 22) + bubble(18, 18, 9) + bubble(184, 14, 11) + bubble(76, 0, 8) : bubble(100, 58, 21) + bubble(68, 70, 14) + bubble(134, 68, 16) + bubble(156, 38, 7)}
+      ${both(`${e ? `<path d="M40 112C16 98 4 104-4 92C-6 112 2 118-2 132C12 134 20 146 40 146Z" ${g('deep')}/>` : ''}<path d="M58 128C24 122 12 148 18 172C22 186 46 190 66 184Z" ${g('violet')}/><path d="M14 188C10 176 22 172 26 178C28 168 40 168 42 177C48 170 60 176 56 188Z" ${g('deep')}/>`)}
+      <path d="M100 ${84 - y}C146 ${84 - y} 172 112 170 144C168 176 140 188 100 188S32 176 30 144C28 112 54 ${84 - y} 100 ${84 - y}Z" ${g('violet')}/>
+      <path d="M36 142C60 158 140 158 164 142C166 176 138 188 100 188S34 176 36 142Z" ${g('sand')} stroke="none"/><path d="M58 172q42 12 84 0" stroke="#d79f5c" stroke-width="3" fill="none"/>
+      ${both(`<circle cx="60" cy="${96 - y}" r="27" ${g('violet')}/>`)}<path d="M80 ${88 - y}Q100 ${82 - y} 120 ${88 - y}Q124 ${104 - y} 116 114H84Q76 ${104 - y} 80 ${88 - y}Z" fill="#8a76e0" stroke="none"/>
+      ${e ? `<path d="M100 ${88 - y}l9 13-9 14-9-14Z" ${g('foam')}/>` : `<g ${g('deep')} stroke="none"><circle cx="100" cy="98" r="5"/><circle cx="90" cy="108" r="3.500"/><circle cx="111" cy="107" r="3.500"/></g>`}
+      ${eyes(40, 95 - y, 'iGold', e, L, 1.15)}${shine(`M34 126Q36 116 44 110`)}
+      ${e ? `<path d="M46 134Q100 158 154 134Q146 166 100 166Q54 166 46 134Z" fill="#6d1b4a"/><path d="M72 160Q100 146 128 160Q116 166 100 166Q84 166 72 160Z" fill="#ff7f9e" stroke="none"/><path d="M58 141l5 12 7-9M142 141l-5 12-7-9" fill="#fff" stroke-width="2"/>` : `<path d="M48 134Q74 152 100 142Q126 152 152 134" fill="none"/>${blush(56, 130)}`}
+      <path d="M90 120h1M109 120h1" stroke-width="4"/>${both(`<path d="M58 190C54 178 64 172 70 178C74 170 84 172 84 180C92 178 96 184 92 190Z" ${g('deep')}/>`)}`];
+  },
+  // Laubigel: Herbstblätter statt Stacheln
+  leafhog: e => {
+    const L = '#43200f';
+    const face = `<path d="M100 88C132 84 152 104 152 130C152 160 128 172 100 172S48 160 48 130C48 104 68 84 100 88Z" ${g('nut')}/>${both(`<path d="M66 100C46 98 42 80 52 72C66 72 76 82 78 94Z" ${g('nut')}/><path d="M66 94C56 92 54 84 57 79C65 80 70 86 71 92Z" ${g('bark')} stroke="none"/>`)}
+      <path d="M100 118C108 100 144 100 144 130C142 158 122 168 100 168S58 158 56 130C56 100 92 100 100 118Z" ${g('oat')} stroke="none"/><path d="M84 90L92 104L100 92L108 104L116 90" ${g('autumn')}/>
+      ${eyes(24, 128, 'iGreen', e, L)}<path d="M92 142Q100 136 108 142Q106 151 100 152Q94 151 92 142Z" fill="${L}"/>${mouth(155, e)}${e ? '' : blush(38, 148)}`;
+    const paw = both(`<path d="M62 190C58 176 78 170 90 180V190Z" ${g('bark')}/>`);
+    return [L, e
+      ? `${fan(13, -124, 124, (a, i) => { const [x, y] = polar(100, 112, 40, a); return leaf(x, y, 1.12, a, i % 2 ? 'autumn' : 'leafy'); })}${fan(10, -112, 112, (a, i) => { const [x, y] = polar(100, 108, 24, a); return leaf(x, y, .95, a, i % 2 ? 'leafy' : 'autumn'); })}
+        <path d="M62 120C46 144 54 178 66 188H134C146 178 154 144 138 120Z" ${g('nut')}/><path d="M78 140C72 160 78 180 84 188H116C122 180 128 160 122 140Z" ${g('oat')}/>
+        ${both(`<path d="M64 128C38 134 30 152 34 170C44 178 58 172 58 160C60 150 70 148 78 142Z" ${g('nut')}/>${at(45, 172, .8, 0, claws(0, 6))}<ellipse cx="72" cy="186" rx="20" ry="8" ${g('bark')}/>`)}
+        <g fill="#e2304f"><circle cx="46" cy="66" r="7"/><circle cx="154" cy="66" r="7"/><circle cx="58" cy="58" r="6"/><circle cx="142" cy="58" r="6"/></g><g transform="translate(100 96) scale(.8) translate(-100 -130)">${face}</g>`
+      : `${fan(10, -116, 116, (a, i) => { const [x, y] = polar(100, 126, 40, a); return leaf(x, y, .92, a, i % 2 ? 'autumn' : 'leafy'); })}${fan(9, -100, 100, (a, i) => { const [x, y] = polar(100, 122, 26, a); return leaf(x, y, .78, a, i % 2 ? 'leafy' : 'autumn'); })}${paw}<g transform="translate(0 8)">${face}</g>`];
+  },
   // Mooswidder mit Farnhörnern
-  mosshorn: e => `
-    <rect x="56" y="150" width="22" height="36" rx="8" fill="#6a5444"/><rect x="122" y="150" width="22" height="36" rx="8" fill="#6a5444"/>
-    <path d="M44 150c-18-10-12-34 4-36c0-20 26-28 38-16c12-10 32-8 38 4c20-6 38 10 30 28c14 12 4 34-14 34c-8 14-28 14-38 6c-12 10-32 6-38-4c-10 2-20-6-20-16Z" fill="#5f9a3c"/>
-    <path d="M62 140q8 8 16 0M122 146q8 8 16 0M94 156q8 8 16 0" fill="none" stroke="#a6cf5a" stroke-width="5"/>
-    <g fill="none" stroke-linecap="round">${['', 'translate(200 0) scale(-1 1)'].map(t => `<g transform="${t}"><path d="${e ? 'M80 62C60 14 8 22 12 62C16 94 54 90 48 64C44 50 30 54 32 64' : 'M78 70C62 36 28 44 32 72C36 92 60 88 54 70'}" stroke-width="${e ? 21 : 18}"/><path d="${e ? 'M80 62C60 14 8 22 12 62C16 94 54 90 48 64C44 50 30 54 32 64' : 'M78 70C62 36 28 44 32 72C36 92 60 88 54 70'}" stroke="#b7d957" stroke-width="${e ? 12 : 9}"/></g>`).join('')}</g>
-    ${e ? '<g fill="#ff9fb2"><circle cx="34" cy="26" r="9"/><circle cx="166" cy="26" r="9"/><circle cx="100" cy="42" r="10"/></g><g fill="#ffd34d" stroke="none"><circle cx="34" cy="26" r="3.5"/><circle cx="166" cy="26" r="3.5"/><circle cx="100" cy="42" r="4"/></g>' : ''}
-    <path d="M100 58C126 58 134 76 130 98C126 126 116 138 100 138S74 126 70 98C66 76 74 58 100 58Z" fill="#d9c3a0"/>
-    <path d="M72 72C76 50 124 50 128 72C118 80 110 70 100 78C90 70 82 80 72 72Z" fill="#5f9a3c"/>
-    <ellipse cx="100" cy="122" rx="17" ry="12" fill="#f3e6cd"/><path d="M93 117h14l-7 7Z" fill="${INK}"/>${smile(100, 125, 7)}${eye(83, 97, 7)}${eye(117, 97, 7)}`,
+  mosshorn: e => {
+    const L = '#23301f';
+    const horn = e ? 'M70 60C54 14-4 10 0 56C2 92 50 90 46 58C42 40 22 44 26 60' : 'M66 72C54 42 18 46 22 76C26 98 54 94 48 74C44 64 34 68 36 76';
+    const head = `${both(`<path d="M58 92C40 88 26 96 18 110C36 118 52 112 62 104Z" ${g('stone')}/>`)}<path d="M100 44C132 44 146 64 142 88C138 114 122 130 100 130S62 114 58 88C54 64 68 44 100 44Z" ${g('stone')}/>
+      ${both(`<path d="${horn}" fill="none" stroke-width="${e ? 25 : 20}"/><path d="${horn}" fill="none" stroke="#a9cc48" stroke-width="${e ? 19 : 14}"/><path d="${horn}" fill="none" stroke="#e9f79a" stroke-width="4" stroke-dasharray="3 9"/>`)}
+      <path d="M56 74C48 52 66 30 82 38C90 24 110 24 118 38C134 30 152 52 144 74C134 80 126 72 120 66C114 78 104 76 100 68C96 76 86 78 80 66C74 72 66 80 56 74Z" ${g('moss')}/>${shine('M66 52Q72 44 80 46')}
+      <ellipse cx="100" cy="116" rx="24" ry="14" ${g('cream')} stroke="none"/>${eyes(23, 90, 'iRed', e, L, .95)}<path d="M92 108Q100 104 108 108L100 115Z" fill="${L}"/>${mouth(118, e)}${e ? '' : blush(36, 109)}`;
+    return [L, e
+      ? `${both(`<path d="M52 144L46 188H78L82 150Z" ${g('bark')}/><path d="M45 178L43 189H79L78 178Z" fill="#241a1c"/>`)}
+        <path d="M34 152C12 146 14 116 34 114C30 92 56 78 72 88C82 76 118 76 128 88C144 78 170 92 166 114C186 116 188 146 166 152C164 170 142 174 132 166C122 178 78 178 68 166C58 174 36 170 34 152Z" ${g('moss')}/>
+        <path d="M42 136q10 10 20 0M138 136q10 10 20 0M56 154q9 8 18 0M126 154q9 8 18 0M90 160q10 8 20 0" stroke="#d9f58f" stroke-width="4" fill="none"/>${both(`${leaf(30, 122, .5, -60, 'leafy')}${leaf(40, 106, .55, -38, 'leafy')}${flower(36, 126, .8)}`)}
+        <path d="M66 112C62 128 74 130 76 142C86 140 90 152 100 164C110 152 114 140 124 142C126 130 138 128 134 112Z" ${g('cream')}/>${shade('M70 112Q100 142 130 112L132 120Q100 152 68 120Z')}${lift(.86, 74, head)}${both(flower(28, 34, .85))}${flower(100, 30, .9)}`
+      : `${both(`<path d="M66 156L62 188H86V158Z" ${g('bark')}/><path d="M61 180L60 189H87L86 180Z" fill="#241a1c"/>`)}
+        <path d="M46 158C30 150 34 128 48 128C48 110 70 104 80 112H120C130 104 152 110 152 128C166 128 170 150 154 158C150 174 132 176 124 168C114 178 86 178 76 168C68 176 50 174 46 158Z" ${g('moss')}/><path d="M56 148q8 8 16 0M128 148q8 8 16 0M92 160q8 7 16 0" stroke="#d9f58f" stroke-width="4" fill="none"/>${shade('M70 124Q100 146 130 124L132 132Q100 154 68 132Z')}${head}`];
+  },
 };
-const monsterSvg = (id, evolved, cls = '') => `<svg class="mon ${cls}" viewBox="-6 -14 212 210" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${DRAW[id](evolved)}</g></svg>`;
+// Die erste Form steht kleiner im Bild, damit man das Wachsen bei der Entwicklung sieht.
+function monsterSvg(id, evolved, cls = '') {
+  const [line, body] = DRAW[id](evolved), k = evolved ? 1 : .88;
+  return `<svg class="mon ${cls}" viewBox="-10 -26 220 220" aria-hidden="true"><g transform="translate(100 190) scale(${k}) translate(-100 -190)" stroke="${line}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+}
 
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 const SCENES = {
