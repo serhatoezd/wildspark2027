@@ -1,6 +1,6 @@
 // Figuren: großer Kopf, kleiner Körper. Ansicht von vorne, von hinten und von der Seite, dazu Laufphasen.
 const PERSONEN = {
-  held: { haar: 'zacken', hf: '#34324f', auge: '#c9781c', haut: '#f6cfa9', jacke: '#e2503a', innen: '#fff3dc', hose: '#3d4a80', schuh: '#5b3a34', gurt: '#f7bf3d', art: 'kampf', mutig: true },
+  held: { bild: 'held1', haar: 'zacken', hf: '#34324f', auge: '#c9781c', haut: '#f6cfa9', jacke: '#e2503a', innen: '#fff3dc', hose: '#3d4a80', schuh: '#5b3a34', gurt: '#f7bf3d', art: 'kampf', mutig: true },
   linde: { haar: 'dutt', hf: '#a7a9b8', auge: '#5a7a4a', haut: '#f3cdb0', jacke: '#fbfaf4', innen: '#77b37a', hose: '#6a5a80', schuh: '#5a4038', art: 'kittel', brille: true },
   mila: { haar: 'zoepfe', hf: '#d8692e', auge: '#4a8a3a', haut: '#fbd9bd', jacke: '#f4c445', innen: '#ffffff', hose: '#fbd9bd', schuh: '#7a4aa0', art: 'kleid', k: .86 },
   bruno: { haar: 'bart', hf: '#eeeae2', auge: '#4a6a8a', haut: '#e2ae86', jacke: '#5d8a5a', innen: '#c9a45c', hose: '#80624a', schuh: '#3f5a4a', art: 'weste', hut: '#c79a55', breit: 1.2 },
@@ -138,7 +138,16 @@ const FRISUR = {
   }
   // Jede Ansicht wird nur einmal gemalt und dann wiederverwendet
   const lager = new Map(), BW = 116, BH = 134;
+  // Gemalte Helden: Spalten vorne, hinten, Seite; Zeilen stehen, linker Schritt, rechter Schritt
+  const HB = 200, HH = 244, HOCH = 1.86, helden = {};
+  for (const h of ['held1']) { const b = new Image(); b.onload = () => { helden[h] = b; }; b.src = `bilder/${h}.webp`; }
   function figur(g, x, y, id, dir, phase) {
+    const h = id === 'held' && helden[PERSONEN.held.bild];
+    if (h) {
+      const sp = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, z = Math.abs(phase) < .45 ? 0 : phase > 0 ? 1 : 2, w = HOCH * HB / HH;
+      ell(g, x, y, .3, .1); g.fillStyle = '#26352c50'; g.fill();
+      g.save(); g.translate(x, y - Math.abs(phase) * .03); if (dir === 'right') g.scale(-1, 1); g.imageSmoothingQuality = 'high'; g.drawImage(h, sp * HB, z * HH, HB, HH, -w / 2, .035 - HOCH, w, HOCH); g.restore(); return;
+    }
     const p = PERSONEN[id], k = GR * (p.k || 1), ph = Math.round(phase * 3) / 3, blick = dir === 'right' ? 'left' : dir, s = id + blick + ph.toFixed(1);
     if (!lager.has(s)) lager.set(s, blatt(BW, BH, 2, c => { c.translate(BW / 2, BH - 6); male(c, p, blick, ph); }).c);
     ell(g, x, y, .3 * (p.breit || 1), .1); g.fillStyle = '#26352c50'; g.fill();
