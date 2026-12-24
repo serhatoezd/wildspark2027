@@ -30,8 +30,8 @@ const neuerStand = (s, lvl = START_LEVEL) => ({ lvl, ep: 0, kp: maxKP(s.werte, l
 const heilerStand = (s, st) => { const g = st && Number.isInteger(st.lvl) && st.lvl >= 1 && st.lvl <= MAX_LEVEL && Number.isFinite(st.ep) && Number.isFinite(st.kp); return g ? { lvl: st.lvl, ep: Math.max(0, st.ep), kp: Math.max(0, Math.min(maxKP(s.werte, st.lvl), Math.round(st.kp))) } : neuerStand(s); };
 // Alle Monsterarten, die man haben kann: Starter und wilde
 const artVon = id => (typeof STARTER !== 'undefined' ? STARTER : require('./karte.js').STARTER).find(s => s.id === id) || WILDE.find(w => w.id === id);
-// Fangen mit Funkengläsern: je müder das Monster, desto leichter
-const MAX_GLAESER = 6;
+// Fangen mit Sparkbällen: je müder das Monster, desto leichter
+const MAX_BAELLE = 6;
 const fangChance = w => Math.max(.15, Math.min(.95, .32 + .6 * (1 - w.kp / w.max) - Math.max(0, w.lvl - 5) * .03));
 // Team aus dem Spielstand: der Starter ist immer dabei, jede Art höchstens einmal
 const heilesTeam = (team, starter) => { if (!starter) return []; const t = (Array.isArray(team) ? team : []).filter((id, i, a) => a.indexOf(id) === i && (id === starter || WILDE.some(w => w.id === id))); return t.includes(starter) ? t : [starter, ...t]; };
@@ -59,4 +59,4 @@ function bekommeEP(s, st, ep) {
   if (st.lvl === MAX_LEVEL) st.ep = 0;
   return neu;
 }
-if (typeof module !== 'undefined') module.exports = { artVon, MAX_GLAESER, fangChance, heilesTeam, ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
+if (typeof module !== 'undefined') module.exports = { artVon, MAX_BAELLE, fangChance, heilesTeam, ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, fuehreAus, wildWahl, zuerst, bekommeEP };

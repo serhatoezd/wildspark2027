@@ -44,7 +44,7 @@
   const bild = id => `bilder/${ATTACKEN[id] && WILDE.some(w => w.id === id) ? id : id + '-seite'}.webp`;
   function maleKnoepfe(ich, w, lage) {
     knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el, a.name, hinweis(a, w), a, !a.rest));
-    const da = lage.team.includes(w.id); fang.querySelector('span').textContent = da ? 'Hast du schon' : `Fangen (${lage.glaeser})`; fang.disabled = da || !lage.glaeser;
+    const da = lage.team.includes(w.id); fang.querySelector('span').textContent = da ? 'Hast du schon' : `Fangen (${lage.baelle})`; fang.disabled = da || !lage.baelle;
     wechsel.textContent = 'Wechseln'; wechsel.disabled = !lage.team.some(id => id !== ich.id && lage.stand[id].kp > 0); flucht.disabled = false;
   }
   const warteWahl = () => { feld.classList.add('dran'); knoepfe.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); return new Promise(ja => { wahlJa = a => { wahlJa = null; feld.classList.remove('dran'); document.activeElement?.blur(); ja(a); }; }); };
@@ -71,22 +71,22 @@
     if (r.voll) await sag('Volltreffer!');
     if (r.wirkung > 1) await sag('Das war sehr stark!'); else if (r.wirkung < 1) await sag('Das wirkt nur schwach ...');
   }
-  // Funkenglas fliegt, das Monster wird zum Funken, das Glas wackelt
+  // Sparkball fliegt, klappt auf, das Monster wird zum Funken, der Ball wackelt
   const laeuft = (e, bilder, opt) => ruhig ? Promise.resolve() : e.animate(bilder, { fill: 'forwards', ...opt }).finished.catch(() => {});
   async function wirf(w, ew, z) {
-    const glas = $('#kglas'), h = $('#kheld'), m = ew.offsetWidth, g = Math.max(44, m * .3), x = ew.offsetLeft + m / 2, y = ew.offsetTop + m, x0 = h.offsetLeft + h.offsetWidth * .8, y0 = h.offsetTop + h.offsetHeight * .6, p = fangChance(w), ok = z() < p, wackler = ok ? 3 : 1 + Math.floor(z() * 2);
-    glas.style.cssText = `width:${g}px;left:${x - g / 2}px;top:${y - g * 1.15}px`; glas.className = ''; glas.hidden = false;
-    await laeuft(glas, [{ transform: `translate(${x0 - x}px,${y0 - y}px) rotate(-500deg) scale(.7)` }, { transform: `translate(${(x0 - x) / 2}px,${(y0 - y) / 2 - m * .55}px) rotate(-250deg)`, easing: 'ease-in' }, { transform: `translate(0,${-m * .35}px) rotate(0)` }], { duration: 620, easing: 'ease-out' });
-    const weg = laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(.5)', filter: 'brightness(4)', opacity: 1, offset: .5 }, { transform: 'scale(.05)', filter: 'brightness(6)', opacity: 0 }], { duration: 460 }); flug('heilen', ew, ew, 14); await weg; ew.style.opacity = 0; glas.className = 'voll';
-    await laeuft(glas, [{ transform: `translate(0,${-m * .35}px)` }, { transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-14px)', easing: 'ease-in' }, { transform: 'none' }], { duration: 480, easing: 'ease-in' });
-    for (let i = 0; i < wackler; i++) { await pause(330); await laeuft(glas, [{ transform: 'rotate(0)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(17deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(0)' }], { duration: 430 }); }
+    const ball = $('#kball'), h = $('#kheld'), m = ew.offsetWidth, g = Math.max(46, m * .3), x = ew.offsetLeft + m / 2, y = ew.offsetTop + m, x0 = h.offsetLeft + h.offsetWidth * .8, y0 = h.offsetTop + h.offsetHeight * .6, p = fangChance(w), ok = z() < p, wackler = ok ? 3 : 1 + Math.floor(z() * 2);
+    ball.style.cssText = `width:${g}px;left:${x - g / 2}px;top:${y - g * 1.15}px`; ball.className = ''; ball.hidden = false;
+    await laeuft(ball, [{ transform: `translate(${x0 - x}px,${y0 - y}px) rotate(-500deg) scale(.7)` }, { transform: `translate(${(x0 - x) / 2}px,${(y0 - y) / 2 - m * .55}px) rotate(-250deg)`, easing: 'ease-in' }, { transform: `translate(0,${-m * .35}px) rotate(0)` }], { duration: 620, easing: 'ease-out' });
+    ball.className = 'offen'; const weg = laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(.5)', filter: 'brightness(4)', opacity: 1, offset: .5 }, { transform: 'scale(.05)', filter: 'brightness(6)', opacity: 0 }], { duration: 460 }); flug('heilen', ew, ew, 14); await weg; ew.style.opacity = 0; ball.className = 'voll'; await pause(160);
+    await laeuft(ball, [{ transform: `translate(0,${-m * .35}px)` }, { transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-14px)', easing: 'ease-in' }, { transform: 'none' }], { duration: 480, easing: 'ease-in' });
+    for (let i = 0; i < wackler; i++) { await pause(330); await laeuft(ball, [{ transform: 'rotate(0)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(17deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(0)' }], { duration: 430 }); }
     await pause(280);
-    if (ok) { flug('heilen', glas, glas, 26); await laeuft(glas, [{ transform: 'none' }, { transform: 'scale(1.35) translateY(-12px)' }, { transform: 'none' }], { duration: 420 }); }
-    else { glas.hidden = true; ew.style.opacity = ''; flug(w.el, ew, ew, 18); await laeuft(ew, [{ transform: 'scale(.2)', filter: 'brightness(5)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 380 }); ew.getAnimations?.().forEach(a => a.cancel()); }
+    if (ok) { flug('heilen', ball, ball, 26); await laeuft(ball, [{ transform: 'none' }, { transform: 'scale(1.35) translateY(-12px)' }, { transform: 'none' }], { duration: 420 }); }
+    else { ball.className = 'offen'; await pause(200); ball.hidden = true; ew.style.opacity = ''; flug(w.el, ew, ew, 18); await laeuft(ew, [{ transform: 'scale(.2)', filter: 'brightness(5)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 380 }); ew.getAnimations?.().forEach(a => a.cancel()); }
     return ok;
   }
   let zeige = () => {};
-  // lage: { team, stand, glaeser, x, y, held } wird im Kampf verändert. Ergebnis: 'sieg', 'gefangen', 'flucht' oder 'niederlage'
+  // lage: { team, stand, baelle, x, y, held } wird im Kampf verändert. Ergebnis: 'sieg', 'gefangen', 'flucht' oder 'niederlage'
   globalThis.kaempfe = async lage => {
     const { team, stand } = lage, w = wildesMonster(lage.y, z), ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild'), drin = new Map();
     let ich, s, st;
@@ -95,7 +95,7 @@
     zeige = () => { balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); };
     const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; await ei.decode().catch(() => {}); zeige(); await laeuft(ei, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 380 }); await sag(`Los, ${s.name}!`); };
     hole(team.find(id => stand[id].kp > 0) || team[0]);
-    ew.src = bild(w.id); ew.alt = w.name; ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kglas').hidden = true; tw.className = 'tafel ' + w.el; ew.className = ''; maleKnoepfe(ich, w, lage); text.textContent = ''; $('#kheld').style.backgroundImage = `url(bilder/${lage.held}.webp)`; platz = { art: szeneFuer(lage.x, lage.y, z), el: s.el, elw: w.el };
+    ew.src = bild(w.id); ew.alt = w.name; ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kball').hidden = true; tw.className = 'tafel ' + w.el; ew.className = ''; maleKnoepfe(ich, w, lage); text.textContent = ''; $('#kheld').style.backgroundImage = `url(bilder/${lage.held}.webp)`; platz = { art: szeneFuer(lage.x, lage.y, z), el: s.el, elw: w.el };
     feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); feld.classList.add('los'); await pause(600); feld.classList.remove('los');
     let ende; const wildDran = () => zug(wildWahl(w, ich, z), w, ich, ew, ei, 'zurueck');
     await sag(`Ein wildes ${w.name} raschelt aus dem Gras!`);
@@ -103,7 +103,7 @@
       maleKnoepfe(ich, w, lage); text.textContent = `Was soll ${s.name} tun?`; let a = await warteWahl();
       if (a === 'wechseln') { a = await waehleMonster(ich, lage, false); if (a === 'wechseln') continue; if (a !== 'flucht') { await wechsle(a); await wildDran(); a = null; } }
       if (a === 'flucht') { await sag('Ihr lauft schnell weg.'); ende = 'flucht'; }
-      else if (a === 'fangen') { lage.glaeser--; maleKnoepfe(ich, w, lage); await sag('Du wirfst ein Funkenglas!'); if (await wirf(w, ew, z)) ende = 'gefangen'; else { await sag(`Oh! ${w.name} ist wieder herausgesprungen.`); await wildDran(); } }
+      else if (a === 'fangen') { lage.baelle--; maleKnoepfe(ich, w, lage); await sag('Du wirfst einen Sparkball!'); if (await wirf(w, ew, z)) ende = 'gefangen'; else { await sag(`Oh! ${w.name} ist wieder herausgesprungen.`); await wildDran(); } }
       else if (a) { const b = wildWahl(w, ich, z), reihe = [[a, ich, w, ei, ew, 'vor'], [b, w, ich, ew, ei, 'zurueck']]; if (!zuerst(ich, w, z)) reihe.reverse(); for (const [x, v, n, ev, ea, d] of reihe) if (v.kp > 0 && n.kp > 0) await zug(x, v, n, ev, ea, d); }
       merke();
       if (w.kp <= 0) ende = 'sieg';
