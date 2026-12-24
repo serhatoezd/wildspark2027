@@ -1,6 +1,6 @@
 # Starter-Monster
 
-Eigene Figuren für Wildspark, gemalt mit einem Bildgenerator. Noch nicht im Spiel eingebaut.
+Eigene Figuren für Wildspark, gemalt mit einem Bildgenerator.
 
 | Typ | Form 1 | Form 2 | Form 3 |
 |---|---|---|---|
@@ -8,4 +8,4 @@ Eigene Figuren für Wildspark, gemalt mit einem Bildgenerator. Noch nicht im Spi
 | Feuer | Lavimp | Cragoblin | Volcogre |
 | Pflanze | Chompetal | Snapthorn | Rexbloom |
 
-Für das Spiel gibt es alle neun ohne Papierhintergrund als WebP im Ordner `bilder/`. Vorschau: `freigestellt.png`.
+Hier liegen die Originale. Für das Spiel gibt es alle neun ohne Papierhintergrund als WebP in `welt/bilder/`.
