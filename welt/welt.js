@@ -12,7 +12,7 @@ bilderBereit.then(() => {
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   function testStand(s) {
     const partner = STARTER.some(x => x.id === s.partner) ? s.partner : STARTER[0].id, reihe = [partner, ...STARTER.map(x => x.id).filter(id => id !== partner)];
-    const team = [...reihe.flatMap(id => [id, ...FORMEN[id].filter(Boolean).map(f => f.id)]), ...WILDE.map(w => w.id)]; // jede Entwicklung als eigener Spark
+    const team = [...reihe, ...WILDE.map(w => w.id)].flatMap(id => [id, ...(FORMEN[id] || []).filter(Boolean).map(f => f.id)]); // jede Entwicklung als eigener Spark
     return { x: 14, y: 24, dir: 'down', held: s.held || HELDEN[0].id, partner, folgt: team[2], team, besiegt: [0, 1, 2], stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999 }])) };
   }
   function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
@@ -201,14 +201,15 @@ bilderBereit.then(() => {
       const st = stand[id], s = artVon(id, st), k = document.createElement('div'), mit = id === folgt; k.className = 'tkarte ' + s.el;
       k.innerHTML = `<button class="erst"><img src="bilder/${s.id}.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span></button><button class="folge"></button>`;
       const [b, f] = k.children, [n, a] = b.querySelectorAll('b,small'), z = b.querySelectorAll('small')[1]; b.setAttribute('aria-pressed', i === 0); f.setAttribute('aria-pressed', mit);
-      n.textContent = s.name; a.textContent = `Level ${st.lvl} · ${ELEMENTE[s.el]}`; z.textContent = (st.kp ? `${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft') + (i ? '' : ' · kämpft zuerst'); kpBalken(b.querySelector('.kp i'), s, id);
+      n.textContent = s.name; a.textContent = `Level ${st.lvl} · ${ELEMENTE[s.el]}`; const sf = stufeVon(id), c = document.createElement('em'); c.className = 'stufe'; c.textContent = sf.name; c.style.setProperty('--s', sf.farbe); n.append(' ', c); z.textContent = (st.kp ? `${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft') + (i ? '' : ' · kämpft zuerst'); kpBalken(b.querySelector('.kp i'), s, id);
       f.textContent = mit ? 'Läuft mit dir' : 'Soll mitlaufen'; f.setAttribute('aria-label', `${s.name}: ${f.textContent}`);
       b.addEventListener('click', () => { team.splice(i, 1); team.unshift(id); sichern(); zeigeAbzeichen(); maleTeam(); l.querySelector('.erst').focus({ preventScroll: true }); });
       f.addEventListener('click', () => { if (id === folgt) return; folgt = id; neuDabei = true; sichern(); maleTeam(); l.children[i].querySelector('.folge').focus({ preventScroll: true }); }); l.append(k);
     });
     $('#tbaelle span').textContent = baelle === 1 ? 'Noch 1 Sparkball' : `Noch ${baelle} Sparkbälle`; const g = WILDE.filter(w => team.includes(w.id)).length;
-    $('#tbuch').textContent = g === WILDE.length ? 'Alle wilden Sparks gefangen!' : `Gefangen: ${g} von ${WILDE.length}`; $('#tarten').innerHTML = WILDE.map(w => { const da = team.includes(w.id); return `<figure class="${da ? w.el : ''}"><img class="${da ? '' : 'fremd'}" src="bilder/${w.id}.webp" alt=""><figcaption>${da ? w.name : '???'}</figcaption></figure>`; }).join('');
+    $('#tbuch').textContent = g === WILDE.length ? 'Alle wilden Sparks gefangen!' : `Gefangen: ${g} von ${WILDE.length}`; $('#tarten').innerHTML = Object.values(STUFEN).flatMap(s => s.sparks).map(id => WILDE.find(w => w.id === id)).filter(Boolean).map(w => { const da = team.includes(w.id), sf = stufeVon(w.id); return `<figure class="${da ? w.el : ''}"><em class="stufe" style="--s:${sf.farbe}">${sf.name}</em><img class="${da ? '' : 'fremd'}" src="bilder/${w.id}.webp" alt=""><figcaption>${da ? w.name : '???'}</figcaption></figure>`; }).join('');
   }
+  $('#ttypen div').innerHTML = Object.entries(SCHLAEGT).map(([a, b]) => `<p><b class="${a}">${ELEMENTE[a]}</b> gegen ${b.map(x => `<b class="${x}">${ELEMENTE[x]}</b>`).join(' ')}</p>`).join('');
   function oeffneTeam() { if (!team.length || kampfAn || rede) return; loslassen(); maleTeam(); teamBild.hidden = false; teamBild.scrollTop = 0; $('#tzu').focus({ preventScroll: true }); }
   function schliesseTeam() { teamBild.hidden = true; document.activeElement?.blur(); if (neuDabei) { neuDabei = false; er.jubel = zeit; funken(er.x + .5, er.y + .4); } }
   $('#partner').addEventListener('click', oeffneTeam); $('#tzu').addEventListener('click', schliesseTeam);
@@ -238,7 +239,7 @@ bilderBereit.then(() => {
     kampfAn = true; loslassen(); const s = wer(), bl = $('#blende');
     if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
     const lage = { team, stand, baelle, x: ich.x, y: ich.y, trainer: t }, e = await kaempfe(lage); baelle = lage.baelle; kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
-    if (e === 'niederlage') { const h = HAEUSER.find(h => h.id === 'heilhaus'), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser.'] }); }
+    if (e === 'niederlage') { const h = HAEUSER.find(h => h.id === 'heilhaus'), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser. Alle acht Typen findest du in deinem Team-Bild.'] }); }
     if (e === 'sieg' && t && !t.arena) { besiegt.push(t.nr); sprich({ name: t.name, text: [...t.sieg, besiegt.length === 3 ? 'Das war der dritte Sieg. Tara lässt dich jetzt in die Arena!' : `Du hast ${besiegt.length} von 3 Trainern besiegt.`] }); }
     if (e === 'gefangen') { const n = team.length - 1; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle wilden Sparks gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} wilden Sparks. Tippe oben links, um dein Team zu sehen. Dort suchst du auch aus, wer mit dir läuft.`] }); }
     sichern(); zeigeAbzeichen(); if (e !== 'niederlage' && !t?.arena) pruefeEntwicklung(); return e;
@@ -246,12 +247,13 @@ bilderBereit.then(() => {
   // Entwicklung: fragt nach dem Kampf, wenn das Level reicht. Wer ablehnt, wird beim nächsten Level wieder gefragt.
   const evo = $('#evo');
   function pruefeEntwicklung() {
-    const st = stand[partnerId], neu = naechsteForm(partnerId, st); if (!neu || st.nein === st.lvl) return;
-    const alt = starter(), frage = () => sprich({ text: [`Nanu? ${alt.name} fängt an zu leuchten!`, `${alt.name} möchte sich entwickeln. Seid ihr bereit?`], frage: ['Ja, los!', 'Noch nicht'] }, ja => { if (ja) zeigeEntwicklung(alt); else { st.nein = st.lvl; } });
+    // Im Testmodus sind alle Formen schon da, dort zählt nur, wer gerade ein Level aufgestiegen ist
+    const id = team.find(id => { const st = stand[id]; return naechsteForm(id, st) && st.nein !== st.lvl && !(test && st.lvl === 15); }); if (!id) return;
+    const st = stand[id], alt = artVon(id, st), frage = () => sprich({ text: [`Nanu? ${alt.name} fängt an zu leuchten!`, `${alt.name} möchte sich entwickeln. Seid ihr bereit?`], frage: ['Ja, los!', 'Noch nicht'] }, ja => { if (ja) zeigeEntwicklung(id, alt); else { st.nein = st.lvl; } });
     if (rede) { const d = rede.danach; rede.danach = j => { d?.(j); frage(); }; } else frage();
   }
-  async function zeigeEntwicklung(alt) {
-    loslassen(); const st = stand[partnerId], neu = entwickle(partnerId, st), a = $('#evoalt'), n = $('#evoneu'), tx = $('#evotext'), pause = ms => new Promise(ja => setTimeout(ja, ruhig ? 100 : ms)); delete st.nein; sichern();
+  async function zeigeEntwicklung(id, alt) {
+    loslassen(); const st = stand[id], neu = entwickle(id, st), a = $('#evoalt'), n = $('#evoneu'), tx = $('#evotext'), pause = ms => new Promise(ja => setTimeout(ja, ruhig ? 100 : ms)); delete st.nein; sichern();
     a.src = `bilder/${alt.id}.webp`; n.src = `bilder/${neu.id}.webp`; n.alt = neu.name; evo.className = neu.el; tx.textContent = `${alt.name} entwickelt sich ...`; $('#evozu').hidden = true; evo.hidden = false;
     await Promise.all([a.decode(), n.decode()].map(p => p.catch(() => {}))); await pause(900); evo.classList.add('hell'); await pause(800);
     if (!ruhig) for (let i = 0, d = 420; i < 13; i++, d = Math.max(70, d * .8)) { evo.classList.toggle('tausch', i % 2 === 0); await pause(d); }
@@ -322,7 +324,7 @@ bilderBereit.then(() => {
       dinge.push([s.y + .85, () => kleinerSpark(g, s.id, s.x + .5, s.y + .85, blick, 0, 0, ruhig ? 0 : Math.sin(zeit / 380 + i * 2) * .02)]);
     }
     if (partnerId) {
-      const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * (STARTER.includes(wer()) ? .1 : .34), /* breite Sparks brauchen seitlich mehr Abstand */ y = fy + (fy - ich.vy) * .28, j = (zeit - er.jubel) / 260;
+      const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * abstandZu(wer().id), y = fy + (fy - ich.vy) * .28, j = (zeit - er.jubel) / 260;
       if (ich.t < 1) er.still = zeit; else if (zeit - er.still > 700) er.dir = zuMir();
       const ph = lauf ? Math.sin(t * Math.PI) * (er.schritt % 2 ? 1 : -1) : 0, hoch = !ruhig && !lauf && j < 3 ? Math.abs(Math.sin(j * Math.PI)) * .28 : 0;
       dinge.push([y + .84, () => kleinerSpark(g, wer().id, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);

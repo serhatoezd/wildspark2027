@@ -23,10 +23,10 @@ const LEUTE = [
 ];
 // Trainer: Aussehen und Namen bekommen sie von den Helden, die man nicht spielt (der Reihe nach). Nr. 3 und 4 warten in der Arena.
 const TRAINER = [
-  { nr: 0, x: 16, y: 19, dir: 'left', team: [['leafhog', 5], ['coalchick', 5]], vor: ['Hey, dein Partner sieht stark aus!', 'Meine zwei haben auch trainiert. Lust auf einen Kampf?'], sieg: ['Wow, ihr seid ein tolles Team!'], nach: ['Ich übe weiter. Der nächste Trainer wartet am Silberbach.'] },
-  { nr: 1, x: 14, y: 12, dir: 'left', team: [['swirlsnail', 7], ['mosskit', 7]], vor: ['Hier am Silberbach kommt niemand einfach so vorbei.', 'Zeig mir, was ihr könnt!'], sieg: ['Puh, das ging schnell. Respekt!'], nach: ['Vor dem Arenator steht noch jemand. Achtung, der Kampf wird schwer!'] },
-  { nr: 2, x: 17, y: 5, dir: 'down', team: [['embermoth', 9], ['bubbletoad', 9], ['leafhog', 8]], vor: ['Zur Arena wollt ihr? Dann müsst ihr erst an mir vorbei!', 'Bist du bereit?'], sieg: ['Ihr seid wirklich so weit. Sprich mit Tara, sie bewacht das Tor.'], nach: ['Viel Glück in der Arena! Heil dein Team vorher im Heilhaus.'] },
-  { nr: 3, arena: true, team: [['coalchick', 11], ['swirlsnail', 11], ['mosskit', 11]] },
+  { nr: 0, x: 16, y: 19, dir: 'left', team: [['leafhog', 5], ['grubble', 5]], vor: ['Hey, dein Partner sieht stark aus!', 'Meine zwei haben auch trainiert. Lust auf einen Kampf?'], sieg: ['Wow, ihr seid ein tolles Team!'], nach: ['Ich übe weiter. Der nächste Trainer wartet am Silberbach.'] },
+  { nr: 1, x: 14, y: 12, dir: 'left', team: [['swirlsnail', 7], ['pebbladillo', 7]], vor: ['Hier am Silberbach kommt niemand einfach so vorbei.', 'Zeig mir, was ihr könnt!'], sieg: ['Puh, das ging schnell. Respekt!'], nach: ['Vor dem Arenator steht noch jemand. Achtung, der Kampf wird schwer!'] },
+  { nr: 2, x: 17, y: 5, dir: 'down', team: [['embermoth', 9], ['mudpup', 9], ['galewisp', 8]], vor: ['Zur Arena wollt ihr? Dann müsst ihr erst an mir vorbei!', 'Bist du bereit?'], sieg: ['Ihr seid wirklich so weit. Sprich mit Tara, sie bewacht das Tor.'], nach: ['Viel Glück in der Arena! Heil dein Team vorher im Heilhaus.'] },
+  { nr: 3, arena: true, team: [['pebbladillo', 11], ['coalchick', 11], ['mosskit', 11]] },
   { nr: 4, arena: true, team: [['surgedrake', 12], ['cragoblin', 12], ['snapthorn', 13]] },
 ];
 const DRAUSSEN = TRAINER.filter(t => !t.arena);

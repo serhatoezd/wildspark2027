@@ -137,3 +137,8 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 #evozu{position:relative;min-height:48px;min-width:160px;padding:8px 26px;border:3px solid var(--ink);border-radius:14px;background:var(--spark);font-weight:800}#evozu[hidden]{display:block!important;visibility:hidden}
 @media(prefers-reduced-motion:reduce){#evo *,#evo::before,#evo::after{animation:none!important}}
 #test{position:fixed;top:12px;right:12px;min-height:44px;padding:4px 14px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);font-size:14px;line-height:1.15;touch-action:manipulation}#test b{display:block;color:#a8401f;text-decoration:underline}
+.erde{--el:#d2ab78;--tief:#7a5228}.stein{--el:#c3c1ba;--tief:#5d5f63}.insekt{--el:#cbd45c;--tief:#5d6b16}.blitz{--el:#ffdc55;--tief:#8a6800}.wind{--el:#c0e8e4;--tief:#2f7d80}
+.stufe{display:inline-block;background:var(--s);color:#fff;border-radius:99px;padding:1px 10px;font:800 13px/1.5 Nunito,system-ui,sans-serif;vertical-align:2px}
+.unterzeile{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:6px}.unterzeile .rest{margin:0}
+#tarten .stufe{display:block;width:max-content;max-width:100%;margin:0 auto 4px;padding:0 8px;font-size:12px}
+#ttypen{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:4px 12px}#ttypen summary{min-height:40px;line-height:40px;font-weight:800;cursor:pointer}#ttypen div{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;padding-bottom:10px}#ttypen p{margin:0;text-align:left;font-size:15px}#ttypen p b{background:var(--el);border:2px solid var(--ink);border-radius:99px;padding:0 9px}

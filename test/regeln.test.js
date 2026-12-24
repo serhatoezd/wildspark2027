@@ -64,5 +64,21 @@ test('Starter entwickeln sich mit Level 9 und 16, der Stand bleibt lesbar', () =
     st.lvl = 16; const g = R.entwickle(s.id, st); assert.equal(g.stufe, 2); assert.equal(R.naechsteForm(s.id, st), null); assert.equal(R.artVon(s.id, st).id, g.id); assert.deepEqual(R.heilerStand(s, st), { lvl: 16, ep: 0, kp: st.kp, form: 2 });
     for (const x of [f, g]) { assert.equal(R.ATTACKEN[x.id].length, 4); assert.equal(R.artVon(x.id), x); for (const t of ['', '-hinten', '-lauf']) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', x.id + t + '.webp')), x.id + t); }
   }
-  assert.equal(R.naechsteForm('leafhog', { lvl: 30 }), null); assert.equal(R.heilerStand(R.artVon('leafhog'), { lvl: 9, ep: 0, kp: 9, form: 2 }).form, undefined);
+  assert.equal(R.naechsteForm('swirlsnail', { lvl: 30 }), null); assert.equal(R.heilerStand(R.artVon('leafhog'), { lvl: 9, ep: 0, kp: 9, form: 2 }).form, undefined);
+});
+
+test('acht Typen: jeder ist gegen zwei stark, nie in beide Richtungen, jeder hat Gegner', () => {
+  const t = Object.keys(R.SCHLAEGT); assert.equal(t.length, 8);
+  for (const a of t) { assert.equal(R.SCHLAEGT[a].length, 2); assert.ok(R.ELEMENTE[a]); assert.ok(t.some(b => R.SCHLAEGT[b].includes(a)), a); for (const b of R.SCHLAEGT[a]) { assert.ok(!R.SCHLAEGT[b].includes(a), a + b); assert.ok(R.wirkung(a, b) > 1 && R.wirkung(b, a) < 1); } }
+});
+test('30 Sparks, alle mit Attacken, Bildern, Sprüchen und einer Stufe', () => {
+  const alle = [...STARTER, ...R.WILDE, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.equal(alle.length, 30); assert.equal(new Set(alle.map(s => s.id)).size, 30);
+  for (const s of alle) { assert.equal(R.ATTACKEN[s.id].length, 4, s.id); assert.equal(s.partner.length, 3, s.id); assert.ok(R.stufeVon(s.id), s.id); assert.ok(R.ELEMENTE[s.el]); for (const t of ['', '-hinten']) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', s.id + t + '.webp')), s.id + t); }
+});
+test('Seltene kommen seltener und sind schwerer zu fangen', () => {
+  const z = zufall(3), n = {}; for (let i = 0; i < 40000; i++) { const w = R.wilderFund(z); n[w.id] = (n[w.id] || 0) + 1 / 40000; } assert.equal(Object.keys(n).length, R.WILDE.length); console.log(Object.entries(n).map(([k, v]) => k + ' ' + (v * 100).toFixed(1) + '%').join(' '));
+  assert.ok(n.leafhog > n.mosskit * 1.5 && n.mosskit > n.galewisp * 1.3); const w = id => ({ id, kp: 5, max: 10, lvl: 5 }); assert.ok(R.fangChance(w('leafhog')) > R.fangChance(w('mosskit')) && R.fangChance(w('mosskit')) > R.fangChance(w('embermoth')));
+});
+test('auch wilde Sparks entwickeln sich', () => {
+  const st = R.neuerStand(R.artVon('leafhog'), 12); assert.equal(R.entwickle('leafhog', st).id, 'bramblehog'); assert.equal(R.naechsteForm('leafhog', { ...st, lvl: 30 }), null); assert.equal(R.heilerStand(R.artVon('leafhog'), st).form, 1); assert.equal(R.ursprung('magmaroc'), 'coalchick'); assert.equal(R.stufeVon('stormferret').name, 'Selten');
 });
