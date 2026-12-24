@@ -8,4 +8,4 @@ Eigene Figuren für Wildspark, gemalt mit einem Bildgenerator. Noch nicht im Spi
 | Feuer | Lavimp | Cragoblin | Volcogre |
 | Pflanze | Chompetal | Snapthorn | Rexbloom |
 
-Offen: Bei Volcogre ist der Rauch am oberen Bildrand abgeschnitten.
+Für das Spiel gibt es alle neun ohne Papierhintergrund als WebP im Ordner `bilder/`. Vorschau: `freigestellt.png`.
