@@ -88,7 +88,6 @@
     hole(team.find(id => stand[id].kp > 0) || team[0]);
     const zeigeGegner = () => { ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; ew.className = ''; if (platz) { platz.elw = w.el; platz.stufeWild = artVon(w.id).stufe || 0; } };
     platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: t?.arena ? 'arena' : ortFuer(lage.x, lage.y), zeit: t?.arena ? 'tag' : zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, stufe: s.stufe || 0, stufeWild: artVon(w.id).stufe || 0 };
-    umgebung(platz.art === 'arena' ? { arena: .8 } : { wiese: platz.zeit === 'nacht' ? .12 : .45, bach: platz.art === 'bach' ? .5 : 0 });
     feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf();
     if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(70%,-30%) scale(.8)', opacity: 0 }, { transform: 'translate(30%,-42%)', opacity: 1, offset: .45 }, { transform: 'scale(1.08,.9)', offset: .8 }, { transform: 'none' }], 560); staub(ew); } }
     let ende; const wildDran = () => zug(wildWahl(w, ich, z), w, ich, ew, ei);

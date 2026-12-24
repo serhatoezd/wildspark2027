@@ -21,7 +21,7 @@
   const szene = (dauer, male) => new Promise(fertig => { szenen.push({ dauer, male, t: 0, fertig }); los(); });
   function los() { if (!laeuft) { laeuft = true; vorher = performance.now(); requestAnimationFrame(bild); } }
   function bild(jetzt) {
-    const dt = Math.min(50, jetzt - vorher), g = fx.getContext('2d'), d = fx.width / (arena.clientWidth || 1); vorher = jetzt; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, arena.clientWidth, arena.clientHeight); g.lineJoin = g.lineCap = 'round';
+    const dt = Math.max(0, Math.min(50, jetzt - vorher)), g = fx.getContext('2d'), d = fx.width / (arena.clientWidth || 1); vorher = jetzt; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, arena.clientWidth, arena.clientHeight); g.lineJoin = g.lineCap = 'round';
     for (const s of [...szenen]) { s.t += dt; const p = Math.min(1, s.t / s.dauer); g.save(); s.male(g, p, dt); g.restore(); if (p >= 1) { szenen.splice(szenen.indexOf(s), 1); s.fertig(); } }
     for (let i = teile.length; i--;) {
       const t = teile[i]; t.alter += dt; const p = t.alter / t.zeit; if (p >= 1) { teile.splice(i, 1); continue; } if (p < 0) continue;
