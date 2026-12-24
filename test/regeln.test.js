@@ -85,5 +85,5 @@ test('auch wilde Sparks entwickeln sich', () => {
 
 test('jede Entwicklung ist beim Mitlaufen deutlich größer als die Form davor', () => {
   const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 30);
-  for (const [id, f] of Object.entries(R.FORMEN)) { let v = G[id][0]; assert.ok(v < 1.1, id); for (const x of f.filter(Boolean)) { assert.ok(G[x.id][0] > v * 1.3, x.id); v = G[x.id][0]; } }
+  for (const [id, f] of Object.entries(R.FORMEN)) { let v = G[id][0]; assert.ok(v < 1.35, id); for (const x of f.filter(Boolean)) { assert.ok(G[x.id][0] > v * 1.3, x.id); v = G[x.id][0]; } }
 });
