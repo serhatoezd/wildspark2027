@@ -4,7 +4,6 @@
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
   ich.vx = ich.x; ich.vy = ich.y;
-  const HELD = { haar: '#5a3b2c', jacke: '#3f9c98', hose: '#4a5378', schal: '#ef7a5f', rucksack: '#f2c14e' };
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir }; } catch {} return {}; }
   const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir })); } catch {} };
@@ -106,13 +105,13 @@
     dinge.push([1.9, () => g.drawImage(tor.c, 19.8, -.4, tor.w, tor.h)]);
     for (const s of SCHILDER) dinge.push([s.y + .95, () => g.drawImage(schild.c, s.x, s.y, 1, 1)]);
     for (const [i, s] of STARTER.entries()) dinge.push([s.y + .9, () => { const b = bild[s.id]; ell(g, s.x + .5, s.y + .86, .5, .14); g.fillStyle = '#26352c48'; g.fill(); if (!b.complete || !b.naturalWidth) return; const w = 1.55, h = w * b.naturalHeight / b.naturalWidth, a = ruhig ? 0 : Math.sin(zeit / 420 + i * 2) * .025; g.drawImage(b, s.x + .5 - w / 2, s.y + .92 - h * (1 + a), w, h * (1 + a)); }]);
-    for (const l of leute) { if (zeit > (l.bis ?? 0)) { l.blick = l.dir; if (Math.random() < .5) l.blick = ['left', 'right', 'down', l.dir][(Math.random() * 4) | 0]; l.bis = zeit + 1800 + Math.random() * 3000; } dinge.push([l.y + .85, () => { if (l.id === 'bruno' && l.blick === 'up') { g.beginPath(); g.moveTo(l.x + .7, l.y + .3); g.lineTo(l.x + 1.05, l.y - .75); g.strokeStyle = '#6b4a30'; g.lineWidth = .05; g.stroke(); g.beginPath(); g.moveTo(l.x + 1.05, l.y - .75); g.lineTo(l.x + 1.05, l.y - .35); g.strokeStyle = '#ffffffb0'; g.lineWidth = .015; g.stroke(); ell(g, l.x + 1.05, l.y - .33, .05, .05); malt(g, '#e8705a', INK, .015); } figur(g, l.x + .5, l.y + .85, l, l.blick, 0); }]); }
+    for (const l of leute) { if (zeit > (l.bis ?? 0)) { l.blick = l.dir; if (Math.random() < .5) l.blick = ['left', 'right', 'down', l.dir][(Math.random() * 4) | 0]; l.bis = zeit + 1800 + Math.random() * 3000; } dinge.push([l.y + .85, () => { if (l.id === 'bruno' && l.blick === 'up') { g.beginPath(); g.moveTo(l.x + .7, l.y + .3); g.lineTo(l.x + 1.05, l.y - .75); g.strokeStyle = '#6b4a30'; g.lineWidth = .05; g.stroke(); g.beginPath(); g.moveTo(l.x + 1.05, l.y - .75); g.lineTo(l.x + 1.05, l.y - .35); g.strokeStyle = '#ffffffb0'; g.lineWidth = .015; g.stroke(); ell(g, l.x + 1.05, l.y - .33, .05, .05); malt(g, '#e8705a', INK, .015); } figur(g, l.x + .5, l.y + .85, l.id, l.blick, 0); }]); }
     const phase = ich.t < 1 ? Math.sin(ich.t * Math.PI) * (ich.schritt % 2 ? 1 : -1) : 0;
-    dinge.push([ich.vy + .86, () => figur(g, ich.vx + .5, ich.vy + .85, HELD, ich.dir, phase)]);
+    dinge.push([ich.vy + .86, () => figur(g, ich.vx + .5, ich.vy + .85, 'held', ich.dir, phase)]);
     dinge.sort((a, b) => a[0] - b[0]); for (const d of dinge) d[1]();
     for (const b of blaetter) { g.save(); g.translate(b.x + b.a * b.t, b.y + b.b * b.t + 3 * b.t * b.t); g.rotate(b.r + b.t * 7); ell(g, 0, 0, .09, .04); g.globalAlpha = Math.max(0, 1 - b.t / .7); malt(g, '#7dbb62', '#2d5340', .015); g.restore(); }
     // Hinweis über ansprechbaren Dingen
-    if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .75 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); rund(g, x - .24, y - .34, .48, .36, .12); malt(g, '#fffaf0', INK, .03); for (const k of [-.11, 0, .11]) { ell(g, x + k, y - .16, .032, .032); malt(g, INK, null); } } } else $('#aktion').classList.toggle('an', !!rede);
+    if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .95 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); rund(g, x - .24, y - .34, .48, .36, .12); malt(g, '#fffaf0', INK, .03); for (const k of [-.11, 0, .11]) { ell(g, x + k, y - .16, .032, .032); malt(g, INK, null); } } } else $('#aktion').classList.toggle('an', !!rede);
   }
   let vor = 0;
   function bildlauf(t) {

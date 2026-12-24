@@ -7,10 +7,10 @@ const HAEUSER = [
 ];
 const tuer = h => ({ x: h.x + (h.w >> 1), y: h.y + h.h - 1 });
 const LEUTE = [
-  { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', haar: '#8a8f9c', jacke: '#f4f1e8', hose: '#5a6b8a', schal: '#6fae6a', lang: true, text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Monster.', 'Siehst du die drei auf der Wiese? Tidrake, Lavimp und Chompetal.', 'Bald darfst du dir eines davon als Partner aussuchen!'] },
-  { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', haar: '#c9632f', jacke: '#f2c14e', hose: '#7a5c8e', schal: '#e8705a', lang: true, text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden liegt die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
-  { id: 'bruno', name: 'Bruno', x: 8, y: 11, dir: 'up', haar: '#e9e4da', jacke: '#5f8f6b', hose: '#6a5545', schal: '#c9b26a', hut: '#b98f4f', text: ['Pssst! Du verscheuchst mir die Fische.', 'Im Silberbach glitzert es manchmal blau. Ob das ein Wassermonster ist?'] },
-  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', haar: '#2f2a3a', jacke: '#b8505e', hose: '#3c4260', schal: '#f2c14e', text: ['Halt! Hinter diesem Tor beginnt der Weg zur Arena.', 'Komm wieder, wenn du ein starkes Team hast.'] },
+  { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Monster.', 'Siehst du die drei auf der Wiese? Tidrake, Lavimp und Chompetal.', 'Bald darfst du dir eines davon als Partner aussuchen!'] },
+  { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden liegt die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
+  { id: 'bruno', name: 'Bruno', x: 8, y: 11, dir: 'up', text: ['Pssst! Du verscheuchst mir die Fische.', 'Im Silberbach glitzert es manchmal blau. Ob das ein Wassermonster ist?'] },
+  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Halt! Hinter diesem Tor beginnt der Weg zur Arena.', 'Komm wieder, wenn du ein starkes Team hast.'] },
 ];
 const SCHILDER = [
   { x: 13, y: 24, text: ['Norden: Raschelwiese und Silberbach', 'Süden: Dorf Lichtenau'] },

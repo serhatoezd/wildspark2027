@@ -122,34 +122,3 @@ function maleHaus(s, h) {
     papier(g, (w + .6) * s, H * s);
   });
 }
-// Figur: Fußpunkt bei (0,0), etwa 1.4 Felder hoch. phase -1..1 bewegt Beine und Arme.
-function figur(g, x, y, f, dir, phase) {
-  g.save(); g.translate(x, y); if (dir === 'right') g.scale(-1, 1);
-  const seite = dir === 'left' || dir === 'right', hinten = dir === 'up', b = phase * .13, hop = -Math.abs(phase) * .035, L = .032;
-  ell(g, 0, 0, .3, .1); g.fillStyle = '#26352c50'; g.fill();
-  g.lineJoin = g.lineCap = 'round';
-  for (const k of [-1, 1]) { const ax = seite ? k * b * 1.1 : k * .11, hoch = seite ? 0 : Math.max(0, k * b) * .7; rund(g, ax - .085, -.32 - hoch, .17, .25, .05); malt(g, f.hose, INK, L); rund(g, ax - (seite ? .15 : .1), -.12 - hoch, seite ? .25 : .2, .13, .06); malt(g, '#6b4a3a', INK, L); }
-  g.translate(0, hop);
-  const arm = k => { g.save(); g.translate(k * (seite ? .03 : .24), -.62); g.rotate(seite ? -k * phase * .7 : -k * .16 + phase * .25); rund(g, -.065, 0, .13, .32, .065); malt(g, f.jacke, INK, L); ell(g, 0, .33, .06, .06); malt(g, '#f2c9a4', INK, L * .8); g.restore(); };
-  if (seite) arm(-1);
-  if (f.rucksack && !hinten) { if (seite) { rund(g, .1, -.68, .24, .38, .1); malt(g, f.rucksack, INK, L); } else for (const k of [-1, 1]) { ell(g, k * .24, -.5, .1, .17); malt(g, f.rucksack, INK, L); } }
-  rund(g, -.23, -.7, seite ? .42 : .46, .46, [.16, .16, .08, .08]); malt(g, f.jacke, INK, L);
-  if (!hinten && !seite) { g.beginPath(); g.moveTo(0, -.62); g.lineTo(0, -.26); malt(g, null, INK + '90', .02); }
-  if (!seite) { arm(-1); arm(1); }
-  if (f.rucksack && hinten) { rund(g, -.19, -.67, .38, .4, .12); malt(g, f.rucksack, INK, L); rund(g, -.13, -.46, .26, .14, .05); malt(g, '#d99a35', INK, L * .8); }
-  if (seite) arm(1);
-  // Kopf
-  const ky = -.93, haarHinten = () => { ell(g, seite ? .05 : 0, ky - .02, .33, .32); malt(g, f.haar, INK, L); if (f.lang) { rund(g, seite ? -.02 : -.32, ky, seite ? .38 : .64, .37, .14); malt(g, f.haar, INK, L); } };
-  if (!hinten) haarHinten();
-  rund(g, -.2, -.74, .4, .13, .06); malt(g, f.schal, INK, L);
-  if (hinten) { haarHinten(); g.strokeStyle = INK + '60'; g.lineWidth = .02; for (const k of [-.12, .02, .14]) { g.beginPath(); g.moveTo(k * .4, ky - .28); g.quadraticCurveTo(k, ky - .1, k * 1.5, ky + .1); g.stroke(); } }
-  else {
-    const m = seite ? -.05 : 0; ell(g, m, ky + .04, .265, .245); malt(g, '#f7d3b0', INK, L);
-    for (const k of seite ? [-.13] : [-.105, .105]) { ell(g, m + k, ky + .06, .036, .058); malt(g, '#3a2c34', null); ell(g, m + k - .01, ky + .04, .013, .018); malt(g, '#fff', null); }
-    for (const k of seite ? [-.02] : [-.175, .175]) { ell(g, m + k, ky + .135, .045, .028); malt(g, '#ef9a8680', null); }
-    g.beginPath(); g.arc(m + (seite ? -.16 : 0), ky + .13, .045, .3, 2.8); malt(g, null, INK, .022);
-    g.beginPath(); g.moveTo(m - .28, ky + .02); g.quadraticCurveTo(m - .32, ky - .33, m, ky - .34); g.quadraticCurveTo(m + .34, ky - .32, m + .29, ky + .04); g.lineTo(m + .19, ky - .1); g.lineTo(m + .1, ky - .02); g.lineTo(m + .02, ky - .13); g.lineTo(m - .1, ky - .02); g.lineTo(m - .17, ky - .11); g.closePath(); malt(g, f.haar, INK, L);
-  }
-  if (f.hut) { ell(g, 0, ky - .14, .43, .12); malt(g, f.hut, INK, L); rund(g, -.23, ky - .42, .46, .29, [.16, .16, .03, .03]); malt(g, f.hut, INK, L); g.beginPath(); g.rect(-.225, ky - .21, .45, .07); malt(g, f.schal, INK, L * .7); }
-  g.restore();
-}
