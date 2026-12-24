@@ -1,6 +1,6 @@
 // Kurze Geräusche: keine Musik und kein Hintergrund, der dauernd läuft. klang('feuer') spielt einmal.
 {
-  const NAMEN = ['wasser', 'welle', 'feuer', 'vulkan', 'blatt', 'biss', 'treffer', 'wurf', 'ball', 'wackeln', 'gras', 'heilen', 'entwicklung', 'jubel'];
+  const LAUTSTAERKE = .3, NAMEN = ['wasser', 'welle', 'feuer', 'vulkan', 'blatt', 'biss', 'treffer', 'wurf', 'ball', 'wackeln', 'gras', 'heilen', 'entwicklung', 'jubel'];
   const SPEICHER = 'wildspark-ton', knopf = document.querySelector('#ton'), daten = {};
   let an = true, ctx = null, alles = null;
   try { an = localStorage.getItem(SPEICHER) !== 'aus'; } catch {}
@@ -10,7 +10,7 @@
     if (!an) return;
     if (!ctx) {
       const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
-      ctx = new AC(); alles = ctx.createGain(); alles.gain.value = 1; alles.connect(ctx.destination);
+      ctx = new AC(); alles = ctx.createGain(); alles.gain.value = LAUTSTAERKE; alles.connect(ctx.destination);
       for (const n of NAMEN) fetch(`klang/${n}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ja, nein) => ctx.decodeAudioData(b, ja, nein))).then(b => { daten[n] = b; }).catch(e => console.warn('Geräusch fehlt:', n, e));
     }
     if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
