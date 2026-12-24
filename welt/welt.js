@@ -8,7 +8,7 @@ bilderBereit.then(() => {
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
   ich.vx = ich.x; ich.vy = ich.y;
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, held: s.held, stand: s.stand, besiegt: s.besiegt, champion: s.champion, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
+  function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, besiegt: s.besiegt, champion: s.champion, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
   // Level, Erfahrung und KP merkt sich jeder Starter einzeln
   const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])])), team = heilesTeam(ich.team, partnerId);
   for (const id of team) stand[id] = heilerStand(artVon(id), ich.stand?.[id]);
@@ -17,15 +17,17 @@ bilderBereit.then(() => {
   // Trainer sind die Helden, die man gerade nicht spielt
   const trainerHeld = nr => HELDEN.filter(h => h.id !== (ich.held || HELDEN[0].id))[nr];
   let baelle = Number.isInteger(ich.baelle) ? Math.max(0, Math.min(MAX_BAELLE, ich.baelle)) : MAX_BAELLE;
-  // Partner: läuft immer auf das Feld, das ich gerade verlassen habe
-  const er = { x: 0, y: 0, ax: 0, ay: 0, dir: 'down', schritt: 0, still: 0, jubel: -1e9 }, wer = () => partnerId && artVon(partnerId, stand[partnerId]);
+  // Wer mitläuft, darf jeder Spark aus dem Team sein. partnerId bleibt der Starter.
+  let folgt = team.includes(ich.folgt) ? ich.folgt : partnerId;
+  // Er läuft immer auf das Feld, das ich gerade verlassen habe
+  const er = { x: 0, y: 0, ax: 0, ay: 0, dir: 'down', schritt: 0, still: 0, jubel: -1e9 }, wer = () => folgt && artVon(folgt, stand[folgt]), starter = () => artVon(partnerId, stand[partnerId]);
   const zuMir = () => { const x = ich.x - er.x, y = ich.y - er.y; return !x && !y ? 'down' : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; };
   function stellePartner() {
     const [a, b] = DIR[ich.dir], n = [[-a, -b], [b, a], [-b, -a], [a, b]].find(([i, j]) => frei(ich.x + i, ich.y + j)) || [0, 0];
     er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
-  const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, held: ich.held, stand, team, baelle, besiegt, champion })); } catch {} };
+  const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, besiegt, champion })); } catch {} };
 
   // Bilder einmal vormalen
   const boden = maleBoden(88), baeume = [maleTeil('baum', 2.2), maleTeil('apfel', 2.2), maleTeil('tanne', 2.1)], stein = maleTeil('stein', 1.08), busch = maleTeil('busch', 1.35), zaun = maleTeil('zaun', 2.1), schild = maleTeil('schild', .84), tor = maleTeil('tor', 3.3), gras = [maleGras(false), maleGras(true)], haus = HAEUSER.map(h => maleHaus(90, h));
@@ -140,7 +142,7 @@ bilderBereit.then(() => {
   }
   function lindeSpricht(o) {
     if (!partnerId) return sprich(o, oeffneWahl);
-    sprich({ name: o.name, text: [`${wer().name} sieht glücklich aus! Ihr zwei passt gut zusammen.`, 'Möchtest du lieber mit einem anderen Partner losziehen?'], frage: ['Tauschen', 'Nein, passt so'] }, ja => ja && oeffneWahl());
+    sprich({ name: o.name, text: [`${starter().name} sieht glücklich aus! Ihr zwei passt gut zusammen.`, 'Möchtest du lieber mit einem anderen Partner losziehen?'], frage: ['Tauschen', 'Nein, passt so'] }, ja => ja && oeffneWahl());
   }
   function zeigeText() { rede.voll = rede.o.text[rede.i]; rede.n = ruhig ? rede.voll.length : 0; rtext.textContent = rede.voll.slice(0, rede.n); $('#ansage').textContent = (rede.o.name ? rede.o.name + ': ' : '') + rede.voll; box.classList.remove('fertig'); if (ruhig) textFertig(); }
   function textFertig() {
@@ -177,22 +179,30 @@ bilderBereit.then(() => {
   $('#nimm').addEventListener('click', () => {
     const s = STARTER[gewaehlt], neu = s.id !== partnerId; schliesseWahl(); if (!neu) return;
     const alt = team.indexOf(partnerId); if (alt < 0) team.unshift(s.id); else team[alt] = s.id;
-    setzePartner(s.id); stellePartner(); sichern(); zeigeAbzeichen(); er.jubel = zeit; funken(er.x + .5, er.y + .4);
+    setzePartner(s.id); folgt = s.id; stellePartner(); sichern(); zeigeAbzeichen(); er.jubel = zeit; funken(er.x + .5, er.y + .4);
     sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Ab jetzt seid ihr ein Team. Dreh dich um und sprich deinen Partner an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Sparks. Wird ${s.name} müde, geht zusammen ins Heilhaus mit dem Herz auf dem Dach.`, `Und nimm diese ${MAX_BAELLE} Sparkbälle mit! Ist ein wilder Spark müde, kannst du ihn damit fangen.`] }));
   });
   const kpBalken = (b, s, id) => { const st = stand[id], p = st.kp / maxKP(s.werte, st.lvl); b.style.width = p * 100 + '%'; b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; };
   function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
 
-  // Team ansehen und bestimmen, wer zuerst kämpft
-  const teamBild = $('#team');
+  // Team ansehen und bestimmen, wer zuerst kämpft und wer mitläuft
+  const teamBild = $('#team'); let neuDabei = false;
   function maleTeam() {
     const l = $('#tliste'); l.innerHTML = '';
-    team.forEach((id, i) => { const st = stand[id], s = artVon(id, st), b = document.createElement('button'); b.className = s.el; b.setAttribute('aria-pressed', i === 0); b.innerHTML = `<img src="bilder/${s.id}.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span>`; const [n, a] = b.querySelectorAll('b,small'), z = b.querySelectorAll('small')[1]; n.textContent = s.name; a.textContent = `Level ${st.lvl} · ${ELEMENTE[s.el]}`; z.textContent = (st.kp ? `${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft') + (i ? '' : ' · kämpft zuerst'); kpBalken(b.querySelector('.kp i'), s, id); b.addEventListener('click', () => { team.splice(i, 1); team.unshift(id); sichern(); zeigeAbzeichen(); maleTeam(); l.children[0].focus({ preventScroll: true }); }); l.append(b); });
+    team.forEach((id, i) => {
+      const st = stand[id], s = artVon(id, st), k = document.createElement('div'), mit = id === folgt; k.className = 'tkarte ' + s.el;
+      k.innerHTML = `<button class="erst"><img src="bilder/${s.id}.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span></button><button class="folge"></button>`;
+      const [b, f] = k.children, [n, a] = b.querySelectorAll('b,small'), z = b.querySelectorAll('small')[1]; b.setAttribute('aria-pressed', i === 0); f.setAttribute('aria-pressed', mit);
+      n.textContent = s.name; a.textContent = `Level ${st.lvl} · ${ELEMENTE[s.el]}`; z.textContent = (st.kp ? `${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft') + (i ? '' : ' · kämpft zuerst'); kpBalken(b.querySelector('.kp i'), s, id);
+      f.textContent = mit ? 'Läuft mit dir' : 'Soll mitlaufen'; f.setAttribute('aria-label', `${s.name}: ${f.textContent}`);
+      b.addEventListener('click', () => { team.splice(i, 1); team.unshift(id); sichern(); zeigeAbzeichen(); maleTeam(); l.querySelector('.erst').focus({ preventScroll: true }); });
+      f.addEventListener('click', () => { if (id === folgt) return; folgt = id; neuDabei = true; sichern(); maleTeam(); l.children[i].querySelector('.folge').focus({ preventScroll: true }); }); l.append(k);
+    });
     $('#tbaelle span').textContent = baelle === 1 ? 'Noch 1 Sparkball' : `Noch ${baelle} Sparkbälle`; const g = WILDE.filter(w => team.includes(w.id)).length;
     $('#tbuch').textContent = g === WILDE.length ? 'Alle wilden Sparks gefangen!' : `Gefangen: ${g} von ${WILDE.length}`; $('#tarten').innerHTML = WILDE.map(w => { const da = team.includes(w.id); return `<figure class="${da ? w.el : ''}"><img class="${da ? '' : 'fremd'}" src="bilder/${w.id}.webp" alt=""><figcaption>${da ? w.name : '???'}</figcaption></figure>`; }).join('');
   }
   function oeffneTeam() { if (!team.length || kampfAn || rede) return; loslassen(); maleTeam(); teamBild.hidden = false; teamBild.scrollTop = 0; $('#tzu').focus({ preventScroll: true }); }
-  function schliesseTeam() { teamBild.hidden = true; document.activeElement?.blur(); }
+  function schliesseTeam() { teamBild.hidden = true; document.activeElement?.blur(); if (neuDabei) { neuDabei = false; er.jubel = zeit; funken(er.x + .5, er.y + .4); } }
   $('#partner').addEventListener('click', oeffneTeam); $('#tzu').addEventListener('click', schliesseTeam);
 
   // Spielfigur auswählen: beim ersten Start und später zu Hause
@@ -222,14 +232,14 @@ bilderBereit.then(() => {
     const lage = { team, stand, baelle, x: ich.x, y: ich.y, trainer: t }, e = await kaempfe(lage); baelle = lage.baelle; kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
     if (e === 'niederlage') { const h = HAEUSER.find(h => h.id === 'heilhaus'), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser.'] }); }
     if (e === 'sieg' && t && !t.arena) { besiegt.push(t.nr); sprich({ name: t.name, text: [...t.sieg, besiegt.length === 3 ? 'Das war der dritte Sieg. Tara lässt dich jetzt in die Arena!' : `Du hast ${besiegt.length} von 3 Trainern besiegt.`] }); }
-    if (e === 'gefangen') { const n = team.length - 1; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle wilden Sparks gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} wilden Sparks. Tippe oben links, um dein Team zu sehen.`] }); }
+    if (e === 'gefangen') { const n = team.length - 1; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle wilden Sparks gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} wilden Sparks. Tippe oben links, um dein Team zu sehen. Dort suchst du auch aus, wer mit dir läuft.`] }); }
     sichern(); zeigeAbzeichen(); if (e !== 'niederlage' && !t?.arena) pruefeEntwicklung(); return e;
   }
   // Entwicklung: fragt nach dem Kampf, wenn das Level reicht. Wer ablehnt, wird beim nächsten Level wieder gefragt.
   const evo = $('#evo');
   function pruefeEntwicklung() {
     const st = stand[partnerId], neu = naechsteForm(partnerId, st); if (!neu || st.nein === st.lvl) return;
-    const alt = wer(), frage = () => sprich({ text: [`Nanu? ${alt.name} fängt an zu leuchten!`, `${alt.name} möchte sich entwickeln. Seid ihr bereit?`], frage: ['Ja, los!', 'Noch nicht'] }, ja => { if (ja) zeigeEntwicklung(alt); else { st.nein = st.lvl; } });
+    const alt = starter(), frage = () => sprich({ text: [`Nanu? ${alt.name} fängt an zu leuchten!`, `${alt.name} möchte sich entwickeln. Seid ihr bereit?`], frage: ['Ja, los!', 'Noch nicht'] }, ja => { if (ja) zeigeEntwicklung(alt); else { st.nein = st.lvl; } });
     if (rede) { const d = rede.danach; rede.danach = j => { d?.(j); frage(); }; } else frage();
   }
   async function zeigeEntwicklung(alt) {

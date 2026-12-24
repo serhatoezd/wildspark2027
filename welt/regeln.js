@@ -32,12 +32,12 @@ const FORMEN = {
     { id: 'rexbloom', name: 'Rexbloom', el: 'pflanze', typ: 'Pflanze', stufe: 2, ab: 16, werte: { Kraft: 7.5, Angriff: 5.5, Tempo: 3.5 }, partner: ['Rexbloom gähnt laut. Alle drei Blüten gähnen mit.', 'Rexbloom hält dir ein Blatt als Schirm über den Kopf.', 'Rexbloom stapft neben dir her wie ein kleiner Wald.'] }],
 };
 const WILDE = [
-  { id: 'leafhog', name: 'Leafhog', el: 'pflanze', werte: { Kraft: 3, Angriff: 2, Tempo: 2 }, att: ['Stupser', 'Blattstachel'] },
-  { id: 'mosskit', name: 'Mosskit', el: 'pflanze', werte: { Kraft: 2, Angriff: 3, Tempo: 4 }, att: ['Pfotenhieb', 'Moosschlag'] },
-  { id: 'bubbletoad', name: 'Bubbletoad', el: 'wasser', werte: { Kraft: 4, Angriff: 2, Tempo: 1 }, att: ['Plumpser', 'Blasenschuss'] },
-  { id: 'swirlsnail', name: 'Swirlsnail', el: 'wasser', werte: { Kraft: 3, Angriff: 3, Tempo: 1 }, att: ['Schubser', 'Strudel'] },
-  { id: 'embermoth', name: 'Embermoth', el: 'feuer', werte: { Kraft: 1, Angriff: 4, Tempo: 4 }, att: ['Flügelschlag', 'Funkenstaub'] },
-  { id: 'coalchick', name: 'Coalchick', el: 'feuer', werte: { Kraft: 2, Angriff: 3, Tempo: 3 }, att: ['Picker', 'Glutfeder'] },
+  { id: 'leafhog', name: 'Leafhog', el: 'pflanze', werte: { Kraft: 3, Angriff: 2, Tempo: 2 }, att: ['Stupser', 'Blattstachel'], partner: ['Leafhog raschelt fröhlich mit den Blättern.', 'Leafhog hat eine Eichel für dich gefunden.', 'Leafhog schnuppert an deinem Schuh.'] },
+  { id: 'mosskit', name: 'Mosskit', el: 'pflanze', werte: { Kraft: 2, Angriff: 3, Tempo: 4 }, att: ['Pfotenhieb', 'Moosschlag'], partner: ['Mosskit streicht dir um die Beine.', 'Mosskit jagt den eigenen Schwanz. Blüten fliegen!', 'Mosskit schaut dich mit großen Augen an.'] },
+  { id: 'bubbletoad', name: 'Bubbletoad', el: 'wasser', werte: { Kraft: 4, Angriff: 2, Tempo: 1 }, att: ['Plumpser', 'Blasenschuss'], partner: ['Bubbletoad pustet dir eine Blase auf die Nase. Plopp!', 'Bubbletoad quakt zufrieden.', 'Bubbletoad macht dicke Backen und wartet auf dein Lachen.'] },
+  { id: 'swirlsnail', name: 'Swirlsnail', el: 'wasser', werte: { Kraft: 3, Angriff: 3, Tempo: 1 }, att: ['Schubser', 'Strudel'], partner: ['Swirlsnail winkt mit beiden Augen.', 'Swirlsnail ist langsam, aber lässt dich nie allein.', 'In Swirlsnails Haus rauscht es wie am Meer.'] },
+  { id: 'embermoth', name: 'Embermoth', el: 'feuer', werte: { Kraft: 1, Angriff: 4, Tempo: 4 }, att: ['Flügelschlag', 'Funkenstaub'], partner: ['Embermoth flattert einmal um dich herum.', 'Embermoth leuchtet wie eine kleine Laterne.', 'Embermoth landet kurz auf deinem Kopf. Schön warm!'] },
+  { id: 'coalchick', name: 'Coalchick', el: 'feuer', werte: { Kraft: 2, Angriff: 3, Tempo: 3 }, att: ['Picker', 'Glutfeder'], partner: ['Coalchick plustert sich stolz auf.', 'Coalchick pickt nach einem Funken.', 'Coalchick schaut grimmig, will aber nur gekrault werden.'] },
 ];
 const START_LEVEL = 5, MAX_LEVEL = 30;
 const maxKP = (w, l) => Math.round(16 + w.Kraft * 3 + l * 3);
