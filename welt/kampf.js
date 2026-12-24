@@ -14,8 +14,14 @@
     const w = feld.clientWidth, h = feld.clientHeight, unten = $('#kunten').offsetHeight, hf = h - unten - 10, breit = Math.min(w, 1250), l = (w - breit) / 2, quer = h <= 480;
     const m = Math.round(Math.min(breit * .4, hf * (quer ? .6 : .43), 330)), mi = Math.round(Math.min(breit * .56, hf * (quer ? .86 : .62), 470));
     const wild = { x: l + breit * (quer ? .68 : .735), y: hf * (quer ? .72 : .56) }, ich = { x: l + Math.max(mi * .5 + 6, breit * .29), y: hf - 5 };
-    const setze = (e, q, b) => { const br = Math.round(Math.max(b, Math.min(b * .8 * (e.naturalWidth / e.naturalHeight || 1), 2 * Math.min(q.x, w - q.x) * 1.22))); e.style.width = br + 'px'; e.style.height = b + 'px'; e.style.left = q.x - br / 2 + 'px'; e.style.top = q.y - b + 'px'; }; // breite Sparks dürfen breiter sein
-    setze($('#kwild'), wild, Math.round(m * (.42 + groesseVon(platz.wild) * .44))); setze($('#kich'), ich, Math.round(mi * (.5 + groesseVon(platz.ich) * .3))); $('#tich').style.bottom = unten + 22 + 'px';
+    // Kasten genau so groß wie der gemalte Spark. Er bleibt ganz im Bild (links, rechts, oben) und höchstens so breit wie erlaubt.
+    const setze = (e, q, b, max, links, rechts, schild, eigen) => {
+      const f = e.naturalWidth / e.naturalHeight || 1; let br = Math.min(b * Math.max(1, Math.min(f * .8, 1.6)), b * f, eigen && f < 1.4 ? max * .92 : max); let ho = Math.min(br / f, q.y - 6); br = ho * f; if (eigen) q.y = Math.min(q.y, eigen + ho * .48); // flache Sparks stehen höher, sonst verdeckt das eigene Schild den Kopf
+      // Passt er nicht neben das Namensschild, dann darunter: größere der beiden Möglichkeiten
+      if (schild && rechts - br < schild.x && q.y - ho < schild.y) { const neben = Math.min(br, rechts - schild.x), darunter = Math.min(br, (q.y - schild.y) * f); br = Math.max(neben, darunter); ho = br / f; if (neben >= darunter) links = Math.max(links, schild.x); }
+      q.x = Math.max(links + br / 2, Math.min(rechts - br / 2, q.x)); q.br = br; e.style.width = Math.round(br) + 'px'; e.style.height = Math.round(ho) + 'px'; e.style.left = Math.round(q.x - br / 2) + 'px'; e.style.top = Math.round(q.y - ho) + 'px';
+    }, tw = $('#twild'), hochkant = w < 600 && !quer;
+    setze($('#kwild'), wild, Math.round(m * (.42 + groesseVon(platz.wild) * .44)), w * .56, 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (.5 + groesseVon(platz.ich) * .3)), w * (hochkant ? .64 : .56), 4, w - 4, null, hochkant && h - unten - 22 - $('#tich').offsetHeight); $('#tich').style.bottom = unten + 22 + 'px';
     maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat });
     const d = Math.min(devicePixelRatio || 1, 2); fx.width = w * d; fx.height = h * d;
   }
@@ -111,7 +117,7 @@
     hole(team.find(id => stand[id].kp > 0) || team[0]);
     const zeigeGegner = () => { ladeFx(w.att); ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; const st = stufeVon(w.id), sr = tw.querySelector('.stufe'); sr.textContent = st.name; sr.style.setProperty('--s', st.farbe); ew.className = ''; if (platz) { platz.elw = w.el; platz.wild = w.id; } };
     platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: t?.arena ? 'arena' : ortFuer(lage.x, lage.y), zeit: t?.arena ? 'tag' : zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, ich: s.id, wild: w.id };
-    feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf();
+    arena.style.visibility = 'hidden'; feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); arena.style.visibility = ''; // erst zeigen, wenn alles an seinem Platz steht
     if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(70%,-30%) scale(.8)', opacity: 0 }, { transform: 'translate(30%,-42%)', opacity: 1, offset: .45 }, { transform: 'scale(1.08,.9)', offset: .8 }, { transform: 'none' }], 560); staub(ew); } }
     let ende; const waehle = () => zwang(w) || wildWahl(w, ich, z), wildDran = () => zug(waehle(), w, ich, ew, ei);
     // Brand, Dornen und Ähnliches am Rundenende. Wer schon gewonnen hat, dem passiert nichts mehr.

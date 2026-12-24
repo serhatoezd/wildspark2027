@@ -73,7 +73,7 @@ const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' 
       wald(u + 14 * e, 180 * e, ['tanne', 'baum', 'apfel', 'tanne'], .45); teil('tor', w * .46, u + 34 * e, 330 * e);
       for (const x of [-1, 1]) teil('stein', w * .46 + x * 205 * e, u + 46 * e, 84 * e, x > 0); teil('busch', w * .97, wild.y - m * .1, 130 * e); teil('stein', w * .06, wild.y, 100 * e); teil('weiss', w * .62, ich.y - m * .4, 58 * e);
     }
-    schatten(wild, m * .56); schatten(ich, mi * .5);
+    schatten(wild, (wild.br || m) * .55); schatten(ich, (ich.br || mi) * .55);
     toene(); g.save(); g.globalCompositeOperation = 'destination-over'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(himmelBild, 0, 0); g.restore();
     if (dunkel) { glanz(wild.x, wild.y - m * .4, m * 1.1, LICHT[o.elw], '77'); glanz(ich.x, ich.y - mi * .4, mi * .8, LICHT[o.el], '66'); }
 
