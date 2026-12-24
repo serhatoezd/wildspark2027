@@ -6,7 +6,7 @@
   const hole = id => { if (!(id in bild)) { bild[id] = null; const b = new Image(); b.onload = () => { bild[id] = b; }; b.src = `bilder/${id}-lauf.webp`; } return bild[id]; };
   const punkt = id => PX * GROSS[artVon(id).stufe || 0];
   // Wie weit ein Spark seitlich hinter dem Helden bleibt, damit er ihn nicht berührt
-  globalThis.abstandZu = id => { if (STARTER.some(s => s.id === id)) return .1; const b = STARTER.some(s => s.id === ursprung(id)) ? null : hole(id); return Math.max(.34, b ? (b.width / 3 - 30) * punkt(id) / 2 - .5 : 0); };
+  globalThis.abstandZu = id => { if (STARTER.some(s => s.id === id)) return .1; const b = hole(id); return Math.max(.34, b ? (b.width / 3 - 8) * punkt(id) / 2 - .48 : 0); };
   // hoch: Hüpfer, atem: leichtes Atmen im Stehen
   globalThis.kleinerSpark = (g, id, x, y, dir, phase, hoch = 0, atem = 0) => {
     const st = artVon(id).stufe || 0, p = Math.abs(phase), fliegt = FLIEGT.includes(id), t = ruhig ? 0 : performance.now();
