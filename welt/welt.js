@@ -203,14 +203,15 @@ bilderBereit.then(() => {
   function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
 
   // Team ansehen und bestimmen, wer zuerst kämpft und wer mitläuft
-  const teamBild = $('#team'); let neuDabei = false;
+  const teamBild = $('#team'); const offen = new Set(); let neuDabei = false;
   function maleTeam() {
     const l = $('#tliste'); l.innerHTML = '';
     team.forEach((id, i) => {
       const st = stand[id], s = artVon(id, st), k = document.createElement('div'), mit = id === folgt; k.className = 'tkarte ' + s.el;
-      k.innerHTML = `<button class="erst"><img src="bilder/${s.id}.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span></button><button class="folge"></button>`;
-      const [b, f] = k.children, [n, a] = b.querySelectorAll('b,small'), z = b.querySelectorAll('small')[1]; b.setAttribute('aria-pressed', i === 0); f.setAttribute('aria-pressed', mit);
+      k.innerHTML = `<button class="erst"><img src="bilder/${s.id}.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span></button><details class="kann"><summary>Attacken</summary></details><button class="folge"></button>`;
+      const [b, d, f] = k.children, [n, a] = b.querySelectorAll('b,small'), z = b.querySelectorAll('small')[1]; b.setAttribute('aria-pressed', i === 0); f.setAttribute('aria-pressed', mit);
       n.textContent = s.name; a.textContent = `Level ${st.lvl} · ${ELEMENTE[s.el]}`; const sf = stufeVon(id), c = document.createElement('em'); c.className = 'stufe'; c.textContent = sf.name; c.style.setProperty('--s', sf.farbe); n.append(' ', c); z.textContent = (st.kp ? `${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft') + (i ? '' : ' · kämpft zuerst'); kpBalken(b.querySelector('.kp i'), s, id);
+      d.open = offen.has(id); d.addEventListener('toggle', () => { d.open ? offen.add(id) : offen.delete(id); }); for (const x of ATTACKEN[s.id]) { const q = document.createElement('p'), y = document.createElement('b'), g = document.createElement('small'); y.textContent = x.name; g.textContent = x.mal ? ` · Hilfe, ${x.mal}× je Kampf` : x.prozent ? ' · Stärke nach KP' : ` · Stärke ${x.staerke}`; q.append(y, g, document.createElement('br'), x.text); d.append(q); }
       f.textContent = mit ? 'Läuft mit dir' : 'Soll mitlaufen'; f.setAttribute('aria-label', `${s.name}: ${f.textContent}`);
       b.addEventListener('click', () => { team.splice(i, 1); team.unshift(id); sichern(); zeigeAbzeichen(); maleTeam(); l.querySelector('.erst').focus({ preventScroll: true }); });
       f.addEventListener('click', () => { if (id === folgt) return; folgt = id; neuDabei = true; sichern(); maleTeam(); l.children[i].querySelector('.folge').focus({ preventScroll: true }); }); l.append(k);

@@ -27,12 +27,16 @@
   const umfallen = (e, seite) => { if (ruhig) { e.style.opacity = 0; return; } return beweg(e, [{ transform: 'none', opacity: 1 }, { transform: `rotate(${seite * 5}deg) translateY(-4%)`, offset: .25 }, { transform: `rotate(${seite * 26}deg) translateY(22%) scale(.94)`, opacity: 1, offset: .75 }, { transform: `rotate(${seite * 30}deg) translateY(34%) scale(.9)`, opacity: 0 }], 720, 'ease-in').then(() => { e.style.opacity = 0; }); };
 
   const balken = (e, k, ep) => { const p = k.kp / k.max, b = e.querySelector('.kp i'); b.style.width = p * 100 + '%'; b.parentElement.style.setProperty('--kp', p * 100 + '%'); b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; e.querySelector('b').textContent = k.name; e.querySelector('.lvl').textContent = 'Lv. ' + k.lvl; const n = e.querySelector('.zahl'); if (n) n.textContent = `${k.kp} / ${k.max} KP`; e.querySelector('.kp').setAttribute('aria-label', `${k.kp} von ${k.max} KP`); if (ep != null) e.querySelector('.ep i').style.width = ep * 100 + '%'; };
-  const hinweis = (a, w) => { if (a.mal) return a.rest ? `${a.info} · noch ${a.rest}×` : 'aufgebraucht'; const k = wirkung(a.el, w.el); return (k > 1 ? 'Sehr stark!' : k < 1 ? 'Wirkt schwach' : 'Stärke ' + a.staerke) + (a.trifft < 90 ? ' · riskant' : ''); };
-  const knopf = (klasse, oben, unten, wert, aus) => { const b = document.createElement('button'); b.className = klasse; b.disabled = aus; b.innerHTML = '<b></b><small></small>'; b.children[0].textContent = oben; b.children[1].textContent = unten; b.addEventListener('click', () => wahlJa?.(wert)); knoepfe.append(b); };
+  // Schildchen für Zustände und veränderte Werte
+  const marken = k => [...Object.keys(k.zustand).map(n => [ZUSTAND[n].name, n]), ...(k.liegt ? [['liegt', 'wirr']] : []), ...(k.muede ? [['müde', 'schlaf']] : []), ...(k.laedt ? [['lädt', 'laehm']] : []), ...(k.schild ? [['Schild ' + k.schild, 'gut']] : []), ...(k.block ? [['im Haus', 'gut']] : []), ...(k.unter ? [['unter der Erde', 'gut']] : []), ...(k.stachel ? [['Stacheln', 'gut']] : []), ...(k.geladen ? [['nächster ×2', 'gut']] : []), ...(k.halb ? [['nächster ½', 'schlecht']] : []), ...Object.keys(WERT).filter(w => k[w]).map(w => [`${WERT[w]} ${(k[w] > 0 ? '▲' : '▼').repeat(Math.abs(k[w]))}`, k[w] > 0 ? 'gut' : 'schlecht'])];
+  const maleMarken = (e, k) => { const m = e.querySelector('.marken'); m.innerHTML = ''; for (const [t, art] of marken(k)) { const i = document.createElement('i'); i.className = art; i.textContent = t; m.append(i); } };
+  // Unten auf dem Knopf: erst was die Attacke Besonderes kann, dann wie gut sie hier passt
+  const passt = (a, w) => { if (a.mal) return a.rest ? `noch ${a.rest}×` : 'aufgebraucht'; const k = a.typegal ? Math.max(1, wirkung(a.el, w.el)) : wirkung(a.el, w.el); return (k > 1 ? 'Sehr stark!' : k < 1 ? 'Schwach' : a.prozent ? 'nach KP' : (a.treffer ? 'je Stärke ' : 'Stärke ') + a.staerke) + (a.trifft < 90 ? ' · riskant' : ''); };
+  const knopf = (klasse, oben, unten, wert, aus) => { const b = document.createElement('button'); b.className = klasse; b.disabled = aus; const n = document.createElement('b'); n.textContent = oben; b.append(n, ...[].concat(unten).map(t => { const s = document.createElement('small'); s.textContent = t; return s; })); b.addEventListener('click', () => wahlJa?.(wert)); knoepfe.append(b); };
   const fang = $('#kfang'), wechsel = $('#kwechsel'), aktionen = $('#kaktionen');
   const vonHinten = id => `bilder/${id}-hinten.webp`;
   function maleKnoepfe(ich, w, lage) {
-    knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el, a.name, hinweis(a, w), a, !a.rest));
+    knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el, a.name, [a.kurz, passt(a, w)], a, !a.rest));
     const da = lage.team.includes(w.id); fang.hidden = !!lage.trainer; fang.querySelector('span').textContent = da ? 'Hast du schon' : `Fangen (${lage.baelle})`; fang.disabled = da || !lage.baelle; flucht.textContent = lage.trainer ? 'Aufgeben' : 'Weglaufen';
     wechsel.textContent = 'Wechseln'; wechsel.disabled = !lage.team.some(id => id !== ich.platz && lage.stand[id].kp > 0); flucht.disabled = false;
   }
@@ -51,16 +55,35 @@
   };
 
   let gegner = 'Der wilde ';
+  // Zeigt Meldungen der Reihe nach: Zahl oder Wort am Spark, kleine Szene, Text
+  async function folgen(liste, bildVon) {
+    for (const f of liste) {
+      const e = bildVon(f.k); zeige();
+      if (f.art === 'heilt') { if (f.wert) { zahl(e, '+' + f.wert, 'gut'); if (!ruhig) funkeln(e, 'heilen', 10); } } else if (f.wert) { zahl(e, f.wert, 'leicht'); if (!ruhig) { if (f.art === 'feuer') zustandFx(e, 'brand'); else if (f.art === 'pflanze') zustandFx(e, 'dorn'); beweg(e, [{ filter: 'none' }, { filter: 'brightness(3)' }, { filter: 'none' }], 260); } }
+      else if (f.kurz) { zahl(e, f.kurz, 'wort ' + (f.art === 'gut' || f.hoch ? 'gut' : 'mies')); if (f.zustand && !ruhig) zustandFx(e, f.zustand); }
+      await sag(f.text);
+    }
+  }
   async function zug(a, von, auf, ev, ea) {
+    const v = vorZug(von, z), bildVon = k => k === von ? ev : ea; zeige();
+    if (v.text) { if (v.wert) { zahl(ev, v.wert, ''); if (!ruhig) einschlagFx(ev, 'normal', 1); } else if (!ruhig && !v.darf) zustandFx(ev, von.zustand.schlaf ? 'schlaf' : von.zustand.laehm ? 'laehm' : 'wirr'); await sag(v.text); }
+    if (!v.darf || a.pause) return;
     text.textContent = `${ev.id === 'kwild' ? gegner : ''}${von.name} setzt ${a.name} ein!`; await warte(ruhig ? 1200 : 560);
     const r = fuehreAus(a, von, auf, z), seite = ev.id === 'kich' ? 1 : -1;
-    if (r.art === 'daneben') { if (!ruhig) { await attackeFx(a, ev, { offsetLeft: ea.offsetLeft + seite * ea.offsetWidth * .75, offsetTop: ea.offsetTop - ea.offsetHeight * .3, offsetWidth: ea.offsetWidth, offsetHeight: ea.offsetHeight }); await beweg(ea, [{ transform: 'none' }, { transform: `translateX(${-seite * 16}%) rotate(${-seite * 5}deg)` }, { transform: 'none' }], 340); } zahl(ea, 'daneben', 'leicht'); return sag('Daneben!'); }
-    if (r.art !== 'treffer') { if (!ruhig) await hilfeFx(ev, r.art, a.el); zeige(); if (r.art === 'heilen' && r.wert) zahl(ev, '+' + r.wert, 'gut'); return sag(r.art === 'heilen' ? (r.wert ? `${von.name} heilt ${r.wert} KP.` : `${von.name} ist schon fit.`) : r.art === 'schutz' ? `${von.name} ist jetzt besser geschützt.` : `${von.name} greift jetzt stärker an.`); }
+    if (r.art === 'laden') { if (!ruhig) await hilfeFx(ev, 'kraft', a.el, 'Aufladen'); zeige(); return sag(r.text); }
+    if (r.art === 'daneben') { if (!ruhig) { await attackeFx(a, ev, { offsetLeft: ea.offsetLeft + seite * ea.offsetWidth * .75, offsetTop: ea.offsetTop - ea.offsetHeight * .3, offsetWidth: ea.offsetWidth, offsetHeight: ea.offsetHeight, animate: () => ({ finished: Promise.resolve() }) }); if (!r.text) await beweg(ea, [{ transform: 'none' }, { transform: `translateX(${-seite * 16}%) rotate(${-seite * 5}deg)` }, { transform: 'none' }], 340); } zeige(); zahl(ea, r.text ? 'abgewehrt' : 'daneben', 'leicht'); return sag(r.text || 'Daneben!'); }
+    if (r.art !== 'treffer') { if (!ruhig) await hilfeFx(ev, r.art, a.el, a.name); return folgen(r.folgen, bildVon); }
     const wucht = (a.staerke > 60 ? 2 : 1) + (r.wirkung > 1 ? .6 : 0) + (r.voll ? 1 : 0); if (!ruhig) await attackeFx(a, ev, ea);
-    zeige(); zahl(ea, r.wert, r.voll ? 'voll' : r.wirkung > 1 ? 'stark' : r.wirkung < 1 ? 'leicht' : '');
-    if (!ruhig) { einschlagFx(ea, a.el, wucht); ruettle(5 + wucht * 4); await beweg(ea, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translate(${seite * (5 + wucht * 3)}%,${-seite * 2}%) scale(.95,1.03)`, filter: 'brightness(6) saturate(0)', offset: .12 }, { transform: `translate(${seite * (3 + wucht * 2)}%,0) scale(1.03,.96)`, filter: 'brightness(1)', offset: .3 }, { transform: `translate(${-seite * 2}%,0)`, filter: 'brightness(2.5)', offset: .45 }, { transform: `translate(${seite * 1.5}%,0)`, filter: 'brightness(1)', offset: .65 }, { transform: 'none', filter: 'none' }], 520); await pause(180); }
+    zeige(); const viele = r.hiebe.length > 1;
+    for (const [i, h] of r.hiebe.entries()) {
+      if (i) await pause(210); zahl(ea, h.wert || (r.folgen.some(f => f.kurz === 'Schild') ? 'Schild' : 'daneben'), h.voll ? 'voll' : !h.wert ? 'leicht' : r.wirkung > 1 ? 'stark' : r.wirkung < 1 ? 'leicht' : ''); if (ruhig || !h.wert) continue;
+      if (viele) { einschlagFx(ea, a.el, .4); ruettle(4); beweg(ea, [{ transform: 'none', filter: 'none' }, { transform: `translate(${seite * 5}%,0) rotate(${(i % 2 ? -1 : 1) * 3}deg)`, filter: 'brightness(4) saturate(0)' }, { transform: 'none', filter: 'none' }], 200); }
+      else { einschlagFx(ea, a.el, wucht); ruettle(5 + wucht * 4); await beweg(ea, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translate(${seite * (5 + wucht * 3)}%,${-seite * 2}%) scale(.95,1.03)`, filter: 'brightness(6) saturate(0)', offset: .12 }, { transform: `translate(${seite * (3 + wucht * 2)}%,0) scale(1.03,.96)`, filter: 'brightness(1)', offset: .3 }, { transform: `translate(${-seite * 2}%,0)`, filter: 'brightness(2.5)', offset: .45 }, { transform: `translate(${seite * 1.5}%,0)`, filter: 'brightness(1)', offset: .65 }, { transform: 'none', filter: 'none' }], 520); }
+    }
+    if (!ruhig) await pause(viele ? 380 : 180);
     if (r.voll) await sag('Volltreffer!');
     if (r.wirkung > 1) await sag('Das war sehr stark!'); else if (r.wirkung < 1) await sag('Das wirkt nur schwach ...');
+    await folgen(r.folgen, bildVon);
   }
   // Sparkball fliegt, klappt auf, das Monster wird zum Funken, der Ball wackelt
   const laeuft = (e, bilder, opt) => ruhig ? Promise.resolve() : e.animate(bilder, { fill: 'forwards', ...opt }).finished.catch(() => {});
@@ -81,16 +104,18 @@
   globalThis.kaempfe = async lage => {
     const { team, stand, trainer: t } = lage, reserve = t ? t.team.map(([id, l]) => trainerMonster(id, l)) : [], ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild'), drin = new Map();
     let ich, s, st, w = t ? reserve.shift() : wildesMonster(lage.y, z); gegner = t ? `${t.name}s ` : 'Der wilde ';
-    const hole = id => { if (ich) { ich.schutz = ich.kraft = 0; } st = stand[id]; s = artVon(id, st); ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]); drin.set(id, ich); ich.platz = id; ei.src = vonHinten(s.id); if (platz) platz.ich = s.id; ei.alt = s.name; ei.className = ''; ei.style.opacity = ''; ti.className = 'tafel ' + s.el; };
+    const hole = id => { if (ich) frisch(ich); st = stand[id]; s = artVon(id, st); ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]); drin.set(id, ich); ich.platz = id; ei.src = vonHinten(s.id); if (platz) platz.ich = s.id; ei.alt = s.name; ei.className = ''; ei.style.opacity = ''; ti.className = 'tafel ' + s.el; };
     const merke = () => { st.kp = ich.kp; };
-    zeige = () => { balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); tw.querySelector('.rest').innerHTML = t ? t.team.map((_, i) => `<i class="${i < t.team.length - reserve.length - 1 ? 'aus' : ''}"></i>`).join('') : ''; };
+    zeige = () => { maleMarken(ti, ich); maleMarken(tw, w); ei.classList.toggle('unter', ich.unter); ew.classList.toggle('unter', w.unter); w.ruf = w.name === ich.name ? `Gegner ${w.name}` : ''; balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); tw.querySelector('.rest').innerHTML = t ? t.team.map((_, i) => `<i class="${i < t.team.length - reserve.length - 1 ? 'aus' : ''}"></i>`).join('') : ''; };
     const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; if (!ruhig) ei.style.opacity = 0; await ei.decode().catch(() => {}); stelleAuf(); zeige(); if (!ruhig) await ausBall(ei, $('#kball'), -1); await sag(`Los, ${s.name}!`); };
     hole(team.find(id => stand[id].kp > 0) || team[0]);
     const zeigeGegner = () => { ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; const st = stufeVon(w.id), sr = tw.querySelector('.stufe'); sr.textContent = st.name; sr.style.setProperty('--s', st.farbe); ew.className = ''; if (platz) { platz.elw = w.el; platz.wild = w.id; } };
     platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: t?.arena ? 'arena' : ortFuer(lage.x, lage.y), zeit: t?.arena ? 'tag' : zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, ich: s.id, wild: w.id };
     feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf();
     if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(70%,-30%) scale(.8)', opacity: 0 }, { transform: 'translate(30%,-42%)', opacity: 1, offset: .45 }, { transform: 'scale(1.08,.9)', offset: .8 }, { transform: 'none' }], 560); staub(ew); } }
-    let ende; const wildDran = () => zug(wildWahl(w, ich, z), w, ich, ew, ei);
+    let ende; const waehle = () => zwang(w) || wildWahl(w, ich, z), wildDran = () => zug(waehle(), w, ich, ew, ei);
+    // Brand, Dornen und Ähnliches am Rundenende. Wer schon gewonnen hat, dem passiert nichts mehr.
+    const rundeAus = async () => { for (const [k, n] of [[w, ich], [ich, w]]) if (k.kp > 0 && n.kp > 0) await folgen(rundenEnde(k), () => k === w ? ew : ei); zeige(); };
     if (t) { await sag(`${t.name} fordert dich heraus!`); if (!ruhig) await ausBall(ew, $('#kball'), 1); await sag(`${t.name} schickt ${w.name} in den Kampf!`); } else if (stufeVon(w.id) === STUFEN.selten) { if (!ruhig) funkeln(ew, 'heilen', 34); await sag(`Wow, ein seltener ${w.name} springt aus dem Gras!`); } else await sag(`Ein wilder ${w.name} springt aus dem Gras!`);
     if (!ruhig) await ausBall(ei, $('#kball'), -1); await sag(`Los, ${s.name}!`);
     const erfahrung = async faktor => {
@@ -99,12 +124,12 @@
       if (neu.length) { funkeln(ei, 'heilen', 26); await jubel(ei); await sag(`${s.name} erreicht Level ${st.lvl}!`); } else await pause(350);
     };
     while (!ende) {
-      maleKnoepfe(ich, w, lage); text.textContent = `Was soll ${s.name} tun?`; let a = await warteWahl();
+      maleKnoepfe(ich, w, lage); let a = zwang(ich); if (!a) { text.textContent = `Was soll ${s.name} tun?`; a = await warteWahl(); }
       if (a === 'wechseln') { a = await waehleMonster(ich, lage, false); if (a === 'wechseln') continue; if (a !== 'flucht') { await wechsle(a); await wildDran(); a = null; } }
       if (a === 'flucht') { await sag(t ? 'Du gibst diesmal auf. Übung macht stark!' : 'Ihr lauft schnell weg.'); ende = 'flucht'; }
       else if (a === 'fangen') { lage.baelle--; maleKnoepfe(ich, w, lage); await sag('Du wirfst einen Sparkball!'); if (await wirf(w, ew, z)) ende = 'gefangen'; else { await sag(`Oh! ${w.name} ist wieder herausgesprungen.`); await wildDran(); } }
-      else if (a) { const b = wildWahl(w, ich, z), reihe = [[a, ich, w, ei, ew], [b, w, ich, ew, ei]]; if (!zuerst(ich, w, z)) reihe.reverse(); for (const [x, v, n, ev, ea] of reihe) if (v.kp > 0 && n.kp > 0) await zug(x, v, n, ev, ea); }
-      merke();
+      else if (a) { const b = waehle(), reihe = [[a, ich, w, ei, ew], [b, w, ich, ew, ei]]; if (!zuerst(ich, w, z, a, b)) reihe.reverse(); for (const [x, v, n, ev, ea] of reihe) if (v.kp > 0 && n.kp > 0) await zug(x, v, n, ev, ea); }
+      if (!ende) await rundeAus(); merke();
       if (w.kp <= 0 && t) {
         await umfallen(ew, 1); await sag(`${gegner}${w.name} ist erschöpft!`); if (ich.kp > 0) await erfahrung(1.5);
         if (reserve.length) { w = reserve.shift(); zeigeGegner(); if (!ruhig) ew.style.opacity = 0; zeige(); await ew.decode().catch(() => {}); stelleAuf(); if (ruhig) ew.style.opacity = ''; else await ausBall(ew, $('#kball'), 1); await sag(`${t.name} schickt ${w.name} in den Kampf!`); } else ende = 'sieg';

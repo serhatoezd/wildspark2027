@@ -1,14 +1,19 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const R = require('../welt/regeln.js'), { STARTER } = require('../welt/karte.js');
 const zufall = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+// Eine Runde wie im Spiel: Zwang, Reihenfolge, Zustände, Rundenende
+function runde(a, b, x, y, z) {
+  x = R.zwang(a) || x; y = R.zwang(b) || y; const zug = [[x, a, b], [y, b, a]]; if (!R.zuerst(a, b, z, x, y)) zug.reverse();
+  for (const [m, v, n] of zug) if (v.kp > 0 && n.kp > 0) { if (R.vorZug(v, z).darf && !m.pause) R.fuehreAus(m, v, n, z); }
+  for (const [k, n] of [[b, a], [a, b]]) if (k.kp > 0 && n.kp > 0) R.rundenEnde(k);
+  for (const k of [a, b]) { assert.ok(Number.isInteger(k.kp) && k.kp >= 0 && k.kp <= k.max, k.name + k.kp); for (const w of ['kraft', 'schutz', 'eile', 'blick']) assert.ok(Math.abs(k[w]) <= 3); } assert.ok(a.kp > 0 || b.kp > 0, 'beide erschöpft');
+}
 function kampf(s, st, y, z) {
   const ich = R.kaempfer(s, st.lvl, st.kp, R.ATTACKEN[s.id]), w = R.wildesMonster(y, z); let runden = 0;
   while (ich.kp > 0 && w.kp > 0) {
     runden++; assert.ok(runden < 80, 'Kampf endet nicht');
     const a = R.wirkung(ich.el, w.el) < 1 ? ich.att[0] : ich.att[1], b = R.wildWahl(w, ich, z);
-    const zug = R.zuerst(ich, w, z) ? [[a, ich, w], [b, w, ich]] : [[b, w, ich], [a, ich, w]];
-    for (const [x, v, n] of zug) if (v.kp > 0) R.fuehreAus(x, v, n, z);
-    assert.ok(ich.kp >= 0 && w.kp >= 0);
+    runde(ich, w, a, b, z);
   }
   return { sieg: ich.kp > 0, runden, kp: ich.kp, max: ich.max, lvl: w.lvl };
 }
@@ -54,7 +59,7 @@ test('Trainer und Arena sind mit passendem Team zu schaffen, aber nicht geschenk
   const { TRAINER } = require('../welt/karte.js'), z = zufall(5);
   // Team: Starter und zwei gefangene, alle etwa so stark wie das stärkste Monster des Trainers
   const spiele = (t, s, l, d = 0) => { const eigen = l + 1 - d, f = R.FORMEN[s.id][eigen >= 16 ? 2 : eigen >= 9 ? 1 : 0], ich = [[f ? f.id : s.id, eigen], ['bubbletoad', l - 1 - d], ['embermoth', l - 1 - d]].map(([id, n]) => R.kaempfer(R.artVon(id), n, null, R.ATTACKEN[id])), er = t.team.map(([id, n]) => R.trainerMonster(id, n)); let r = 0;
-    while (ich.length && er.length && r++ < 300) { let a = ich[0], b = er[0]; const x = R.wirkung(a.el, b.el) < 1 ? a.att[0] : a.att[1], y = R.wildWahl(b, a, z), zug = R.zuerst(a, b, z) ? [[x, a, b], [y, b, a]] : [[y, b, a], [x, a, b]]; for (const [m, v, n] of zug) if (v.kp > 0) R.fuehreAus(m, v, n, z); if (a.kp <= 0) ich.shift(); if (b.kp <= 0) er.shift(); } return er.length === 0; };
+    while (ich.length && er.length && r++ < 300) { let a = ich[0], b = er[0]; const x = R.wirkung(a.el, b.el) < 1 ? a.att[0] : a.att[1], y = R.wildWahl(b, a, z); runde(a, b, x, y, z); if (a.kp <= 0) ich.shift(); if (b.kp <= 0) er.shift(); } return er.length === 0; };
   for (const t of TRAINER) { const l = Math.max(...t.team.map(x => x[1])), q = STARTER.map(s => { let g = 0; for (let i = 0; i < 800; i++) g += spiele(t, s, l); return g / 800; }); const k = STARTER.map(s => { let g = 0; for (let i = 0; i < 400; i++) g += spiele(t, s, l, 3); return g / 400; }); console.log('Trainer', t.nr + 1, 'Siege', q.map(x => (x * 100).toFixed(0) + '%').join(' '), '· drei Level schwächer', k.map(x => (x * 100).toFixed(0) + '%').join(' ')); assert.ok(Math.min(...q) > .7, 'Trainer ' + t.nr); }
 });
 
@@ -86,4 +91,23 @@ test('auch wilde Sparks entwickeln sich', () => {
 test('jede Entwicklung ist beim Mitlaufen deutlich größer als die Form davor', () => {
   const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 30);
   for (const [id, f] of Object.entries(R.FORMEN)) { let v = G[id][0]; assert.ok(v < 1.35, id); for (const x of f.filter(Boolean)) { assert.ok(G[x.id][0] > v * 1.3, x.id); v = G[x.id][0]; } }
+});
+
+const alleAttacken = () => { const m = new Map(); for (const l of Object.values(R.ATTACKEN)) for (const a of l) if (!m.has(a.name)) m.set(a.name, a); return [...m.values()]; };
+test('jede Attacke hat eine eigene Wirkung, eigene Texte und eine eigene Animation', () => {
+  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 72);
+  for (const { name, el, staerke, trifft, kurz, text, mal, effekt, ...rest } of alle) { const k = (staerke ? 'Angriff ' : 'Hilfe ') + JSON.stringify(rest, (_, v) => typeof v === 'number' ? Math.sign(v) : v); // auch nur andere Zahlen zählen als dasselbe
+    assert.ok(!sig.has(k), `${name} macht dasselbe wie ${sig.get(k)}: ${k}`); sig.set(k, name); assert.ok(Object.keys(rest).length, name); assert.ok(kurz && kurz.length <= 27 && text, name); assert.ok(!txt.has(text) && !txt.has(kurz), name); txt.add(text); txt.add(kurz); if (el === 'normal' || !staerke) assert.ok(new RegExp(`async '?${name}'?\\(`).test(fx), 'keine Animation: ' + name); }
+});
+test('alle Attacken laufen in tausenden Kämpfen ohne Fehler, keine ist nutzlos oder übermächtig', () => {
+  const z = zufall(11), ids = Object.keys(R.ATTACKEN), kosten = [];
+  for (const id of ids) R.ATTACKEN[id].forEach((_, i) => { let siege = 0, n = 0; for (const g of ids) for (let q = 0; q < 6; q++) { const a = R.kaempfer(R.artVon(id), 14, null, R.ATTACKEN[id]), b = R.trainerMonster(g, 14); let r = 0; while (a.kp > 0 && b.kp > 0) { assert.ok(r++ < 200, id + g); const x = i === 3 ? (r < 2 ? a.att[3] : a.att[1]) : a.att[i]; runde(a, b, x, R.wildWahl(b, a, z), z); } n++; siege += a.kp > 0; } kosten.push([siege / n, id, R.ATTACKEN[id][i].name]); });
+  for (const [p, id, n] of kosten) assert.ok(p > .04 && (p < .9 || R.ursprung(id) !== id), id + ' ' + n + ' ' + p); const grund = kosten.filter(k => !Object.values(R.FORMEN).flat().some(f => f?.id === k[1])).sort((a, b) => a[0] - b[0]); console.log('Siege je Attacke', grund.map(([p, , n]) => n + ' ' + (p * 100).toFixed(0)).join(', '));
+});
+test('Zustände: Schlaf kostet eine Runde, Laden trifft danach, Schutzhaus blockt, Schneide geht durch', () => {
+  const neu = id => R.kaempfer(R.artVon(id), 12, null, R.ATTACKEN[id]), f = () => .5; let a = neu('fizzferret'), b = neu('pebbladillo');
+  const d = a.att[2]; assert.equal(R.fuehreAus(d, a, b, f).art, 'laden'); assert.equal(R.zwang(a), d); assert.equal(R.fuehreAus(d, a, b, f).art, 'treffer'); assert.equal(R.zwang(a), null);
+  a = neu('mosskit'); a.kp = 5; R.fuehreAus(a.att[3], a, b, f); assert.ok(a.kp > 20 && R.zwang(a).pause); assert.equal(R.vorZug(a, f).darf, false); assert.equal(R.zwang(a), null); assert.equal(R.vorZug(a, f).darf, true); assert.deepEqual(a.zustand, {});
+  a = neu('swirlsnail'); b = neu('leafhog'); R.fuehreAus(a.att[3], a, b, f); assert.equal(R.fuehreAus(b.att[1], b, a, f).art, 'daneben'); assert.equal(R.fuehreAus(b.att[1], b, a, f).art, 'treffer'); R.fuehreAus(a.att[3], a, b, f); const c = neu('chompetal'); assert.equal(R.fuehreAus(c.att[1], c, a, f).art, 'treffer');
+  a = neu('lavimp'); a.zustand.brand = 3; a.kraft = 2; R.frisch(a); assert.equal(a.kraft, 0); assert.equal(a.zustand.brand, 3); assert.ok(R.zuerst(neu('pebbladillo'), neu('fizzferret'), f, null, { zuletzt: true }) && R.zuerst(neu('pebbladillo'), neu('fizzferret'), f, { zuerst: true }));
 });
