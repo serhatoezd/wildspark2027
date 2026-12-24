@@ -188,8 +188,44 @@
     else if (art === 'wirr') szene(900, (g, p) => { for (let i = 0; i < 4; i++) { const q = p * 9 + i * 1.57; g.save(); g.globalAlpha = Math.min(1, (1 - p) * 3); g.translate(z.x + Math.cos(q) * m * .3, z.y - m * .4 + Math.sin(q) * m * .08); formen.stern(g, m * .05); g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = 2; g.strokeStyle = INKF; g.stroke(); g.restore(); } });
   };
   const istGross = a => a.name in GROSS;
+
+  // Gemalte Attacken: bilder/fx-*.webp hat sechs Felder, 0 bis 2 das Geschoss (fliegt nach rechts, Kopf bei 82 %), 3 bis 5 der Treffer
+  const GEMALT = { Glutball: 'feuer', Wasserstrahl: 'wasser', Blattklinge: 'blatt' }, bogen = {};
+  const ladeFx = liste => { for (const a of liste) { const n = GEMALT[a.name]; if (n && !bogen[n]) { bogen[n] = new Image(); bogen[n].src = `bilder/fx-${n}.webp`; bogen[n].decode().catch(() => {}); } } };
+  const gemalt = a => { const b = bogen[GEMALT[a?.name]]; return b?.complete && b.naturalWidth ? b : null; };
+  const feld = (g, b, i, x, y, s, o = {}) => { const z = b.naturalHeight; g.save(); g.translate(x, y); g.rotate(o.w || 0); g.scale(o.sx || 1, (o.sy || 1) * (Math.cos(o.w || 0) < 0 ? -1 : 1)); g.globalAlpha = o.alpha ?? 1; g.drawImage(b, i * z, 0, z, z, -s * (o.kopf ?? .5), -s / 2, s, s); g.restore(); };
+  const masse = m => Math.max(120, Math.min(m * 1.05, arena.clientHeight * .5));
+  // Kamera geht kurz näher an einen Ort heran
+  const kamera = (z, wie, dauer) => { arena.style.transformOrigin = `${z.x}px ${z.y}px`; arena.animate([{ scale: 1 }, { scale: wie, offset: .3, easing: 'ease-out' }, { scale: wie, offset: .7 }, { scale: 1 }], { duration: dauer, easing: 'ease-in-out' }); };
+  // Ein Geschoss fliegt mit Nachbildern von a nach b. o: s Größe, hoch Bogen, spur Teilchen, sx Streckung
+  const flug = (bild, a, b, dauer, o) => { let vx = a.x, vy = a.y; const alt = []; return szene(dauer, (g, p) => {
+    const t = p * (.45 + .55 * p), x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t - Math.sin(t * Math.PI) * (o.hoch || 0), w = p ? Math.atan2(y - vy, x - vx) : Math.atan2(b.y - a.y, b.x - a.x), i = Math.floor(p * dauer / 55 + (o.nr || 0)) % 3; if (Math.hypot(x - vx, y - vy) > .5) alt.wi = w; const wi = alt.wi ?? w; vx = x; vy = y;
+    alt.forEach((q, k) => feld(g, bild, q.i, q.x, q.y, o.s * (.7 + k * .08), { w: q.w, kopf: .82, alpha: .12 + k * .08, sx: 1.15 })); alt.push({ x, y, w: wi, i }); if (alt.length > 4) alt.shift(); feld(g, bild, i, x, y, o.s * (.75 + .25 * Math.min(1, p * 3)), { w: wi, kopf: .82, sx: (o.sx || 1) * (1 + p * .18) }); o.spur?.(x, y);
+  }); };
+  // Angreifer holt aus, duckt sich und schnellt vor
+  const ausholen = (von, w) => beweg(von, [{ transform: 'none' }, { transform: `translate(${-w.ux * w.m * .1}px,${-w.uy * w.m * .05}px) scale(1.1,.86) rotate(${-w.s * 4}deg)`, offset: .42, easing: 'ease-in' }, { transform: `translate(${-w.ux * w.m * .12}px,${-w.uy * w.m * .06}px) scale(1.12,.84) rotate(${-w.s * 5}deg)`, offset: .55, easing: 'cubic-bezier(.2,0,.2,1)' }, { transform: `translate(${w.ux * w.m * .16}px,${w.uy * w.m * .16}px) scale(.9,1.12) rotate(${w.s * 5}deg)`, offset: .68 }, { transform: 'none' }], 620, 'ease-out');
+  const saugen = (o, m, farben, dauer) => szene(dauer, () => { for (let i = 0; i < 2; i++) { const q = r(0, TAU), R = m * r(.45, .7); neu({ x: o.x + Math.cos(q) * R, y: o.y + Math.sin(q) * R, vx: -Math.cos(q) * R * 4.4, vy: -Math.sin(q) * R * 4.4, s: m * .035, s2: m * .012, farbe: wahl(farben), zeit: 210 }); } });
+  const malAttacke = {
+    async Glutball(bild, a, b, von, w) {
+      const s = masse(b.m) * .82; ausholen(von, w); saugen(a, a.m, F.feuer, 300); szene(350, (g, p) => feld(g, bild, 3, a.x, a.y, s * .7 * raus(p) * (1 + Math.sin(p * 40) * .06), { w: p * 2 })); await warte(350);
+      kamera(b, 1.08, 760); await flug(bild, a, b, 330, { s, hoch: b.m * .12, spur: (x, y) => { flamme(x + r(-.1, .1) * s, y + r(-.1, .1) * s, s * r(.04, .08), { vx: -w.ux * s, vy: -w.uy * s - 40 }); } });
+    },
+    async Wasserstrahl(bild, a, b, von, w) {
+      const s = masse(b.m) * .74; ausholen(von, w); saugen(a, a.m, F.wasser, 280); await warte(350); kamera(b, 1.08, 1000); let letzte; const treff = i => { const x = b.x + r(-.1, .1) * b.m, y = b.y + r(-.1, .1) * b.m; szene(190, (g, p) => feld(g, bild, 3, x, y, s * (.55 + p * .4), { alpha: 1 - p * p, w: r(-.05, .05) })); for (let k = 0; k < 4; k++) neu({ x, y, vx: r(-1.3, 1.3) * b.m, vy: -r(.4, 1.9) * b.m, g: 5 * b.m, s: r(.015, .035) * b.m, farbe: wahl(['#bfeeff', '#4fc3f7']), zeit: 420 }); if (i % 2) ruettle(4); };
+      for (let i = 0; i < 6; i++) { const n = i, z = { x: b.x, y: b.y + r(-.06, .06) * b.m, m: b.m }; letzte = flug(bild, a, z, 270, { s, nr: i, sx: 1.25, hoch: b.m * .1 }).then(() => { if (n < 5) treff(n); }); if (i < 5) await warte(72); } await letzte;
+    },
+    async Blattklinge(bild, a, b, von, w) {
+      const s = masse(b.m) * .7; ausholen(von, w); saugen(a, a.m, F.pflanze, 280); await warte(340); kamera(b, 1.08, 950); let letzte; const l = w.l;
+      for (let i = 0; i < 3; i++) { const n = i, z = { x: b.x, y: b.y + [-.12, .14, 0][i] * b.m, m: b.m }; letzte = flug(bild, a, z, 300, { s: s * (i === 2 ? 1.2 : 1), nr: i, hoch: [.24, -.16, .05][i] * l }).then(() => { if (n < 2) { szene(200, (g, p) => feld(g, bild, 3, z.x, z.y, s * (.75 + p * .3), { alpha: 1 - p * p, w: n ? .5 : -.4 })); ruettle(5); for (let k = 0; k < 5; k++) neu({ x: z.x, y: z.y, vx: r(-1.4, 1.4) * b.m, vy: r(-1.4, .4) * b.m, g: 2 * b.m, form: 'blatt', s: b.m * .03, farbe: wahl(F.pflanze), vd: 9, zeit: 420 }); } }); if (i < 2) await warte(130); } await letzte;
+    },
+  };
+  // Gemalter Treffer: Blitz, ganz kurzer Stillstand, große Explosion, Zerfall
+  function malTreffer(bild, z, stark) {
+    const s = masse(z.m) * (1.12 + .1 * stark), dreh = r(-.18, .18); szene(110, (g, p) => { g.fillStyle = `rgba(255,255,255,${.5 * (1 - p)})`; g.fillRect(-50, -50, arena.clientWidth + 100, arena.clientHeight + 100); });
+    szene(620, (g, p) => { const t = p * 620; if (t < 95) feld(g, bild, 3, z.x, z.y, s * (.85 + .15 * Math.min(1, t / 40)), { w: dreh }); else if (t < 330) { const q = (t - 95) / 235; feld(g, bild, 4, z.x, z.y, s * (.72 + .4 * raus(q)), { w: dreh * .5 }); } else { const q = (t - 330) / 290; feld(g, bild, 5, z.x, z.y, s * (1.1 + .32 * raus(q)), { w: dreh * .5, alpha: 1 - q * q }); } });
+  }
   Object.assign(globalThis, {
-    beweg, ruettle, zustandFx, einschlagFx: (e, el, stark) => einschlag(mitte(e), el, stark),
+    beweg, ruettle, zustandFx, ladeFx, einschlagFx: (e, el, stark, a) => { const b = gemalt(a); b ? malTreffer(b, mitte(e), stark) : einschlag(mitte(e), el, stark); },
     // Funkeln um eine Figur: Heilung, Level, Fangen
     funkeln: (e, el = 'heilen', n = 18) => { const z = mitte(e); for (let i = 0; i < n; i++) neu({ x: z.x + r(-.45, .45) * z.m, y: z.y + r(-.1, .45) * z.m, vy: -r(.4, 1.3) * z.m, s: r(.025, .055) * Math.max(120, z.m), s2: 1, form: el === 'pflanze' ? 'blatt' : el === 'heilen' && i % 3 === 0 ? 'kreuz' : 'stern', farbe: wahl(F[el] || F.heilen), vd: r(-4, 4), zeit: r(500, 950), alter: -r(0, 260) }); return warte(520); },
     hilfeFx(e, art, el, name) {
@@ -202,6 +238,7 @@
     async attackeFx(a, von, auf) {
       const A = mitte(von), B = mitte(auf), dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
       if (a.el === 'normal') return Promise.race([(einfach[a.name] || einfach.Rempler)(A, B, von, auf, { ux, uy, l, m: A.m, s: Math.sign(dx) || 1 }), warte(1300)]);
+      if (gemalt(a)) return malAttacke[a.name](gemalt(a), { x: A.x + ux * A.m * .32, y: A.y + uy * A.m * .3 - A.m * .1, m: A.m }, B, von, { ux, uy, l, m: A.m, s: Math.sign(dx) || 1 });
       beweg(von, [{ transform: 'none' }, { transform: 'scale(1.06,.92)', offset: .35 }, { transform: `translate(${ux * A.m * .07}px,${uy * A.m * .07}px) scale(.96,1.06)`, offset: .6 }, { transform: 'none' }], istGross(a) ? 700 : 480);
       const start = { x: A.x + ux * A.m * .3, y: A.y + uy * A.m * .3 - A.m * .08, m: A.m }; neu({ x: start.x, y: start.y, s: A.m * .1, s2: A.m * .42, farbe: F[a.el][0], glueh: true, zeit: 330 }); await warte(140);
       if (besonders[a.name]) await Promise.race([besonders[a.name](start, B), warte(1700)]); else if (istGross(a)) await Promise.race([gross[GROSS[a.name]](start, B, BISSE[a.name] || 1), warte(1500)]); else await Promise.race([klein[a.el](start, B), warte(1200)]);
