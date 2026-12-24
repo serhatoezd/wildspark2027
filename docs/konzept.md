@@ -18,14 +18,14 @@ Sammeln/Fangen, Weltkarte, Kämpfe gegeneinander, Musik und Töne.
 ## Die Monster
 Namen auf Englisch.
 
-| Element | Monster | Entwickelt sich zu |
-|---|---|---|
-| Feuer | Emberpup | Blazehound |
-| Feuer | Cinderlynx | Pyrelynx |
-| Wasser | Splashotter | Torrentotter |
-| Wasser | Bubbletoad | Tidetoad |
-| Pflanze | Leafhog | Thornhog |
-| Pflanze | Mosshorn | Grovehorn |
+| Element | Start | Ab Level 3 | Ab Level 5 |
+|---|---|---|---|
+| Feuer | Emberpup | Blazehound | Magmastiff |
+| Feuer | Cinderlynx | Pyrelynx | Novalynx |
+| Wasser | Splashotter | Torrentotter | Stormotter |
+| Wasser | Bubbletoad | Tidetoad | Abysstoad |
+| Pflanze | Leafhog | Thornhog | Briarlord |
+| Pflanze | Mosshorn | Grovehorn | Elderhorn |
 
 Feuer schlägt Pflanze, Pflanze schlägt Wasser, Wasser schlägt Feuer.
 
@@ -33,7 +33,7 @@ Feuer schlägt Pflanze, Pflanze schlägt Wasser, Wasser schlägt Feuer.
 1. 3 der 6 Monster wählen.
 2. 5 Gegner nacheinander, der letzte ist der Champion.
 3. Abwechselnd handeln: Angriff (2 pro Monster), Schutz oder Wechseln.
-4. Nach einem Sieg steigt das ganze Team ein Level. Ab Level 3 entwickeln sich die Monster.
+4. Nach einem Sieg steigt das ganze Team ein Level. Auf Level 3 und Level 5 entwickeln sich die Monster.
 5. Fortschritt wird auf dem Gerät gespeichert.
 
 ## Von mir festgelegt (bitte prüfen)

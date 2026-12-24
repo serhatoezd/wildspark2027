@@ -1,5 +1,6 @@
 // Wildspark: Spielregeln, ohne Anzeige. Läuft im Browser und in Node (Tests).
-const EVOLVE_LEVEL = 3;
+const EVOLVE_LEVELS = [3, 5]; // ab diesen Leveln beginnt Form 2 und Form 3
+const formOf = level => EVOLVE_LEVELS.filter(l => level >= l).length; // 0, 1 oder 2
 const ELEMENTS = {
   fire: { name: 'Feuer', beats: 'plant' },
   water: { name: 'Wasser', beats: 'fire' },
@@ -7,12 +8,12 @@ const ELEMENTS = {
 };
 // moves[0] trifft immer und ist elementlos, moves[1] nutzt das Element
 const MONSTERS = {
-  emberpup:    { name: 'Emberpup',    evo: 'Blazehound',   el: 'fire',  hp: 58, atk: 21, moves: ['Kopfstoß', 'Glutbiss'] },
-  cinderlynx:  { name: 'Cinderlynx',  evo: 'Pyrelynx',     el: 'fire',  hp: 50, atk: 24, moves: ['Krallenhieb', 'Funkenregen'] },
-  splashotter: { name: 'Splashotter', evo: 'Torrentotter', el: 'water', hp: 54, atk: 22, moves: ['Schwanzklatscher', 'Flutwelle'] },
-  bubbletoad:  { name: 'Bubbletoad',  evo: 'Tidetoad',     el: 'water', hp: 68, atk: 18, moves: ['Bauchplatscher', 'Blasensturm'] },
-  leafhog:     { name: 'Leafhog',     evo: 'Thornhog',     el: 'plant', hp: 54, atk: 22, moves: ['Rollangriff', 'Blätterwirbel'] },
-  mosshorn:    { name: 'Mosshorn',    evo: 'Grovehorn',    el: 'plant', hp: 66, atk: 19, moves: ['Rammstoß', 'Rankenschlag'] },
+  emberpup:    { forms: ['Emberpup', 'Blazehound', 'Magmastiff'], el: 'fire',  hp: 58, atk: 21, moves: ['Kopfstoß', 'Glutbiss'] },
+  cinderlynx:  { forms: ['Cinderlynx', 'Pyrelynx', 'Novalynx'], el: 'fire',  hp: 50, atk: 24, moves: ['Krallenhieb', 'Funkenregen'] },
+  splashotter: { forms: ['Splashotter', 'Torrentotter', 'Stormotter'], el: 'water', hp: 54, atk: 22, moves: ['Schwanzklatscher', 'Flutwelle'] },
+  bubbletoad:  { forms: ['Bubbletoad', 'Tidetoad', 'Abysstoad'], el: 'water', hp: 68, atk: 18, moves: ['Bauchplatscher', 'Blasensturm'] },
+  leafhog:     { forms: ['Leafhog', 'Thornhog', 'Briarlord'], el: 'plant', hp: 54, atk: 22, moves: ['Rollangriff', 'Blätterwirbel'] },
+  mosshorn:    { forms: ['Mosshorn', 'Grovehorn', 'Elderhorn'], el: 'plant', hp: 66, atk: 19, moves: ['Rammstoß', 'Rankenschlag'] },
 };
 const MOVES = [
   { power: 12, hit: 1, elemental: false },
@@ -28,10 +29,10 @@ const FOES = [
 ];
 
 function createMonster(id, level, strength = 1) {
-  const b = MONSTERS[id], evolved = level >= EVOLVE_LEVEL;
-  const max = Math.round((b.hp + (level - 1) * 6 + (evolved ? 10 : 0)) * strength);
-  return { id, level, evolved, name: evolved ? b.evo : b.name, el: b.el, moves: b.moves,
-    max, hp: max, atk: b.atk + (level - 1) * 2 + (evolved ? 3 : 0), guard: false, charged: false };
+  const b = MONSTERS[id], form = formOf(level);
+  const max = Math.round((b.hp + (level - 1) * 6 + form * 10) * strength);
+  return { id, level, form, name: b.forms[form], el: b.el, moves: b.moves,
+    max, hp: max, atk: b.atk + (level - 1) * 2 + form * 3, guard: false, charged: false };
 }
 function effect(attacker, defender) {
   if (ELEMENTS[attacker].beats === defender) return 1.5;
@@ -106,4 +107,4 @@ function readSave(text) {
 }
 const afterWin = s => ({ ...s, level: s.level + 1, stage: s.stage + 1 });
 
-if (typeof module !== 'undefined') module.exports = { EVOLVE_LEVEL, ELEMENTS, MONSTERS, MOVES, FOES, createMonster, effect, createBattle, active, canSwitch, takeTurn, chooseAction, readSave, afterWin };
+if (typeof module !== 'undefined') module.exports = { EVOLVE_LEVELS, formOf, ELEMENTS, MONSTERS, MOVES, FOES, createMonster, effect, createBattle, active, canSwitch, takeTurn, chooseAction, readSave, afterWin };

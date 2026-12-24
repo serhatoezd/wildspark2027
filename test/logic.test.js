@@ -9,10 +9,14 @@ test('Elemente bilden einen Kreis', () => {
     assert.ok(L.effect(a, b) > 1); assert.ok(L.effect(b, a) < 1); assert.equal(L.effect(a, a), 1);
   }
 });
-test('Entwicklung ab Level 3 macht stärker', () => {
+test('Entwicklung ab Level 3 und 5 macht stärker', () => {
   const a = L.createMonster('emberpup', 2), b = L.createMonster('emberpup', 3);
   assert.equal(a.name, 'Emberpup'); assert.equal(b.name, 'Blazehound');
   assert.ok(b.max > a.max && b.atk > a.atk);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(L.formOf), [0, 0, 1, 1, 2, 2]);
+  const c = L.createMonster('emberpup', 5), d = L.createMonster('emberpup', 4);
+  assert.equal(c.name, 'Magmastiff'); assert.ok(c.max > d.max && c.atk > d.atk);
+  for (const m of Object.values(L.MONSTERS)) assert.equal(new Set(m.forms).size, 3);
 });
 test('Angriff 1 trifft immer, Angriff 2 kann verfehlen', () => {
   const b = fight();

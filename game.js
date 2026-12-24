@@ -10,12 +10,12 @@
   const show = html => { run++; app.innerHTML = html; scrollTo(0, 0); };
   const on = (sel, f) => app.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => f(b)));
   const tag = el => `<span class="tag ${el}">${ELEMENTS[el].name}</span>`;
-  const evolved = () => save.level >= EVOLVE_LEVEL;
-  const parade = (ids, evo, cls = '') => `<div class="parade">${ids.map(id => monsterSvg(id, evo, cls)).join('')}</div>`;
+  const form = () => formOf(save.level);
+  const parade = (ids, f, cls = '') => `<div class="parade">${ids.map(id => monsterSvg(id, f, cls)).join('')}</div>`;
 
   function title() {
     show(`<section class="page">${sceneSvg('meadow')}
-      <div class="hero"><h1>Wildspark</h1>${parade(['cinderlynx', 'splashotter', 'emberpup', 'leafhog', 'bubbletoad'], false)}</div>
+      <div class="hero"><h1>Wildspark</h1>${parade(['cinderlynx', 'splashotter', 'emberpup', 'leafhog', 'bubbletoad'], 0)}</div>
       <div class="sheet"><div class="in"><p>Stell ein Team aus drei Monstern zusammen, besiege fünf Gegner und werde Champion.</p>
       <div class="row">${save ? '<button id="go">Weiterspielen</button><button id="new" class="plain">Neu beginnen</button>' : '<button id="go">Team wählen</button>'}</div></div></div></section>`);
     on('#go', () => (save ? camp() : pick()));
@@ -26,7 +26,7 @@
     const team = [];
     show(`<section class="pick"><h1>Wähle drei Monster</h1>
       <p class="circle">Feuer schlägt Pflanze, Pflanze schlägt Wasser, Wasser schlägt Feuer.</p>
-      <div class="cards">${Object.entries(MONSTERS).map(([id, m]) => `<button class="card ${m.el}" data-id="${id}" aria-pressed="false"><span class="top" style="display:block">${monsterSvg(id, false)}</span><span class="txt"><b>${m.name}</b>${tag(m.el)}<br>Kraft ${m.hp}, Angriff ${m.atk}</span></button>`).join('')}</div>
+      <div class="cards">${Object.entries(MONSTERS).map(([id, m]) => `<button class="card ${m.el}" data-id="${id}" aria-pressed="false"><span class="top" style="display:block">${monsterSvg(id, 0)}</span><span class="txt"><b>${m.forms[0]}</b>${tag(m.el)}<br>Kraft ${m.hp}, Angriff ${m.atk}</span></button>`).join('')}</div>
       <div class="bar"><span id="count" aria-live="polite">0 von 3 gewählt</span><button id="ok" disabled>Los geht’s</button></div></section>`);
     on('.card', b => {
       const i = team.indexOf(b.dataset.id);
@@ -44,7 +44,7 @@
   function camp() {
     if (save.stage >= FOES.length) return champion();
     const f = FOES[save.stage];
-    show(`<section class="page">${sceneSvg(f.scene)}<div class="hero">${parade(f.team, f.level >= EVOLVE_LEVEL)}</div>
+    show(`<section class="page">${sceneSvg(f.scene)}<div class="hero">${parade(f.team, formOf(f.level))}</div>
       <div class="sheet"><div class="in">${way()}<div><h2>${f.name}, ${f.place}</h2><p>„${f.hello}“</p></div>
       <p>Dein Team ist auf Level ${save.level}, das von ${f.name} auf Level ${f.level}.</p>
       <div class="row"><button id="go">Kampf starten</button><button id="new" class="plain">Neu beginnen</button></div></div></div></section>`);
@@ -60,7 +60,7 @@
   const log = t => { $('#log').textContent = t; };
   const drawHud = who => { $(`.hud.${who}`).innerHTML = hud(who); };
   const drawShield = who => $(`.spot.${who} .body`).classList.toggle('shielded', active(battle[who]).guard);
-  function drawMon(who) { const m = active(battle[who]); $(`.spot.${who} .body`).innerHTML = monsterSvg(m.id, m.evolved); drawHud(who); drawShield(who); }
+  function drawMon(who) { const m = active(battle[who]); $(`.spot.${who} .body`).innerHTML = monsterSvg(m.id, m.form); drawHud(who); drawShield(who); }
   function play(who, cls, ms) {
     const b = $(`.spot.${who} .body`);
     b.classList.add(...cls.split(' '));
@@ -137,26 +137,26 @@
   }
 
   function won() {
-    const f = FOES[save.stage], before = evolved();
+    const f = FOES[save.stage], before = form();
     save = afterWin(save); store();
     if (save.stage >= FOES.length) return champion();
-    const evo = !before && evolved();
-    show(`<section class="page">${sceneSvg(f.scene)}<div class="hero">${parade(save.team, evolved(), evo ? 'evolve' : '')}</div>
-      <div class="sheet"><div class="in">${way()}<div><h2>${evo ? 'Dein Team entwickelt sich!' : 'Gewonnen!'}</h2>
-      <p>${evo ? save.team.map(id => `${MONSTERS[id].name} ist jetzt ${MONSTERS[id].evo}.`).join(' ') : `Du hast ${f.name} besiegt.`} Alle Monster sind jetzt auf Level ${save.level} und wieder fit.</p></div>
+    const now = form(), evo = now > before;
+    show(`<section class="page">${sceneSvg(f.scene)}<div class="hero">${parade(save.team, now, evo ? 'evolve' : '')}</div>
+      <div class="sheet"><div class="in">${way()}<div><h2>${evo ? now === 2 ? 'Dein Team erreicht die Endform!' : 'Dein Team entwickelt sich!' : 'Gewonnen!'}</h2>
+      <p>${evo ? save.team.map(id => `${MONSTERS[id].forms[before]} ist jetzt ${MONSTERS[id].forms[now]}.`).join(' ') : `Du hast ${f.name} besiegt.`} Alle Monster sind jetzt auf Level ${save.level} und wieder fit.</p></div>
       <div class="row"><button id="go">Weiter</button></div></div></div></section>`);
     on('#go', camp);
   }
   function lost() {
     const f = FOES[save.stage];
-    show(`<section class="page">${sceneSvg(f.scene)}<div class="hero">${parade(save.team, evolved(), 'out')}</div>
+    show(`<section class="page">${sceneSvg(f.scene)}<div class="hero">${parade(save.team, form(), 'out')}</div>
       <div class="sheet"><div class="in"><div><h2>Diesmal gewinnt ${f.name}</h2><p>Dein Fortschritt bleibt erhalten und dein Team ist wieder fit. Tipp: Wechsle zu dem Element, das den Gegner schlägt.</p></div>
       <div class="row"><button id="again">Nochmal versuchen</button><button id="go" class="plain">Zurück</button></div></div></div></section>`);
     on('#again', fight); on('#go', camp);
   }
   function champion() {
-    show(`<section class="page">${sceneSvg('arena')}<div class="hero"><h1>Champion!</h1>${parade(save.team, true)}</div>
-      <div class="sheet"><div class="in"><p>Du hast alle fünf Gegner besiegt. ${save.team.map(id => MONSTERS[id].evo).join(', ')}: Dieses Team kennt jetzt jeder.</p>
+    show(`<section class="page">${sceneSvg('arena')}<div class="hero"><h1>Champion!</h1>${parade(save.team, 2)}</div>
+      <div class="sheet"><div class="in"><p>Du hast alle fünf Gegner besiegt. ${save.team.map(id => MONSTERS[id].forms[2]).join(', ')}: Dieses Team kennt jetzt jeder.</p>
       <div class="row"><button id="new">Mit neuem Team spielen</button></div></div></div></section>`);
     on('#new', () => dialog.showModal());
   }
