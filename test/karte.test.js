@@ -11,3 +11,10 @@ test('alle Leute, Schilder, Starter und Türen sind erreichbar und haben Text', 
 test('niemand steht in Wand, Wasser oder Baum', () => { for (const o of [...LEUTE, ...SCHILDER, ...STARTER]) assert.ok('.*#'.includes(KARTE[o.y][o.x]), JSON.stringify(o)); });
 test('jedes hohe Gras und das Tor sind erreichbar', () => { KARTE.forEach((r, y) => r.forEach((c, x) => { if (c === 'w') assert.ok(erreicht.has(x + ',' + y), x + ',' + y); })); assert.ok(daneben({ x: 20, y: 1 })); });
 test('man kann die Karte nicht verlassen', () => { for (const s of erreicht) { const [x, y] = s.split(',').map(Number); assert.ok(x > 0 && y > 0 && x < KW - 1 && y < KH - 1); } });
+test('ohne Partner ist der Weg nach Norden zu, mit Partner offen', () => {
+  const { setzePartner, gesperrt, aufWiese } = require('../welt/karte.js');
+  assert.ok(gesperrt(14, 22) && gesperrt(15, 22)); assert.equal(aufWiese().length, 3);
+  setzePartner('lavimp'); assert.ok(!gesperrt(14, 22)); assert.equal(aufWiese().length, 2); assert.ok(frei(13, 27)); assert.equal(wasIst(13, 27), undefined);
+  setzePartner('quatsch'); assert.ok(gesperrt(14, 22)); assert.equal(aufWiese().length, 3);
+});
+test('nur die Lücke im Zaun führt nach Norden', () => { for (let x = 0; x < KW; x++) if (frei(x, 22)) assert.ok(x >= 13 && x <= 16); });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Wildspark Welt</title>
-<meta name="claude:search" content="Wildspark Welt is the explorable world of a German-language monster-collecting adventure for the browser. Walk a hero through a hand-painted village, a meadow with tall grass and a river, talk to villagers, read signs and meet three original starter creatures. Works with keyboard and touch controls.">
+<meta name="claude:search" content="Wildspark Welt is the explorable world of a German-language monster-collecting adventure for the browser. Walk a hero through a hand-painted village, a meadow with tall grass and a river, talk to villagers, read signs and choose one of three original starter creatures as a partner that follows along. Works with keyboard and touch controls.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -16,7 +16,19 @@
 <button id="rennen" aria-pressed="false">Rennen</button>
 <button id="aktion">Reden</button>
 <p id="hilfe">Pfeiltasten: laufen, Umschalt: rennen, Leertaste: reden</p>
-<div id="rede" hidden><span id="name"></span><p id="text" aria-hidden="true"></p></div>
+<div id="rede" hidden><span id="name"></span><p id="text" aria-hidden="true"></p><div id="antwort" hidden><button></button><button></button></div></div>
+<div id="partner" hidden><img alt=""><b></b><span></span></div>
+<section id="wahl" role="dialog" aria-modal="true" aria-labelledby="wtitel" hidden>
+  <h2 id="wtitel">Wer soll dein Partner sein?</h2>
+  <div class="buehne"><img id="gross" alt=""></div>
+  <div class="blatt">
+    <p class="kopf" aria-live="polite"><b id="wname"></b> <span id="wtyp"></span></p>
+    <p id="winfo"></p>
+    <dl id="werte"></dl>
+    <div id="karten"></div>
+    <div class="reihe"><button id="nimm"></button><button id="spaeter">Noch überlegen</button></div>
+  </div>
+</section>
 <div id="ansage" class="vh" aria-live="polite"></div>
 <script src="karte.js"></script>
 <script src="malen.js"></script>
