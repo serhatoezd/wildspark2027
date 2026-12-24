@@ -175,7 +175,7 @@ bilderBereit.then(() => {
   async function begegnung() {
     kampfAn = true; loslassen(); const s = wer(), bl = $('#blende');
     if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
-    const e = await kaempfe(s, stand[s.id], ich.y); kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
+    const e = await kaempfe(s, stand[s.id], ich.x, ich.y, ich.held); kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
     if (e === 'niederlage') { const h = HAEUSER.find(h => h.id === 'heilhaus'), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [`Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser.'] }); }
     sichern();
   }

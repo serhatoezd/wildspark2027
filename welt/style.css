@@ -73,22 +73,24 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 .kp{display:block;height:12px;border:2px solid var(--ink);border-radius:8px;background:#fffaf0;overflow:hidden}.kp i{display:block;height:100%;width:100%;background:#4db04a;transition:width .45s}.kp i.gelb{background:#f2b52c}.kp i.rot{background:#e04b36}
 #partner .kp{height:9px;width:92px}
 .normal{--el:#e9e1cf;--tief:#6b6152}
-#kampf{position:fixed;inset:0;z-index:4;background:var(--paper);display:grid;grid-template-rows:minmax(0,1fr) auto;touch-action:manipulation}
-#arena{position:relative;overflow:hidden;border-bottom:4px solid var(--ink)}#arena canvas{position:absolute;inset:0;touch-action:manipulation}#kfx{pointer-events:none}
-#kwild,#kich{position:absolute;object-fit:contain;object-position:bottom;width:min(44%,38vh,300px);aspect-ratio:1}
-#kwild{right:6%;bottom:36%}#kich{left:5%;bottom:7%;scale:-1 1}
-.tafel{position:absolute;width:min(48%,270px);background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:6px 12px 9px;line-height:1.2}
+#kampf{position:fixed;inset:0;z-index:4;overflow:hidden;background:#2f8a45;touch-action:manipulation}
+#arena{position:absolute;inset:0}#arena canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;pointer-events:none}
+#kwild,#kich{position:absolute;object-fit:contain;object-position:bottom}#kich{scale:-1 1}
+#kheld{position:absolute;scale:-1 1;background-size:300% 300%;background-position:100% 0}
+.tafel{position:absolute;width:min(calc(50% - 15px),300px);background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:6px 12px 9px;line-height:1.2}
 .tafel::before{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:var(--el);border-radius:10px 0 0 10px}
 .tafel p{margin:0;display:flex;justify-content:space-between;gap:8px;font-size:15px}.tafel b{font-size:17px}.tafel .kp{margin-top:4px}.tafel .zahl{justify-content:flex-end;font-size:14px;margin-top:3px}
-#twild{left:12px;top:12px}#tich{right:12px;bottom:12px}
+#tich{left:10px;top:10px}#twild{right:10px;top:10px}
+@media(min-width:1100px){#tich{left:calc(50% - 540px)}#twild{right:calc(50% - 540px)}}
 .ep{height:6px;border-radius:4px;background:#d9d2c4;margin-top:3px;overflow:hidden}.ep i{display:block;height:100%;background:#3f8fd6;transition:width .5s}
-#kunten{padding:12px 14px 16px;display:grid;gap:10px;width:100%;max-width:760px;margin:0 auto}
-#ktext{margin:0;font-size:19px;line-height:1.3;font-weight:800;min-height:2.6em}
-#kattacken,#kflucht{visibility:hidden}.dran #kattacken,.dran #kflucht{visibility:visible}
-#kattacken{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#kunten{position:absolute;left:50%;bottom:10px;translate:-50%;width:calc(100% - 20px);max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px;padding:10px 12px 12px;background:var(--paper);border:4px solid var(--ink);border-radius:20px}
+#ktext{margin:0;font-size:18px;line-height:1.3;font-weight:800;min-height:2.6em;display:grid;align-content:center}
+#kattacken,#kflucht{opacity:.38;pointer-events:none;transition:opacity .2s}.dran #kattacken,.dran #kflucht{opacity:1;pointer-events:auto}
+#kattacken{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+@media(min-width:700px){#kattacken{grid-template-columns:repeat(4,minmax(0,1fr))}#ktext{min-height:1.5em;font-size:20px}}
 #kattacken button{display:grid;gap:1px;text-align:left;border:3px solid var(--ink);border-radius:14px;background:var(--el);padding:8px 12px;min-height:62px;line-height:1.2;touch-action:manipulation}
 #kattacken b{font-size:17px}#kattacken small{font-size:14px}#kattacken button:disabled{opacity:.45}
-#kflucht{justify-self:end;min-height:44px;padding:6px 20px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);font-weight:800;touch-action:manipulation}
+#kflucht{min-height:44px;padding:6px 16px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);font-weight:800;touch-action:manipulation}
 .los #kwild{animation:reinR .55s ease-out}.los #kich{animation:reinL .55s ease-out}
 #kampf #kwild.zurueck{animation:zurueck .26s}#kampf #kich.vor{animation:vor .26s}#kampf .getroffen{animation:wackel .42s}#kampf .jubel{animation:jubel .5s}
 #kampf .weg{opacity:0;translate:0 30px;transition:opacity .5s,translate .5s}
@@ -98,5 +100,5 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 @keyframes jubel{30%,80%{translate:0 -26px}55%{translate:0}}
 #blende{position:fixed;inset:0;z-index:5;pointer-events:none;background:#fff;opacity:0}#blende.an{animation:blende .5s}
 @keyframes blende{0%,50%{opacity:0}25%,75%,100%{opacity:1}}
-@media(max-height:480px){#kampf{grid-template:minmax(0,1fr)/minmax(0,3fr) minmax(0,2fr)}#arena{border:0;border-right:4px solid var(--ink)}#kunten{align-content:center;padding:10px;gap:8px}#ktext{font-size:16px;min-height:2.6em}#kattacken{gap:7px}#kattacken button{min-height:54px;padding:5px 8px}#kattacken b{font-size:15px}#kattacken small{font-size:12.5px}#kwild,#kich{width:min(40%,48vh)}#kwild{bottom:32%}.tafel{width:46%;padding:4px 10px 6px 14px}}
+@media(max-height:480px){#kunten{bottom:6px;padding:5px 8px 7px;gap:4px 8px;border-width:3px}#ktext{font-size:16px;min-height:1.4em}#kflucht{min-height:36px;padding:2px 14px;font-size:15px}#kattacken{gap:7px}#kattacken button{min-height:46px;padding:3px 9px}#kattacken b{font-size:15px}#kattacken small{font-size:12.5px}.tafel{width:24%;padding:3px 10px 6px 14px}.tafel b{font-size:15px}.tafel p{font-size:13px}#twild{right:6px}#tich{left:6px}.tafel .zahl{margin-top:0;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#kampf *{animation:none!important;transition:none!important}#blende{display:none}}

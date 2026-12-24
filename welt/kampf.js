@@ -1,4 +1,4 @@
-// Kampfbildschirm: zeigt, was regeln.js ausrechnet. kaempfe(s, stand, y) gibt 'sieg', 'flucht' oder 'niederlage' zurück.
+// Kampfbildschirm: zeigt, was regeln.js ausrechnet. kaempfe(s, stand, x, y, held) gibt 'sieg', 'flucht' oder 'niederlage' zurück.
 {
   const $ = s => document.querySelector(s), feld = $('#kampf'), text = $('#ktext'), knoepfe = $('#kattacken'), flucht = $('#kflucht'), arena = $('#arena'), fx = $('#kfx');
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches, z = Math.random;
@@ -8,19 +8,18 @@
   const sag = async t => { text.textContent = t; await warte(650 + t.length * 26); };
   feld.addEventListener('click', e => { if (!e.target.closest('button')) weiterJa?.(); });
 
-  // Hintergrund: Wiese mit Waldrand
-  function maleArena() {
-    const c = $('#kbild'), d = Math.min(devicePixelRatio || 1, 2), w = arena.clientWidth, h = arena.clientHeight, g = c.getContext('2d'); c.width = w * d; c.height = h * d; g.scale(d, d); g.imageSmoothingQuality = 'high';
-    const him = g.createLinearGradient(0, 0, 0, h * .5); him.addColorStop(0, '#8ed8f8'); him.addColorStop(1, '#e4f7e0'); g.fillStyle = him; g.fillRect(0, 0, w, h);
-    const u = h * .36, b = bodenBild.width / 3, k = document.createElement('canvas'); k.width = b; k.height = bodenBild.height; k.getContext('2d').drawImage(bodenBild, 0, 0); const p = g.createPattern(k, 'repeat'); p.setTransform(new DOMMatrix().scale(.7)); g.fillStyle = p; g.fillRect(0, u, w, h - u);
-    const t = (n, x, y, br) => { const [a, e, f, q] = TEILE[n]; g.drawImage(teileBild, a, e, f, q, x - br / 2, y - br * q / f, br, br * q / f); }, m = Math.min(h * .3, 120);
-    for (let i = -1, x = 0; x < w + m; i++, x += m * .62) t(['baum', 'tanne', 'apfel', 'tanne', 'baum'][(i + 5) % 5], x, u + m * .16 + (i % 2 ? m * .1 : 0), m);
-    const s = g.createLinearGradient(0, u, 0, u + h * .2); s.addColorStop(0, '#1d4f2666'); s.addColorStop(1, '#1d4f2600'); g.fillStyle = s; g.fillRect(0, u + m * .2, w, h * .2);
-    for (const [q, br] of [['#kwild', .8], ['#kich', .86]]) { const e = $(q), x = e.offsetLeft + e.offsetWidth / 2, y = e.offsetTop + e.offsetHeight - 4; g.beginPath(); g.ellipse(x, y, e.offsetWidth * br * .72, e.offsetWidth * br * .17, 0, 0, 7); g.fillStyle = '#e9c57e'; g.fill(); g.strokeStyle = '#3f8a2c'; g.lineWidth = 4; g.stroke(); g.beginPath(); g.ellipse(x, y, e.offsetWidth * br * .5, e.offsetWidth * br * .1, 0, 0, 7); g.fillStyle = '#1d4f2640'; g.fill(); }
-    for (const [x, y, n] of [[.08, .62, 'gelb'], [.55, .97, 'weiss'], [.93, .86, 'gelb'], [.4, .56, 'weiss']]) t(n, w * x, h * y, Math.min(44, w * .1));
-    fx.width = w * d; fx.height = h * d;
+  // Figuren passend zur Bildschirmgröße aufstellen, dann den Kampfplatz malen
+  let platz = null;
+  function stelleAuf() {
+    const w = feld.clientWidth, h = feld.clientHeight, hf = h - $('#kunten').offsetHeight - 10, breit = Math.min(w, 1250), l = (w - breit) / 2, m = Math.round(Math.min(breit * .42, hf * (h <= 480 ? .62 : .5), 360));
+    const p = { wild: { x: l + breit * .74, y: hf * .68 }, ich: { x: l + breit * (w > 640 ? .37 : .33), y: hf * .95 }, held: { x: Math.max(m * .3, l + breit * .12), y: hf * .66 } };
+    if (h <= 480 && w > 560) { p.wild = { x: w * .65, y: hf * .84 }; p.ich = { x: w * .45, y: hf * .97 }; p.held = { x: w * .32, y: hf * .82 }; } // Handy quer: zwischen den Schildern
+    const setze = (e, q, b) => { e.style.width = e.style.height = b + 'px'; e.style.left = q.x - b / 2 + 'px'; e.style.top = q.y - b + 'px'; };
+    setze($('#kwild'), p.wild, m); setze($('#kich'), p.ich, Math.round(m * 1.06)); setze($('#kheld'), p.held, Math.round(m * .86));
+    maleSzene(platz.art, $('#kbild'), $('#kmitte'), $('#kvorn'), { w, h, hf, m, ...p, el: platz.el, elw: platz.elw });
+    const d = Math.min(devicePixelRatio || 1, 2); fx.width = w * d; fx.height = h * d;
   }
-  addEventListener('resize', () => { if (!feld.hidden) maleArena(); });
+  addEventListener('resize', () => { if (!feld.hidden) stelleAuf(); });
 
   // Fliegende Wassertropfen, Flammen, Blätter oder Sterne
   const FARBEN = { wasser: ['#4fc3f7', '#e1f7ff', '#1e88d2'], feuer: ['#ff8a1e', '#ffd84a', '#e8432a'], pflanze: ['#5bb53a', '#a6df5a', '#2f8a35'], normal: ['#ffffff', '#ffe28a', '#f2c14e'], heilen: ['#8df0a0', '#ffffff', '#ffe28a'] };
@@ -66,11 +65,11 @@
     if (r.wirkung > 1) await sag('Das war sehr stark!'); else if (r.wirkung < 1) await sag('Das wirkt nur schwach ...');
   }
   let zeige = () => {};
-  globalThis.kaempfe = async (s, st, y) => {
+  globalThis.kaempfe = async (s, st, x, y, held) => {
     const w = wildesMonster(y, z), ich = kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]), ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild');
     zeige = () => { balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); };
-    ei.src = `bilder/${s.id}-seite.webp`; ei.alt = s.name; ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; ti.className = 'tafel ' + s.el; ei.className = ew.className = ''; maleKnoepfe(ich, w); text.textContent = '';
-    feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); maleArena(); feld.classList.add('los'); await pause(600); feld.classList.remove('los');
+    ei.src = `bilder/${s.id}-seite.webp`; ei.alt = s.name; ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; ti.className = 'tafel ' + s.el; ei.className = ew.className = ''; maleKnoepfe(ich, w); text.textContent = ''; $('#kheld').style.backgroundImage = `url(bilder/${held}.webp)`; platz = { art: szeneFuer(x, y, z), el: s.el, elw: w.el };
+    feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); feld.classList.add('los'); await pause(600); feld.classList.remove('los');
     let ende;
     await sag(`Ein wildes ${w.name} raschelt aus dem Gras!`);
     while (!ende) {
