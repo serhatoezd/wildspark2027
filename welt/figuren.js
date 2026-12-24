@@ -1,6 +1,6 @@
 // Figuren: großer Kopf, kleiner Körper. Ansicht von vorne, von hinten und von der Seite, dazu Laufphasen.
 const PERSONEN = {
-  held: { haar: 'wild', hf: '#6b4430', auge: '#2f8f8a', haut: '#f6cfa9', jacke: '#2f9a94', innen: '#fff3dc', hose: '#42507a', schuh: '#d9573f', schal: '#ef7a4f', gurt: '#f2b93e', art: 'jacke' },
+  held: { haar: 'zacken', hf: '#34324f', auge: '#c9781c', haut: '#f6cfa9', jacke: '#e2503a', innen: '#fff3dc', hose: '#3d4a80', schuh: '#5b3a34', gurt: '#f7bf3d', art: 'kampf', mut: .09 },
   linde: { haar: 'dutt', hf: '#a7a9b8', auge: '#5a7a4a', haut: '#f3cdb0', jacke: '#fbfaf4', innen: '#77b37a', hose: '#6a5a80', schuh: '#5a4038', art: 'kittel', brille: true },
   mila: { haar: 'zoepfe', hf: '#d8692e', auge: '#4a8a3a', haut: '#fbd9bd', jacke: '#f4c445', innen: '#ffffff', hose: '#fbd9bd', schuh: '#7a4aa0', art: 'kleid', k: .86 },
   bruno: { haar: 'bart', hf: '#eeeae2', auge: '#4a6a8a', haut: '#e2ae86', jacke: '#5d8a5a', innen: '#c9a45c', hose: '#80624a', schuh: '#3f5a4a', art: 'weste', hut: '#c79a55', breit: 1.2 },
@@ -9,6 +9,10 @@ const PERSONEN = {
 // Haarformen, 1 = Kopfradius. h hinter dem Kopf, v vor der Stirn, s von der Seite (Blick nach links), sh dahinter, r von hinten, b Bart
 const KAPPE = 'M-1.03 .2Q-1.12-1.05 0-1.06Q1.12-1.05 1.03 .2Q.95 .82 .5 .86H-.5Q-.95 .82-1.03 .2Z';
 const FRISUR = {
+  zacken: { h: 'M-1 .3Q-1.25 .4-1.5 .34Q-1.25 .1-1.16-.12Q-1.5-.12-1.8-.34Q-1.4-.42-1.2-.6Q-1.5-.8-1.62-1.14Q-1.25-1-.98-1.06Q-1.1-1.45-.92-1.84Q-.7-1.45-.36-1.3Q-.15-1.75 .3-2Q.25-1.6 .46-1.32Q.75-1.6 1.16-1.66Q.95-1.35 1.02-1.06Q1.4-1.1 1.74-.94Q1.35-.75 1.2-.52Q1.5-.4 1.78-.14Q1.4-.14 1.14-.06Q1.2 .15 1.46 .36Q1.2 .4 1 .3Z',
+    v: 'M-1.03 .16Q-1.12-1 0-1.08Q1.12-1 1.03 .16Q.86 .02 .82-.2Q.76-.05 .62 .04Q.6-.25 .42-.46Q.3-.1 .02 .1Q.02-.25-.16-.48Q-.28-.15-.54 0Q-.52-.25-.62-.42Q-.7-.1-.86 .06Q-.88-.08-.92-.16Q-.98 .04-1.03 .16Z', gv: 'M.42-.46Q.3-.1 .02 .1Q.02-.25-.16-.48Q-.1-.8 .1-1Q.36-.8 .42-.46Z',
+    s: 'M-1.02 .08Q-1.08-.1-1.34-.3Q-1.12-.42-1.04-.58Q-1.3-.8-1.4-1.12Q-1.05-1.02-.8-1.1Q-.9-1.45-.7-1.8Q-.5-1.45-.18-1.32Q.05-1.75 .5-1.96Q.42-1.6 .6-1.34Q.95-1.55 1.4-1.52Q1.14-1.26 1.16-1Q1.5-.98 1.84-.76Q1.45-.64 1.26-.42Q1.55-.26 1.78 .06Q1.4 .0 1.16 .1Q1.25 .35 1.46 .58Q1.1 .58 .86 .46Q.8 .68 .62 .86Q.45 .66 .42 .4Q.36 .2 .3 .02Q.22 .14 .08 .22Q.06-.1-.1-.32Q-.18-.08-.36 .04Q-.4-.22-.52-.4Q-.62-.1-.82 .08Q-.86-.04-.9-.14Q-.94 0-1.02 .08Z', gs: 'M-.1-.32Q-.18-.08-.36 .04Q-.4-.22-.52-.4Q-.5-.8-.3-1Q-.08-.7-.1-.32Z',
+    r: 'M-1 .3Q-1.25 .4-1.5 .34Q-1.25 .1-1.16-.12Q-1.5-.12-1.8-.34Q-1.4-.42-1.2-.6Q-1.5-.8-1.62-1.14Q-1.25-1-.98-1.06Q-1.1-1.45-.92-1.84Q-.7-1.45-.36-1.3Q-.15-1.75 .3-2Q.25-1.6 .46-1.32Q.75-1.6 1.16-1.66Q.95-1.35 1.02-1.06Q1.4-1.1 1.74-.94Q1.35-.75 1.2-.52Q1.5-.4 1.78-.14Q1.4-.14 1.14-.06Q1.2 .15 1.46 .36Q1.2 .4 .98 .32Q.95 .6 .72 .82Q.6 .65 .5 .6Q.4 .9 .1 1.08Q.05 .8-.08 .66Q-.25 .9-.5 .98Q-.5 .75-.6 .6Q-.72 .72-.88 .76Q-.98 .5-1 .3Z' },
   wild: { h: 'M-1.05 .3Q-1.4-.1-1.1-.5L-1.38-.75L-.9-.95L-.95-1.35L-.4-1.2L-.05-1.55L.25-1.2L.75-1.38L.78-.98L1.3-.8L1.08-.45Q1.35 0 1.05 .3Z', v: 'M-1.02 .12Q-1.1-.9-.2-1.02Q.9-1.1 1.02 .12L.82-.12L.72 .1L.48-.3L.22 .02L.02-.38L-.3 .06L-.5-.28L-.72 .1L-.84-.14Z',
     s: 'M-1 0L-1.28-.42L-.98-.62L-1.05-1.08L-.55-1.08L-.3-1.48L.1-1.18L.6-1.42L.75-1.02L1.28-.95L1.12-.5L1.45-.1L1.1 .1L1.25 .55L.85 .5L.62 .82L.42 .45L.3 .1L.08 .22L-.1-.2L-.35 .04L-.55-.32L-.8 .06Z', r: 'M-1.05 .3Q-1.4-.1-1.1-.5L-1.38-.75L-.9-.95L-.95-1.35L-.4-1.2L-.05-1.55L.25-1.2L.75-1.38L.78-.98L1.3-.8L1.08-.45Q1.35 0 1.05 .3L.88 .62L.62 .55L.4 .92L.1 .66L-.2 .95L-.45 .6L-.75 .78Z' },
   dutt: { h: 'M-.42-1.05A.45 .42 0 1 1 .42-1.05Q1.15-.8 1.08 .1Q1 .55 .7 .6L-.7 .6Q-1 .55-1.08 .1Q-1.15-.8-.42-1.05Z', v: 'M-1.02 .2Q-1.12-.95 0-1.02Q1.12-.95 1.02 .2Q.85-.35 .3-.62Q-.35-.2-.82-.12Q-.95 0-1.02 .2Z',
@@ -36,15 +40,16 @@ const FRISUR = {
       const q = f(`M${-bw / 2 - (seite ? cx * .5 : 0)} ${HU - 3}L${-bw * .44} -5H${bw * .44}L${bw / 2 - (seite ? cx * .5 : 0)} ${HU - 3}Z`, p.hose); schatten(q, `M${bw * .05} -26H${bw}V0H${bw * .05}Z`);
       if (p.art === 'kleid') f(`M${-bw * .46} -12H${bw * .46}V-4H${-bw * .46}Z`, '#ffffff');
       const v = seite ? 3 : 0, s = f(`M${-bw * .56} -10H${bw * .56}L${bw * .62} -3Q${bw * .62} 1 0 1H${-v}Q${-bw * .7 - v} 1 ${-bw * .66 - v} -3.5Q${-bw * .6 - v * .5} -7 ${-bw * .56} -10Z`, p.schuh); schatten(s, `M-20 -2.6H20V2H-20Z`, .4);
-      if (p.art === 'jacke') f(`M${-bw * .55} -6H${bw * .55}`, null, 1.8, '#fff3dc');
+      if (p.art === 'jacke' || p.art === 'kampf') f(`M${-bw * .55} -6H${bw * .55}`, null, 1.8, p.art === 'kampf' ? p.gurt : '#fff3dc');
       g.restore();
     };
     const arm = k => {
-      const a = 9.4 * br, L = 15, au = p.art === 'weste' ? p.innen : p.jacke; g.save();
+      const a = 9.4 * br, L = 15, au = p.art === 'weste' ? p.innen : p.art === 'kampf' ? p.haut : p.jacke; g.save();
       if (seite) { g.translate(k > 0 ? 0 : -1, t + 6); g.rotate(-k * phase * .75); } else { g.translate(k * (b - a * .25), t + 4 - k * phase * 1.2); g.rotate(-k * .3); }
       const q = f(`M${-a / 2} 0Q0 ${-a * .7} ${a / 2} 0L${a * .46} ${L}H${-a * .46}Z`, seite && k < 0 ? dunkel(au, .82) : au); schatten(q, `M0 -9H${a}V${L}H0Z`, .1);
       kreis(0, L + a * .34, a * .46, a * .5, p.haut, 1.6);
-      if (p.art !== 'kleid') f(`M${-a * .52} ${L - a * .32}H${a * .52}V${L + a * .06}H${-a * .52}Z`, { jacke: p.gurt, ruestung: p.innen, kittel: '#e6e5dd' }[p.art] || dunkel(p.innen, .85), 1.4);
+      if (p.art !== 'kleid') f(`M${-a * .52} ${L - a * .32}H${a * .52}V${L + a * .06}H${-a * .52}Z`, { jacke: p.gurt, kampf: p.innen, ruestung: p.innen, kittel: '#e6e5dd' }[p.art] || dunkel(p.innen, .85), 1.4);
+      if (p.art === 'kampf') { const c = seite && k < 0 ? dunkel(p.jacke, .82) : p.jacke; f(`M${-a * .5} -1Q0 ${-a * .85} ${a * .5} -1L${a * .82} 6.5L${a * .3} 5.5L0 8L${-a * .35} 5.5L${-a * .82} 6.5Z`, c, 1.5); }
       if (p.art === 'ruestung') f(`M${-a * .8} 3Q${-a * .7} ${-a} 0 ${-a * .95}Q${a * .7} ${-a} ${a * .8} 3Z`, p.innen, 1.6);
       g.restore();
     };
@@ -69,6 +74,13 @@ const FRISUR = {
           if (!hinten && !seite) for (const k of [-1, 1]) f(`M${k * b * .72} ${t}Q${k * b * .56} ${(t + u) / 2} ${k * b * .7} ${u - 2}`, null, 3.6, p.gurt);
           f(`M${-b * .86} ${u - 3}H${b * .86}V${u + 1}H${-b * .86}Z`, dunkel(p.jacke, .75), 1.3);
         }
+        if (p.art === 'kampf') {
+          if (hinten) { kreis(0, (t + u) / 2 - 1, 5.6, 5.6, p.innen, 1.2); f(`M1.5 ${t + 4}l-4 5.5h3l-1 4.5 4-6h-3Z`, '#f29a2e', .9); }
+          else if (seite) f(`M${-b * .88} ${t}H${-b * .1}L${-b * .84} ${u - 5}Z`, p.innen, 1.3);
+          else { f(`M${-b * .5} ${t}H${b * .5}L0 ${u - 4}Z`, p.innen, 1.3); f(`M${-b * .56} ${t}L0 ${u - 3.5}L${b * .56} ${t}M0 ${u - 3.500}L${-b * .12} ${u}`, null, 3.2, dunkel(p.jacke, .72)); }
+          f(`M${-b * .9} ${u - 4}Q0 ${u - 2} ${b * .9} ${u - 4}V${u + 1.5}Q0 ${u + 3.5} ${-b * .9} ${u + 1.5}Z`, p.gurt, 1.5);
+          const x = hinten ? 0 : seite ? b * .3 : b * .42, w = phase * 1.6; f(`M${x - 2} ${u}L${x - 5 + w} ${u + 13}L${x + w} ${u + 11.5}L${x + 1.5} ${u}ZM${x} ${u}L${x + 3 + w} ${u + 10.5}L${x + 7.5 + w} ${u + 10}L${x + 3} ${u}Z`, p.gurt, 1.4); kreis(x + .5, u - .5, 3, 2.8, p.gurt, 1.4);
+        }
         if (p.art === 'weste') { if (!hinten && !seite) { f(`M${-b * .34} ${t}H${b * .34}L${b * .26} ${u}H${-b * .26}Z`, p.innen, 1.3); for (const k of [-1, 1]) f(`M${k * b * .38} ${u - 9}h${k * b * .38}v6h${-k * b * .38}Z`, dunkel(p.jacke, .82), 1.2); } f(`M${-b * .84} ${u - 2}H${b * .84}V${u + 2}H${-b * .84}Z`, '#4d3828', 1.3); if (!hinten) kreis(seite ? -b * .8 : 0, u, 2.4, 2.4, '#f2c14e', 1.1); }
         if (p.art === 'ruestung') { f(hinten ? `M${b * .88} ${t}L${-b * .84} ${u - 8}V${u - 3}L${b * .88} ${t + 6}Z` : `M${-b * .88} ${t}L${b * .84} ${u - 8}V${u - 3}L${-b * .88} ${t + 6}Z`, p.innen, 1.3); f(`M${-b * .85} ${u - 3}H${b * .85}V${u + 2}H${-b * .85}Z`, '#2c2a34', 1.3); if (!hinten && !seite) { f(`M-3 ${u - 3.5}h6v6h-6Z`, p.innen, 1.1); f(`M-1 ${t + 6}l-3 5h3l-1 4 4-6h-3l1-3Z`, '#fff6dc', .9); } }
       }
@@ -90,19 +102,19 @@ const FRISUR = {
       const q = kopf(seite ? 'M-.95-.2Q-1 0-1.06 .22L-.96 .36Q-.95 .72-.55 .86Q0 1.02 .45 .86Q1 .62 .97-.1Q.9-1 0-1Q-.85-1-.95-.2Z' : 'M-.97-.1Q-1 .62-.45 .86Q0 1.02 .45 .86Q1 .62 .97-.1Q.9-1 0-1Q-.9-1-.97-.1Z', p.haut);
       g.save(); g.translate(0, KY); g.scale(R, R);
       schatten(q, 'M-1.1-1H1.1V-.05Q.5-.3 0 0Q-.5-.3-1.1-.05Z', .14);
-      const ew = seite ? .15 : .2, eh = .29, ey = .22, streng = p.art === 'ruestung' ? .1 : 0;
+      const ew = seite ? .15 : .2, eh = .29, ey = .22, streng = p.art === 'ruestung' ? .1 : 0, braue = streng || p.mut || 0;
       for (const k of seite ? [-1] : [-1, 1]) {
         const ex = seite ? .56 : .43; kreis(k * ex, ey, ew, eh, '#fff'); g.save(); g.clip(); kreis(k * ex * (seite ? 1.06 : .96), ey + eh * .08, ew * .76, eh * .86, p.auge); kreis(k * ex * (seite ? 1.08 : .96), ey - eh * .1, ew * .46, eh * .5, '#22181e'); g.restore();
         kreis(k * ex * .96 - ew * .28, ey - eh * .38, ew * .3, eh * .26, '#fff');
         f(`M${k * (ex - ew * 1.05)} ${ey - eh * .72}Q${k * ex} ${ey - eh * 1.32} ${k * (ex + ew * 1.2)} ${ey - eh * .45}`, null, .1);
-        f(`M${k * (ex - ew * .8)} ${ey - eh * 1.75 + streng}Q${k * ex} ${ey - eh * 2} ${k * (ex + ew)} ${ey - eh * 1.65 - streng}`, null, p.haar === 'bart' ? .15 : .07, p.haar === 'bart' ? '#d8d2c6' : dunkel(p.hf, .6));
+        f(`M${k * (ex - ew * .8)} ${ey - eh * 1.75 + braue}Q${k * ex} ${ey - eh * 2} ${k * (ex + ew)} ${ey - eh * 1.65 - braue}`, null, p.haar === 'bart' ? .15 : .07, p.haar === 'bart' ? '#d8d2c6' : dunkel(p.hf, .6));
         kreis(seite ? -.35 : k * .63, ey + eh + .12, .15, .08, '#ee7f7066'); if (p.brille) kreis(k * ex, ey + .02, seite ? .24 : .3, .33, null, .06, '#7a4a3a');
       }
       if (p.brille) f(seite ? `M-.32 ${ey}L.4 ${ey - .06}` : `M-.13 ${ey}H.13`, null, .06, '#7a4a3a');
       if (!seite) f('M-.03 .53L.04 .59', null, .055, '#a8654e');
       if (seite ? fr.sb : fr.b) f(seite ? fr.sb : fr.b, p.hf, 1.7 / R);
       const my = .75 + (fr.b ? .06 : 0), mx = seite ? -.68 : 0, mw = seite ? .11 : .17; streng ? f(`M${mx - .12} ${my}Q${mx + .08} ${my + .04} ${mx + .18} ${my - .07}`, null, .065) : f(`M${mx - mw} ${my - .03}Q${mx} ${my + .19} ${mx + mw} ${my - .03}Z`, '#a8433f', .055);
-      const vq = f(seite ? fr.s : fr.v, p.hf, 1.7 / R); g.save(); g.clip(vq); f('M-.72-.7Q-.3-.93 .3-.86', null, .13, '#ffffff66'); g.restore();
+      const vq = f(seite ? fr.s : fr.v, p.hf, 1.7 / R); if (fr.gv) f(seite ? fr.gs : fr.gv, '#ffb52e', 1.3 / R); g.save(); g.clip(vq); f('M-.72-.7Q-.3-.93 .3-.86', null, .13, '#ffffff66'); g.restore();
       if (seite && fr.sv) f(fr.sv, dunkel(p.hf, .9), 1.7 / R);
       if (p.haar === 'schweif') f(seite ? 'M.5-1.1L.82-.95L.98-.55L.7-.55L.42-.85Z' : 'M.55-1.12Q.85-1.1 1-.82L.78-.72Q.68-.9 .48-.96Z', '#f2c14e', 1.4 / R);
       g.restore();
@@ -113,7 +125,7 @@ const FRISUR = {
     g.restore();
   }
   // Jede Ansicht wird nur einmal gemalt und dann wiederverwendet
-  const lager = new Map(), BW = 116, BH = 124;
+  const lager = new Map(), BW = 116, BH = 134;
   function figur(g, x, y, id, dir, phase) {
     const p = PERSONEN[id], k = GR * (p.k || 1), ph = Math.round(phase * 3) / 3, blick = dir === 'right' ? 'left' : dir, s = id + blick + ph.toFixed(1);
     if (!lager.has(s)) lager.set(s, blatt(BW, BH, 2, c => { c.translate(BW / 2, BH - 6); male(c, p, blick, ph); }).c);
