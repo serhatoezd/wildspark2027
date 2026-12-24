@@ -4,10 +4,11 @@ bilderBereit.then(() => {
   const $ = s => document.querySelector(s), cv = $('#welt'), g = cv.getContext('2d'), SPEICHER = 'wildspark-welt';
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   setzePartner(ich.partner);
+  const istHeld = id => HELDEN.some(h => h.id === id); if (istHeld(ich.held)) setzeHeld(ich.held); else ich.held = null;
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
   ich.vx = ich.x; ich.vy = ich.y;
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner }; } catch {} return {}; }
+  function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, held: s.held }; } catch {} return {}; }
   // Partner: läuft immer auf das Feld, das ich gerade verlassen habe
   const er = { x: 0, y: 0, ax: 0, ay: 0, dir: 'down', schritt: 0, still: 0, jubel: -1e9 }, wer = () => STARTER.find(s => s.id === partnerId);
   const zuMir = () => { const x = ich.x - er.x, y = ich.y - er.y; return !x && !y ? 'down' : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; };
@@ -16,7 +17,7 @@ bilderBereit.then(() => {
     er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
-  const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId })); } catch {} };
+  const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, held: ich.held })); } catch {} };
 
   // Bilder einmal vormalen
   const boden = maleBoden(88), baeume = [maleTeil('baum', 2.2), maleTeil('apfel', 2.2), maleTeil('tanne', 2.1)], stein = maleTeil('stein', 1.08), busch = maleTeil('busch', 1.35), zaun = maleTeil('zaun', 2.1), schild = maleTeil('schild', .84), tor = maleTeil('tor', 3.3), gras = [maleGras(false), maleGras(true)], haus = HAEUSER.map(h => maleHaus(90, h));
@@ -32,6 +33,7 @@ bilderBereit.then(() => {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!wahl.hidden) { wahlTaste(e); return; }
+    if (!heldWahl.hidden) { heldTaste(e); return; }
     const d = tasten[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (d) { e.preventDefault(); if (!e.repeat) { weg(d); gedrueckt.push(d); tipp = d; halt(); } }
     else if (e.key === ' ' || e.key === 'Enter') { if (rede?.fragt) return; e.preventDefault(); if (!e.repeat) aktion(); }
@@ -91,12 +93,13 @@ bilderBereit.then(() => {
   function wasDa(x, y) { return wasIst(x, y) || (partnerDa(x, y) ? { partner: true, name: wer().name, text: [wer().partner[(Math.random() * 3) | 0]] } : undefined); }
   function sprich(o, danach) { rede = { o, i: 0, n: 0, danach }; rname.textContent = o.name || ''; rname.hidden = !o.name; $('#antwort').hidden = true; box.hidden = false; zeigeText(); }
   function aktion() {
-    if (!wahl.hidden) return;
+    if (!wahl.hidden || !heldWahl.hidden) return;
     if (rede) return weiter();
     if (ich.t < 1) return;
     const [a, b] = DIR[ich.dir], o = wasDa(ich.x + a, ich.y + b); if (!o) return;
     if (o.partner) { er.jubel = zeit; er.dir = zuMir(); }
     if (o.id === 'linde') lindeSpricht(o);
+    else if (o.id === 'zuhause') sprich(o, ja => ja && oeffneHeld());
     else if (STARTER.includes(o) && !partnerId) sprich({ name: o.name, text: [...o.text, 'Dr. Linde vor dem Labor kann dir mehr erzählen.'] });
     else sprich(o);
     const l = leute.find(l => l.id === o.id); if (l) { l.blick = { up: 'down', down: 'up', left: 'right', right: 'left' }[ich.dir]; l.bis = Infinity; rede.l = l; }
@@ -143,6 +146,20 @@ bilderBereit.then(() => {
     sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Es läuft dir ab jetzt hinterher. Dreh dich um und sprich es an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.'] }));
   });
   function zeigeAbzeichen() { const s = wer(), a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = s.typ; } }
+
+  // Spielfigur auswählen: beim ersten Start und später zu Hause
+  const heldWahl = $('#held'), helden = $('#helden'); let hNr = 0, hDanach = null;
+  helden.innerHTML = HELDEN.map(h => `<button style="background:${h.farbe}"><i style="background-image:url(bilder/${h.id}.webp)"></i><span>${h.name}</span></button>`).join('');
+  [...helden.children].forEach((b, i) => b.addEventListener('click', () => zeigeHeld(i)));
+  function zeigeHeld(i) { hNr = i; const h = HELDEN[i]; [...helden.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('#hinfo').textContent = `${h.name}: ${h.info}`; $('#hnimm').textContent = h.id === ich.held ? `Bei ${h.name} bleiben` : `Als ${h.name} spielen`; }
+  function oeffneHeld(danach) { loslassen(); hDanach = danach; heldWahl.hidden = false; $('#hzurueck').hidden = !ich.held; zeigeHeld(Math.max(0, HELDEN.findIndex(h => h.id === ich.held))); $('#hnimm').focus({ preventScroll: true }); }
+  function schliesseHeld() { heldWahl.hidden = true; document.activeElement?.blur(); }
+  function heldTaste(e) {
+    const d = tasten[e.key.length === 1 ? e.key.toLowerCase() : e.key], n = HELDEN.length, reihe = getComputedStyle(helden).gridTemplateColumns.split(' ').length;
+    if (d) { e.preventDefault(); zeigeHeld((hNr + { left: n - 1, right: 1, up: n - reihe, down: reihe }[d]) % n); } else if (e.key === 'Escape' && ich.held) schliesseHeld();
+  }
+  $('#hzurueck').addEventListener('click', schliesseHeld);
+  $('#hnimm').addEventListener('click', () => { const h = HELDEN[hNr], neu = h.id !== ich.held; ich.held = h.id; setzeHeld(h.id); sichern(); schliesseHeld(); if (neu) funken(ich.x + .5, ich.y + .3); hDanach?.(); });
 
   // Ortsname einblenden
   const ortEl = $('#ort'); let ort = '', ortUhr;
@@ -230,5 +247,7 @@ bilderBereit.then(() => {
     zeichne(); requestAnimationFrame(bildlauf);
   }
   $('#laden').remove(); ortPruefen(); zeigeAbzeichen();
-  if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst dein erstes Monster!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); requestAnimationFrame(bildlauf);
+  const begruesse = () => { if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst dein erstes Monster!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); };
+  if (ich.held) begruesse(); else oeffneHeld(begruesse);
+  requestAnimationFrame(bildlauf);
 }).catch(e => { const l = document.querySelector('#laden'); if (l) l.textContent = 'Die Bilder konnten nicht geladen werden. Bitte lade die Seite neu.'; console.error(e); });

@@ -1,11 +1,20 @@
 // Karte der ersten Gegend, ohne Anzeige. Läuft im Browser und in Node (Tests).
 const KW = 30, KH = 44;
 const HAEUSER = [
-  { id: 'zuhause', x: 5, y: 26, w: 5, h: 4, dach: '#d9705c', wand: '#f6e6c8', text: ['Dein Zuhause. Es riecht nach frischem Kuchen.'] },
+  { id: 'zuhause', x: 5, y: 26, w: 5, h: 4, dach: '#d9705c', wand: '#f6e6c8', text: ['Dein Zuhause. Es riecht nach frischem Kuchen.', 'Möchtest du dich umziehen und jemand anderes sein?'], frage: ['Ja, umziehen', 'Nein, passt so'] },
   { id: 'labor', x: 20, y: 25, w: 6, h: 5, dach: '#5b86b8', wand: '#eef0e6', text: ['Das Labor von Dr. Linde. Drinnen summt und blubbert es.', 'Die Tür ist noch zu.'] },
   { id: 'heilhaus', x: 19, y: 34, w: 5, h: 4, dach: '#e2a24a', wand: '#fbeedd', text: ['Das Heilhaus. Hier werden müde Monster bald wieder fit.', 'Es öffnet demnächst.'] },
 ];
 const tuer = h => ({ x: h.x + (h.w >> 1), y: h.y + h.h - 1 });
+// Spielfiguren zur Auswahl. Bilder: bilder/<id>.webp
+const HELDEN = [
+  { id: 'held1', name: 'Jaro', info: 'Immer gut gelaunt und nie müde.', farbe: '#f4b9a0' },
+  { id: 'held2', name: 'Kael', info: 'Bleibt cool, egal was passiert.', farbe: '#a9d3ee' },
+  { id: 'held3', name: 'Rusk', info: 'Wild, mutig und immer hungrig.', farbe: '#bfdc9a' },
+  { id: 'held4', name: 'Nox', info: 'Redet wenig, sieht alles.', farbe: '#cbbbe6' },
+  { id: 'held5', name: 'Zeph', info: 'Schnell wie der Blitz.', farbe: '#f8dc86' },
+  { id: 'held6', name: 'Luma', info: 'Ruhig, klug und lieb zu Monstern.', farbe: '#bfe6ea' },
+];
 const LEUTE = [
   { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Monster.', 'Tidrake, Lavimp und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },
   { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden liegt die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
@@ -73,4 +82,4 @@ function wasIst(x, y) {
   if (KARTE[y]?.[x] === '~') return { text: ['Das Wasser ist klar und kalt.'] };
 }
 const ortVon = y => ORTE.find(o => y <= o.bis).name;
-if (typeof module !== 'undefined') module.exports = { KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
+if (typeof module !== 'undefined') module.exports = { HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
