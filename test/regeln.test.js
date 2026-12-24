@@ -16,8 +16,8 @@ test('Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser', (
   assert.ok(R.wirkung('wasser', 'feuer') > 1 && R.wirkung('feuer', 'pflanze') > 1 && R.wirkung('pflanze', 'wasser') > 1);
   assert.ok(R.wirkung('feuer', 'wasser') < 1 && R.wirkung('pflanze', 'feuer') < 1 && R.wirkung('wasser', 'pflanze') < 1 && R.wirkung('feuer', 'feuer') < 1); assert.equal(R.wirkung('normal', 'feuer'), 1);
 });
-test('jeder Starter hat vier Attacken, jedes wilde Monster ein Bild', () => {
-  for (const s of STARTER) assert.equal(R.ATTACKEN[s.id].length, 4);
+test('jede Art hat vier Attacken, jedes wilde Monster ein Bild', () => {
+  for (const s of [...STARTER, ...R.WILDE]) assert.equal(R.ATTACKEN[s.id].length, 4);
   for (const w of R.WILDE) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', w.id + '.webp')), w.id);
 });
 test('Kämpfe auf der ersten Wiese sind mit vollem Partner gut zu schaffen', () => {
@@ -36,4 +36,16 @@ test('Erfahrung bringt Level und mehr KP, auch mehrere auf einmal', () => {
 test('kaputte Spielstände werden repariert', () => {
   const s = STARTER[1]; for (const k of [undefined, null, {}, { lvl: 'x', ep: 0, kp: 3 }, { lvl: 999, ep: 0, kp: 1 }]) assert.deepEqual(R.heilerStand(s, k), R.neuerStand(s));
   assert.equal(R.heilerStand(s, { lvl: 6, ep: 3, kp: 9999 }).kp, R.maxKP(s.werte, 6)); assert.equal(R.heilerStand(s, { lvl: 6, ep: 3, kp: 12 }).kp, 12);
+});
+test('Fangen wird leichter, je müder das Monster ist', () => {
+  const w = R.wildesMonster(16, () => .5), voll = R.fangChance(w); w.kp = Math.ceil(w.max / 2); const halb = R.fangChance(w); w.kp = 1; const kaum = R.fangChance(w);
+  assert.ok(voll >= .15 && voll < .4 && halb > voll + .2 && kaum > .8 && kaum <= .95, [voll, halb, kaum].join());
+});
+test('das Team wird aus dem Spielstand richtig gelesen', () => {
+  assert.deepEqual(R.heilesTeam(undefined, null), []); assert.deepEqual(R.heilesTeam(undefined, 'lavimp'), ['lavimp']);
+  assert.deepEqual(R.heilesTeam(['mosskit', 'lavimp', 'mosskit', 'quatsch', 'tidrake'], 'lavimp'), ['mosskit', 'lavimp']);
+});
+test('gefangene Monster auf niedrigem Level steigen auch auf', () => { const s = R.artVon('leafhog'), st = R.neuerStand(s, 3); assert.deepEqual(R.bekommeEP(s, st, 8), [4]); assert.equal(R.heilerStand(s, st).lvl, 4); });
+test('auch gefangene Monster können Kämpfe gewinnen', () => {
+  for (const s of R.WILDE) { const z = zufall(7); let g = 0; for (let i = 0; i < 1500; i++) g += kampf(s, R.neuerStand(s), 16, z).sieg; console.log(s.name, 'Siege', (g / 15).toFixed(1) + '%'); assert.ok(g / 1500 > .8, s.name + g); }
 });

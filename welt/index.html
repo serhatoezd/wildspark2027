@@ -17,7 +17,7 @@
 <button id="aktion">Reden</button>
 <p id="hilfe">Pfeiltasten: laufen, Umschalt: rennen, Leertaste: reden</p>
 <div id="rede" hidden><span id="name"></span><p id="text" aria-hidden="true"></p><div id="antwort" hidden><button></button><button></button></div></div>
-<div id="partner" hidden><img alt=""><b></b><span></span><i class="kp"><i></i></i></div>
+<button id="partner" aria-label="Team ansehen" hidden><img alt=""><b></b><span></span><i class="kp"><i></i></i></button>
 <section id="held" role="dialog" aria-modal="true" aria-labelledby="htitel" hidden>
   <h2 id="htitel">Wer möchtest du sein?</h2>
   <div id="helden"></div>
@@ -34,13 +34,20 @@
     <div class="reihe"><button id="nimm"></button><button id="spaeter">Noch überlegen</button></div>
   </div>
 </section>
+<section id="team" role="dialog" aria-modal="true" aria-labelledby="ttitel" hidden>
+  <h2 id="ttitel">Dein Team</h2>
+  <div class="tinhalt"><p>Tippe an, wer zuerst kämpfen soll.</p><div id="tliste"></div>
+    <p id="tglaeser"><svg viewBox="0 0 60 72" aria-hidden="true"><rect x="16" y="3" width="28" height="13" rx="4" fill="#b87a40" stroke="#33282c" stroke-width="4"/><path d="M14 17H46Q56 22 56 34V58Q56 69 45 69H15Q4 69 4 58V34Q4 22 14 17Z" fill="#cdeefabf" stroke="#33282c" stroke-width="4"/><path class="funke" d="M34 27L19 47H29L25 62L42 40H31Z" fill="#f2c14e" stroke="#33282c" stroke-width="3" stroke-linejoin="round"/><path d="M12 32V50" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg><span></span></p>
+    <h3 id="tbuch"></h3><div id="tarten"></div></div>
+  <div class="unten"><div class="reihe"><button id="tzu">Weiter geht’s</button></div></div>
+</section>
 <section id="kampf" aria-label="Kampf" hidden>
   <div id="arena"><canvas id="kbild"></canvas>
-    <div id="kheld"></div><img id="kwild" alt=""><canvas id="kmitte"></canvas><img id="kich" alt=""><canvas id="kvorn"></canvas><canvas id="kfx"></canvas>
+    <div id="kheld"></div><img id="kwild" alt=""><canvas id="kmitte"></canvas><img id="kich" alt=""><canvas id="kvorn"></canvas><div id="kglas" hidden><svg viewBox="0 0 60 72" aria-hidden="true"><rect x="16" y="3" width="28" height="13" rx="4" fill="#b87a40" stroke="#33282c" stroke-width="4"/><path d="M14 17H46Q56 22 56 34V58Q56 69 45 69H15Q4 69 4 58V34Q4 22 14 17Z" fill="#cdeefabf" stroke="#33282c" stroke-width="4"/><path class="funke" d="M34 27L19 47H29L25 62L42 40H31Z" fill="#f2c14e" stroke="#33282c" stroke-width="3" stroke-linejoin="round"/><path d="M12 32V50" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></div><canvas id="kfx"></canvas>
     <div id="twild" class="tafel"><p><b></b><span class="lvl"></span></p><div class="kp" role="img"><i></i></div></div>
     <div id="tich" class="tafel"><p><b></b><span class="lvl"></span></p><div class="kp" role="img"><i></i></div><p class="zahl"></p><div class="ep"><i></i></div></div>
   </div>
-  <div id="kunten"><p id="ktext" aria-live="polite"></p><button id="kflucht">Weglaufen</button><div id="kattacken"></div></div>
+  <div id="kunten"><p id="ktext" aria-live="polite"></p><div id="kattacken"></div><div id="kaktionen"><button id="kfang"><svg viewBox="0 0 60 72" aria-hidden="true"><rect x="16" y="3" width="28" height="13" rx="4" fill="#b87a40" stroke="#33282c" stroke-width="4"/><path d="M14 17H46Q56 22 56 34V58Q56 69 45 69H15Q4 69 4 58V34Q4 22 14 17Z" fill="#cdeefabf" stroke="#33282c" stroke-width="4"/><path class="funke" d="M34 27L19 47H29L25 62L42 40H31Z" fill="#f2c14e" stroke="#33282c" stroke-width="3" stroke-linejoin="round"/><path d="M12 32V50" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg><span></span></button><button id="kwechsel">Wechseln</button><button id="kflucht">Weglaufen</button></div></div>
 </section>
 <div id="blende"></div>
 <div id="ansage" class="vh" aria-live="polite"></div>

@@ -7,6 +7,12 @@ const ATTACKEN = {
   tidrake: [{ name: 'Rempler', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Wasserstrahl', el: 'wasser', staerke: 44, trifft: 95 }, { name: 'Flutwelle', el: 'wasser', staerke: 68, trifft: 70 }, { name: 'Wellenschild', el: 'wasser', staerke: 0, effekt: 'schutz', mal: 2, info: 'Schützt besser' }],
   lavimp: [{ name: 'Kratzer', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Glutball', el: 'feuer', staerke: 44, trifft: 95 }, { name: 'Lavawirbel', el: 'feuer', staerke: 68, trifft: 70 }, { name: 'Anheizen', el: 'feuer', staerke: 0, effekt: 'kraft', mal: 2, info: 'Greift stärker an' }],
   chompetal: [{ name: 'Kopfnuss', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Blattklinge', el: 'pflanze', staerke: 44, trifft: 95 }, { name: 'Schnappbiss', el: 'pflanze', staerke: 68, trifft: 70 }, { name: 'Sonnenbad', el: 'pflanze', staerke: 0, effekt: 'heilen', mal: 2, info: 'Heilt etwas KP' }],
+  leafhog: [{ name: 'Stupser', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Blattstachel', el: 'pflanze', staerke: 44, trifft: 95 }, { name: 'Eichelregen', el: 'pflanze', staerke: 68, trifft: 70 }, { name: 'Einigeln', el: 'pflanze', staerke: 0, effekt: 'schutz', mal: 2, info: 'Schützt besser' }],
+  mosskit: [{ name: 'Pfotenhieb', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Moosschlag', el: 'pflanze', staerke: 44, trifft: 95 }, { name: 'Blütensturm', el: 'pflanze', staerke: 68, trifft: 70 }, { name: 'Nickerchen', el: 'pflanze', staerke: 0, effekt: 'heilen', mal: 2, info: 'Heilt etwas KP' }],
+  bubbletoad: [{ name: 'Plumpser', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Blasenschuss', el: 'wasser', staerke: 44, trifft: 95 }, { name: 'Riesenblase', el: 'wasser', staerke: 68, trifft: 70 }, { name: 'Dicke Backen', el: 'wasser', staerke: 0, effekt: 'schutz', mal: 2, info: 'Schützt besser' }],
+  swirlsnail: [{ name: 'Schubser', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Strudel', el: 'wasser', staerke: 44, trifft: 95 }, { name: 'Sturmwelle', el: 'wasser', staerke: 68, trifft: 70 }, { name: 'Schneckenhaus', el: 'wasser', staerke: 0, effekt: 'schutz', mal: 2, info: 'Schützt besser' }],
+  embermoth: [{ name: 'Flügelschlag', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Funkenstaub', el: 'feuer', staerke: 44, trifft: 95 }, { name: 'Feuertanz', el: 'feuer', staerke: 68, trifft: 70 }, { name: 'Aufleuchten', el: 'feuer', staerke: 0, effekt: 'kraft', mal: 2, info: 'Greift stärker an' }],
+  coalchick: [{ name: 'Picker', el: 'normal', staerke: 36, trifft: 100 }, { name: 'Glutfeder', el: 'feuer', staerke: 44, trifft: 95 }, { name: 'Kohlenhagel', el: 'feuer', staerke: 68, trifft: 70 }, { name: 'Aufplustern', el: 'feuer', staerke: 0, effekt: 'kraft', mal: 2, info: 'Greift stärker an' }],
 };
 const WILDE = [
   { id: 'leafhog', name: 'Leafhog', el: 'pflanze', werte: { Kraft: 3, Angriff: 2, Tempo: 2 }, att: ['Stupser', 'Blattstachel'] },
@@ -18,10 +24,17 @@ const WILDE = [
 ];
 const START_LEVEL = 5, MAX_LEVEL = 30;
 const maxKP = (w, l) => 16 + w.Kraft * 3 + l * 3;
-const epBis = l => 12 + (l - START_LEVEL) * 9; // Erfahrung bis zum nächsten Level
+const epBis = l => Math.max(8, 12 + (l - START_LEVEL) * 9); // Erfahrung bis zum nächsten Level
 const epFuerSieg = l => 7 + l * 3;
-const neuerStand = s => ({ lvl: START_LEVEL, ep: 0, kp: maxKP(s.werte, START_LEVEL) });
-const heilerStand = (s, st) => { const g = st && Number.isInteger(st.lvl) && st.lvl >= START_LEVEL && st.lvl <= MAX_LEVEL && Number.isFinite(st.ep) && Number.isFinite(st.kp); return g ? { lvl: st.lvl, ep: Math.max(0, st.ep), kp: Math.max(1, Math.min(maxKP(s.werte, st.lvl), Math.round(st.kp))) } : neuerStand(s); };
+const neuerStand = (s, lvl = START_LEVEL) => ({ lvl, ep: 0, kp: maxKP(s.werte, lvl) });
+const heilerStand = (s, st) => { const g = st && Number.isInteger(st.lvl) && st.lvl >= 1 && st.lvl <= MAX_LEVEL && Number.isFinite(st.ep) && Number.isFinite(st.kp); return g ? { lvl: st.lvl, ep: Math.max(0, st.ep), kp: Math.max(0, Math.min(maxKP(s.werte, st.lvl), Math.round(st.kp))) } : neuerStand(s); };
+// Alle Monsterarten, die man haben kann: Starter und wilde
+const artVon = id => (typeof STARTER !== 'undefined' ? STARTER : require('./karte.js').STARTER).find(s => s.id === id) || WILDE.find(w => w.id === id);
+// Fangen mit Funkengläsern: je müder das Monster, desto leichter
+const MAX_GLAESER = 6;
+const fangChance = w => Math.max(.15, Math.min(.95, .32 + .6 * (1 - w.kp / w.max) - Math.max(0, w.lvl - 5) * .03));
+// Team aus dem Spielstand: der Starter ist immer dabei, jede Art höchstens einmal
+const heilesTeam = (team, starter) => { if (!starter) return []; const t = (Array.isArray(team) ? team : []).filter((id, i, a) => a.indexOf(id) === i && (id === starter || WILDE.some(w => w.id === id))); return t.includes(starter) ? t : [starter, ...t]; };
 // Kämpfer für einen Kampf; Stufen (schutz, kraft) gelten nur in diesem Kampf
 const kaempfer = (m, lvl, kp, attacken) => ({ id: m.id, name: m.name, el: m.el, lvl, max: maxKP(m.werte, lvl), kp: kp ?? maxKP(m.werte, lvl), ang: 8 + m.werte.Angriff + lvl, ver: 8 + m.werte.Kraft * .8 + lvl, tempo: m.werte.Tempo * 2 + lvl, schutz: 0, kraft: 0, att: attacken.map(a => ({ ...a, rest: a.mal ?? Infinity })) });
 const wildesMonster = (y, z) => { const m = WILDE[Math.floor(z() * WILDE.length)], lvl = (y < 9 ? 6 : 3) + Math.floor(z() * 3); return kaempfer(m, lvl, null, [{ name: m.att[0], el: 'normal', staerke: 26, trifft: 95 }, { name: m.att[1], el: m.el, staerke: 31, trifft: 90 }]); };
@@ -46,4 +59,4 @@ function bekommeEP(s, st, ep) {
   if (st.lvl === MAX_LEVEL) st.ep = 0;
   return neu;
 }
-if (typeof module !== 'undefined') module.exports = { ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
+if (typeof module !== 'undefined') module.exports = { artVon, MAX_GLAESER, fangChance, heilesTeam, ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
