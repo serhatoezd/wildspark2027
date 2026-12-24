@@ -215,7 +215,7 @@ bilderBereit.then(() => {
 
   // Kämpfe im hohen Gras
   let kampfAn = false, ruheSchritte = 4;
-  function heilen() { for (const id of team) stand[id].kp = maxKP(artVon(id, stand[id]).werte, stand[id].lvl); baelle = MAX_BAELLE; klang('heilen'); er.jubel = zeit; funken(er.x + .5, er.y + .4); sichern(); zeigeAbzeichen(); }
+  function heilen() { for (const id of team) stand[id].kp = maxKP(artVon(id, stand[id]).werte, stand[id].lvl); baelle = MAX_BAELLE; er.jubel = zeit; funken(er.x + .5, er.y + .4); sichern(); zeigeAbzeichen(); }
   async function begegnung(t) {
     kampfAn = true; loslassen(); const s = wer(), bl = $('#blende');
     if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
@@ -235,7 +235,7 @@ bilderBereit.then(() => {
   async function zeigeEntwicklung(alt) {
     loslassen(); const st = stand[partnerId], neu = entwickle(partnerId, st), a = $('#evoalt'), n = $('#evoneu'), tx = $('#evotext'), pause = ms => new Promise(ja => setTimeout(ja, ruhig ? 100 : ms)); delete st.nein; sichern();
     a.src = `bilder/${alt.id}.webp`; n.src = `bilder/${neu.id}.webp`; n.alt = neu.name; evo.className = neu.el; tx.textContent = `${alt.name} entwickelt sich ...`; $('#evozu').hidden = true; evo.hidden = false;
-    await Promise.all([a.decode(), n.decode()].map(p => p.catch(() => {}))); if (!ruhig) klang('entwicklung', { nach: 560 }); await pause(900); evo.classList.add('hell'); await pause(800);
+    await Promise.all([a.decode(), n.decode()].map(p => p.catch(() => {}))); await pause(900); evo.classList.add('hell'); await pause(800);
     if (!ruhig) for (let i = 0, d = 420; i < 13; i++, d = Math.max(70, d * .8)) { evo.classList.toggle('tausch', i % 2 === 0); await pause(d); }
     evo.classList.add('tausch', 'blitz'); await pause(420); evo.classList.remove('hell'); evo.classList.add('fertig'); tx.textContent = `Dein ${alt.name} ist jetzt ${neu.name}!`; zeigeAbzeichen(); er.jubel = zeit; await pause(700); $('#evozu').hidden = false; $('#evozu').focus({ preventScroll: true });
   }
@@ -243,7 +243,7 @@ bilderBereit.then(() => {
   // Siegerehrung mit Konfetti
   const pokal = $('#pokal');
   function zeigePokal() {
-    loslassen(); $('#pokal p').textContent = `${HELDEN.find(h => h.id === ich.held)?.name || 'Du'} und das Team haben die Arena gewonnen!`; $('#pteam').innerHTML = team.map(id => artVon(id, stand[id])).map(s => `<img src="bilder/${s.id}.webp" alt="${s.name}">`).join(''); pokal.hidden = false; klang('jubel'); $('#pzu').focus({ preventScroll: true });
+    loslassen(); $('#pokal p').textContent = `${HELDEN.find(h => h.id === ich.held)?.name || 'Du'} und das Team haben die Arena gewonnen!`; $('#pteam').innerHTML = team.map(id => artVon(id, stand[id])).map(s => `<img src="bilder/${s.id}.webp" alt="${s.name}">`).join(''); pokal.hidden = false; $('#pzu').focus({ preventScroll: true });
     if (ruhig) return; const c = $('#konfetti'), q = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight; const t = Array.from({ length: 130 }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height, v: 90 + Math.random() * 150, r: Math.random() * 6, f: ['#3454c4', '#35c4d7', '#ef7a5f', '#ffffff', '#5bb53a'][(Math.random() * 5) | 0] })); let a = performance.now();
     (function bild(n) { if (pokal.hidden) return; const d = Math.min(.05, (n - a) / 1000); a = n; q.clearRect(0, 0, c.width, c.height); for (const k of t) { k.y += k.v * d; k.r += d * 4; if (k.y > c.height + 20) k.y = -20; q.save(); q.translate(k.x + Math.sin(k.r) * 14, k.y); q.rotate(k.r); q.fillStyle = k.f; q.fillRect(-6, -4, 12, 8); q.restore(); } requestAnimationFrame(bild); })(a);
   }
@@ -253,7 +253,7 @@ bilderBereit.then(() => {
   function funken(x, y) { if (!ruhig) for (let i = 0; i < 18; i++) { const w = i / 18 * 6.28; sterne.push({ x, y, a: Math.cos(w) * (1.2 + Math.random()), b: Math.sin(w) * (1.2 + Math.random()), t: 0 }); } }
   function betritt() {
     sichern(); ortPruefen();
-    if (KARTE[ich.y][ich.x] === 'w') { klang('gras', { laut: .35 }); wackeln.set(ich.x + ',' + ich.y, zeit); if (!ruhig) for (let i = 0; i < 5; i++) blaetter.push({ x: ich.x + .5, y: ich.y + .5, a: (Math.random() - .5) * 2.4, b: -1.4 - Math.random(), t: 0, r: Math.random() * 6 }); if (partnerId && --ruheSchritte < 0 && Math.random() < .13) begegnung(); }
+    if (KARTE[ich.y][ich.x] === 'w') { wackeln.set(ich.x + ',' + ich.y, zeit); if (!ruhig) for (let i = 0; i < 5; i++) blaetter.push({ x: ich.x + .5, y: ich.y + .5, a: (Math.random() - .5) * 2.4, b: -1.4 - Math.random(), t: 0, r: Math.random() * 6 }); if (partnerId && --ruheSchritte < 0 && Math.random() < .13) begegnung(); }
   }
   let gedreht = 0;
   function bewege(dt) {

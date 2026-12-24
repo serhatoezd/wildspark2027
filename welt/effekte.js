@@ -90,7 +90,7 @@
     async biss(a, b, n = 1) {
       dunkel(520 + n * 330); for (let i = 0; i < n; i++) {
         const w = n > 1 ? [-.45, .4, 0][i] : 0, s = b.m * .72, halb = (g, sg, auf) => { g.save(); g.rotate(sg * auf); g.scale(1, sg); g.beginPath(); g.moveTo(-s, 0); g.bezierCurveTo(-s * .95, -s * .95, s * .7, -s * 1.05, s * .92, -s * .1); g.lineTo(s * .9, 0); g.closePath(); g.fillStyle = '#e2517f'; g.fill(); g.lineWidth = 5; g.strokeStyle = INKF; g.stroke(); g.fillStyle = '#ffd3e0'; for (const [x, y, k] of [[-.4, -.5, .1], [.1, -.62, .13], [.48, -.42, .08]]) { g.beginPath(); g.arc(x * s, y * s, k * s, 0, TAU); g.fill(); } g.fillStyle = '#fffaf0'; g.lineWidth = 3; for (let q = 0; q < 6; q++) { const x = -s * .72 + q * s * .29; g.beginPath(); g.moveTo(x, -3); g.lineTo(x + s * .13, s * .24); g.lineTo(x + s * .26, -3); g.closePath(); g.fill(); g.stroke(); } g.restore(); };
-        klang('biss', { nach: 230 }); await szene(300, (g, p) => { const auf = 1.05 * (1 - p * p * p) + .02; g.globalAlpha = Math.min(1, p * 6); g.translate(b.x, b.y); g.rotate(w); g.save(); g.fillStyle = '#7a1f3f'; g.beginPath(); g.ellipse(-s * .2, 0, s * .75 * (1 - p * .4), s * .7 * (1 - p), 0, 0, TAU); g.fill(); g.restore(); halb(g, 1, auf * .55); halb(g, -1, auf * .55); });
+        await szene(300, (g, p) => { const auf = 1.05 * (1 - p * p * p) + .02; g.globalAlpha = Math.min(1, p * 6); g.translate(b.x, b.y); g.rotate(w); g.save(); g.fillStyle = '#7a1f3f'; g.beginPath(); g.ellipse(-s * .2, 0, s * .75 * (1 - p * .4), s * .7 * (1 - p), 0, 0, TAU); g.fill(); g.restore(); halb(g, 1, auf * .55); halb(g, -1, auf * .55); });
         if (i < n - 1) { einschlag(b, 'pflanze', .4); ruettle(6); szene(110, g => { g.translate(b.x, b.y); g.rotate(w); halb(g, 1, .01); halb(g, -1, .01); }); await warte(110); } else szene(170, (g, p) => { g.globalAlpha = 1 - p; g.translate(b.x, b.y); g.rotate(w); halb(g, 1, .01 + p * .2); halb(g, -1, .01 + p * .2); });
       }
     },
@@ -98,7 +98,7 @@
     async sturm(a, b) { await szene(900, (g, p) => { for (let i = 0; i < 4; i++) { const w = p * 16 + i * 1.57, h = r(0, 1), R = b.m * (.25 + h * .5) * (1.1 - p * .2); neu({ x: b.x + Math.cos(w) * R, y: b.y + b.m * (.45 - h * 1.1), vx: -Math.sin(w) * b.m * 1.4, vy: r(-40, 10), form: i % 2 ? 'blatt' : 'bluete', s: r(.05, .09) * b.m, farbe: i % 2 ? wahl(F.pflanze) : wahl(['#ffffff', '#ffd3e0', '#ffe28a']), dreh: w, vd: 9, zeit: 340 }); } }); },
   };
   const GROSS = { Flutwelle: 'welle', Sturmflut: 'welle', Tsunami: 'welle', Sturmwelle: 'welle', Riesenblase: 'blase', Lavawirbel: 'feuerkreis', Lavafaust: 'ausbruch', Vulkanausbruch: 'ausbruch', Feuertanz: 'feuerkreis', Kohlenhagel: 'hagel', Eichelregen: 'regen', 'Blütensturm': 'sturm', Schnappbiss: 'biss', Doppelbiss: 'biss', Dschungelwut: 'biss' }, BISSE = { Doppelbiss: 2, Dschungelwut: 3 };
-  const istGross = a => a.name in GROSS; globalThis.attackenArt = a => GROSS[a.name];
+  const istGross = a => a.name in GROSS;
 
   const beweg = (e, bilder, dauer, easing = 'ease-out') => e.animate(bilder, { duration: dauer, easing }).finished.catch(() => {});
   const ruettle = s => beweg(arena, [0, 1, -.8, .6, -.4, .2, 0].map((k, i) => ({ transform: `translate(${k * s}px,${(i % 2 ? -k : k) * s * .6}px)` })), 340, 'linear');
@@ -123,8 +123,8 @@
     },
     // Spark kommt aus einem Sparkball
     async ausBall(e, ball, seite) {
-      const z = mitte(e), g = Math.max(44, z.m * .24), y = e.offsetTop + e.offsetHeight; ball.style.cssText = `width:${g}px;left:${z.x - g / 2}px;top:${y - g * 1.1}px`; ball.className = ''; ball.hidden = false; e.style.opacity = 0; klang('wurf', { laut: .4 });
-      await beweg(ball, [{ transform: `translate(${seite * (arena.clientWidth * .45)}px,${-z.m * .25}px) rotate(${seite * 620}deg)` }, { transform: `translate(${seite * z.m * .4}px,${-z.m * .75}px) rotate(${seite * 260}deg)`, offset: .55 }, { transform: 'none' }], 430, 'linear'); ball.className = 'offen'; klang('ball', { laut: .8 }); einschlag({ x: z.x, y: y - g * .5, m: z.m * .7 }, 'normal', 0); await warte(110); e.style.opacity = '';
+      const z = mitte(e), g = Math.max(44, z.m * .24), y = e.offsetTop + e.offsetHeight; ball.style.cssText = `width:${g}px;left:${z.x - g / 2}px;top:${y - g * 1.1}px`; ball.className = ''; ball.hidden = false; e.style.opacity = 0;
+      await beweg(ball, [{ transform: `translate(${seite * (arena.clientWidth * .45)}px,${-z.m * .25}px) rotate(${seite * 620}deg)` }, { transform: `translate(${seite * z.m * .4}px,${-z.m * .75}px) rotate(${seite * 260}deg)`, offset: .55 }, { transform: 'none' }], 430, 'linear'); ball.className = 'offen'; einschlag({ x: z.x, y: y - g * .5, m: z.m * .7 }, 'normal', 0); await warte(110); e.style.opacity = '';
       await beweg(e, [{ transform: 'translateY(38%) scale(.08)', filter: 'brightness(8)' }, { transform: 'translateY(-6%) scale(1.07)', filter: 'brightness(3)', offset: .62 }, { transform: 'none', filter: 'none' }], 420); ball.hidden = true;
     },
     staub: e => { const z = mitte(e), y = e.offsetTop + e.offsetHeight * .97; for (let i = 0; i < 14; i++) neu({ x: z.x + r(-.3, .3) * z.m, y, vx: r(-1.2, 1.2) * z.m, vy: -r(.05, .5) * z.m, bremse: 3, s: r(.03, .07) * z.m, s2: r(.08, .14) * z.m, farbe: '#efe2bd', alpha: .75, rand: false, zeit: r(300, 600) }); },
