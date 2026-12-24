@@ -9,17 +9,17 @@
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner }; } catch {} return {}; }
   // Partner: läuft immer auf das Feld, das ich gerade verlassen habe
-  const er = { x: 0, y: 0, ax: 0, ay: 0, links: true, jubel: -1e9 }, wer = () => STARTER.find(s => s.id === partnerId);
+  const er = { x: 0, y: 0, ax: 0, ay: 0, dir: 'down', schritt: 0, still: 0, jubel: -1e9 }, wer = () => STARTER.find(s => s.id === partnerId);
+  const zuMir = () => { const x = ich.x - er.x, y = ich.y - er.y; return !x && !y ? 'down' : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; };
   function stellePartner() {
     const [a, b] = DIR[ich.dir], n = [[-a, -b], [b, a], [-b, -a], [a, b]].find(([i, j]) => frei(ich.x + i, ich.y + j)) || [0, 0];
-    er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.links = n[0] >= 0;
+    er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
   const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId })); } catch {} };
 
   // Bilder einmal vormalen
   const S = 128, boden = maleBoden(88), baeume = [0, 1, 2].map(a => maleBaum(S, a)), stein = maleStein(S), zaun = maleZaun(S), schild = maleSchild(S), tor = maleTor(S), gras = [0, 1, 2].map(a => [maleGras(S, false, a), maleGras(S, true, a)]), art = (x, y) => { const s = Math.sin(x * 91.7 + y * 47.3) * 9871.3; return Math.floor((s - Math.floor(s)) * 3); }, haus = HAEUSER.map(h => maleHaus(110, h));
-  const bild = Object.fromEntries(STARTER.map(s => { const i = new Image(); i.src = `bilder/${s.id}.webp`; return [s.id, i]; }));
   let B = 0, H = 0, F = 48, dpr = 1;
   function groesse() { dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; cv.width = B * dpr; cv.height = H * dpr; F = Math.max(Math.min(68, Math.max(40, Math.min(B / 9, H / 9.5))), B / KW, H / KH); }
   addEventListener('resize', groesse); groesse();
@@ -59,7 +59,7 @@
     if (rede) return weiter();
     if (ich.t < 1) return;
     const [a, b] = DIR[ich.dir], o = wasDa(ich.x + a, ich.y + b); if (!o) return;
-    if (o.partner) er.jubel = zeit;
+    if (o.partner) { er.jubel = zeit; er.dir = zuMir(); }
     if (o.id === 'linde') lindeSpricht(o);
     else if (STARTER.includes(o) && !partnerId) sprich({ name: o.name, text: [...o.text, 'Dr. Linde vor dem Labor kann dir mehr erzählen.'] });
     else sprich(o);
@@ -134,13 +134,9 @@
       const [a, b] = DIR[d]; if (!frei(ich.x + a, ich.y + b)) return;
       if (gesperrt(ich.x + a, ich.y + b) && ich.y > ich.y + b) { loslassen(); sprich({ name: 'Dr. Linde', text: ['Warte! Ohne Partner ist es im hohen Gras zu gefährlich.', 'Komm zuerst zu mir vor das Labor im Dorf.'] }); return; }
       if (ich.steht && zeit - gedreht < 90) return; // kurzer Tipp dreht nur um
-      er.ax = er.x; er.ay = er.y; er.x = ich.x; er.y = ich.y; if (er.x !== er.ax) er.links = er.x < er.ax;
+      er.ax = er.x; er.ay = er.y; er.x = ich.x; er.y = ich.y; er.schritt++; { const x = er.x - er.ax, y = er.y - er.ay; if (x || y) er.dir = x ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; }
       ich.x += a; ich.y += b; ich.t = 0;
     }
-  }
-  function monster(id, x, y, w, links, atem, hoch) {
-    const b = bild[id]; ell(g, x, y - .04, w * .32, w * .09); g.fillStyle = '#26352c48'; g.fill(); if (!b.complete || !b.naturalWidth) return;
-    const h = w * b.naturalHeight / b.naturalWidth * (1 + atem); g.save(); g.translate(x, y - hoch); if (!links) g.scale(-1, 1); g.drawImage(b, -w / 2, -h, w, h); g.restore();
   }
   function zeichne() {
     const px = ich.vx + .5, py = ich.vy + .5, bw = B / F, bh = H / F;
@@ -164,11 +160,15 @@
     HAEUSER.forEach((h, i) => dinge.push([h.y + h.h, () => g.drawImage(haus[i].c, h.x - .3, h.y - .7, haus[i].w, haus[i].h)]));
     dinge.push([1.9, () => g.drawImage(tor.c, 19.8, -.4, tor.w, tor.h)]);
     for (const s of SCHILDER) dinge.push([s.y + .95, () => g.drawImage(schild.c, s.x, s.y, 1, 1)]);
-    for (const [i, s] of STARTER.entries()) if (s.id !== partnerId) dinge.push([s.y + .9, () => monster(s.id, s.x + .5, s.y + .9, 1.55, true, ruhig ? 0 : Math.sin(zeit / 420 + i * 2) * .025, 0)]);
+    for (const [i, s] of STARTER.entries()) if (s.id !== partnerId) {
+      const n = Math.floor(zeit / 2600 + i * 1.7), blick = ruhig ? 'down' : ['down', 'left', 'down', 'right', 'down'][(n * 3 + i) % 5];
+      dinge.push([s.y + .85, () => kleinesMonster(g, s.id, s.x + .5, s.y + .85, blick, 0, 0, ruhig ? 0 : Math.sin(zeit / 380 + i * 2) * .02)]);
+    }
     if (partnerId) {
-      const x = er.ax + (er.x - er.ax) * ich.t, y = er.ay + (er.y - er.ay) * ich.t, j = (zeit - er.jubel) / 260, lauf = ich.t < 1;
-      const hoch = ruhig ? 0 : lauf ? Math.abs(Math.sin(ich.t * Math.PI)) * .1 : j < 3 ? Math.abs(Math.sin(j * Math.PI)) * .28 : 0;
-      dinge.push([y + .84, () => monster(partnerId, x + .5, y + .86, 1.2, er.links, ruhig || lauf ? 0 : Math.sin(zeit / 420) * .025, hoch)]);
+      const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * .1, y = fy + (fy - ich.vy) * .28, j = (zeit - er.jubel) / 260;
+      if (ich.t < 1) er.still = zeit; else if (zeit - er.still > 700) er.dir = zuMir();
+      const ph = lauf ? Math.sin(t * Math.PI) * (er.schritt % 2 ? 1 : -1) : 0, hoch = !ruhig && !lauf && j < 3 ? Math.abs(Math.sin(j * Math.PI)) * .28 : 0;
+      dinge.push([y + .84, () => kleinesMonster(g, partnerId, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);
     }
     for (const l of leute) { if (zeit > (l.bis ?? 0)) { l.blick = l.dir; if (Math.random() < .5) l.blick = ['left', 'right', 'down', l.dir][(Math.random() * 4) | 0]; l.bis = zeit + 1800 + Math.random() * 3000; } dinge.push([l.y + .85, () => { if (l.id === 'bruno' && l.blick === 'up') { g.beginPath(); g.moveTo(l.x + .7, l.y + .3); g.lineTo(l.x + 1.05, l.y - .75); g.strokeStyle = '#6b4a30'; g.lineWidth = .05; g.stroke(); g.beginPath(); g.moveTo(l.x + 1.05, l.y - .75); g.lineTo(l.x + 1.05, l.y - .35); g.strokeStyle = '#ffffffb0'; g.lineWidth = .015; g.stroke(); ell(g, l.x + 1.05, l.y - .33, .05, .05); malt(g, '#e8705a', INK, .015); } figur(g, l.x + .5, l.y + .85, l.id, l.blick, 0); }]); }
     const phase = ich.t < 1 ? Math.sin(ich.t * Math.PI) * (ich.schritt % 2 ? 1 : -1) : 0;
