@@ -18,7 +18,7 @@ test('Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser', (
 });
 test('jede Art hat vier Attacken, jedes wilde Monster ein Bild', () => {
   for (const s of [...STARTER, ...R.WILDE]) assert.equal(R.ATTACKEN[s.id].length, 4);
-  for (const w of R.WILDE) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', w.id + '.webp')), w.id);
+  for (const w of [...STARTER, ...R.WILDE]) for (const t of ['', '-hinten']) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', w.id + t + '.webp')), w.id + t);
 });
 test('Kämpfe auf der ersten Wiese sind mit vollem Partner gut zu schaffen', () => {
   for (const s of STARTER) { const z = zufall(42); let g = 0, r = 0, k = 0; for (let i = 0; i < 3000; i++) { const e = kampf(s, R.neuerStand(s), 16, z); g += e.sieg; r += e.runden; k += e.kp / e.max; }

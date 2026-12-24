@@ -75,12 +75,12 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 .normal{--el:#e9e1cf;--tief:#6b6152}
 #kampf{position:fixed;inset:0;z-index:4;overflow:hidden;background:#2f8a45;touch-action:manipulation}
 #arena{position:absolute;inset:0}#arena canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;pointer-events:none}
-#kwild,#kich{position:absolute;object-fit:contain;object-position:bottom}#kich{scale:-1 1}
+#kwild,#kich{position:absolute;object-fit:contain;object-position:bottom}
 .tafel{position:absolute;width:min(calc(50% - 15px),300px);background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:6px 12px 9px;line-height:1.2}
 .tafel::before{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:var(--el);border-radius:10px 0 0 10px}
 .tafel p{margin:0;display:flex;justify-content:space-between;gap:8px;font-size:15px}.tafel b{font-size:17px}.tafel .kp{margin-top:4px}.tafel .zahl{justify-content:flex-end;font-size:14px;margin-top:3px}
-#tich{left:10px;top:10px}#twild{right:10px;top:10px}
-@media(min-width:1100px){#tich{left:calc(50% - 540px)}#twild{right:calc(50% - 540px)}}
+#twild{left:10px;top:10px}#tich{right:10px;bottom:300px}
+@media(min-width:1100px){#twild{left:calc(50% - 540px)}#tich{right:calc(50% - 540px)}}
 .ep{height:6px;border-radius:4px;background:#d9d2c4;margin-top:3px;overflow:hidden}.ep i{display:block;height:100%;background:#3f8fd6;transition:width .5s}
 #kunten{position:absolute;left:50%;bottom:10px;translate:-50%;width:calc(100% - 20px);max-width:1080px;display:grid;align-items:center;gap:9px 12px;padding:10px 12px 12px;background:var(--paper);border:4px solid var(--ink);border-radius:20px}
 #ktext{margin:0;font-size:18px;line-height:1.3;font-weight:800;min-height:2.6em;display:grid;align-content:center}
@@ -117,5 +117,5 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 @keyframes jubel{30%,80%{translate:0 -26px}55%{translate:0}}
 #blende{position:fixed;inset:0;z-index:5;pointer-events:none;background:#fff;opacity:0}#blende.an{animation:blende .5s}
 @keyframes blende{0%,50%{opacity:0}25%,75%,100%{opacity:1}}
-@media(max-height:480px){#kunten{bottom:6px;padding:5px 8px 7px;gap:4px 8px;border-width:3px}#ktext{font-size:16px;min-height:1.4em}#kaktionen button{min-height:36px;padding:2px 12px;font-size:14px}#kfang svg{height:22px}#kattacken{max-height:104px}#kattacken{gap:7px}#kattacken button{min-height:46px;padding:3px 9px}#kattacken b{font-size:15px}#kattacken small{font-size:12.5px}.tafel{width:24%;padding:3px 10px 6px 14px}.tafel b{font-size:15px}.tafel p{font-size:13px}#twild{right:6px}#tich{left:6px}.tafel .zahl{margin-top:0;font-size:13px}}
+@media(max-height:480px){#kunten{bottom:6px;padding:5px 8px 7px;gap:4px 8px;border-width:3px}#ktext{font-size:16px;min-height:1.4em}#kaktionen button{min-height:36px;padding:2px 12px;font-size:14px}#kfang svg{height:22px}#kattacken{max-height:104px}#kattacken{gap:7px}#kattacken button{min-height:46px;padding:3px 9px}#kattacken b{font-size:15px}#kattacken small{font-size:12.5px}.tafel{width:24%;padding:3px 10px 6px 14px}.tafel b{font-size:15px}.tafel p{font-size:13px}#twild{left:6px}#tich{right:6px}.tafel .zahl{margin-top:0;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#kampf *{animation:none!important;transition:none!important}#blende{display:none}}

@@ -11,12 +11,12 @@
   // Figuren passend zur Bildschirmgröße aufstellen, dann den Kampfplatz malen
   let platz = null;
   function stelleAuf() {
-    const w = feld.clientWidth, h = feld.clientHeight, hf = h - $('#kunten').offsetHeight - 10, breit = Math.min(w, 1250), l = (w - breit) / 2, m = Math.round(Math.min(breit * .42, hf * (h <= 480 ? .62 : .5), 360));
-    const p = { wild: { x: l + breit * .74, y: hf * .68 }, ich: { x: l + breit * (w > 640 ? .37 : .33), y: hf * .95 } };
-    if (h <= 480 && w > 560) { p.wild = { x: w * .65, y: hf * .84 }; p.ich = { x: w * .45, y: hf * .97 }; } // Handy quer: zwischen den Schildern
+    const w = feld.clientWidth, h = feld.clientHeight, unten = $('#kunten').offsetHeight, hf = h - unten - 10, breit = Math.min(w, 1250), l = (w - breit) / 2, quer = h <= 480;
+    const m = Math.round(Math.min(breit * .4, hf * (quer ? .6 : .43), 330)), mi = Math.round(Math.min(breit * .56, hf * (quer ? .86 : .62), 470));
+    const wild = { x: l + breit * (quer ? .68 : .735), y: hf * (quer ? .72 : .56) }, ich = { x: l + Math.max(mi * .5 + 6, breit * .29), y: hf + (quer ? 4 : 6) };
     const setze = (e, q, b) => { e.style.width = e.style.height = b + 'px'; e.style.left = q.x - b / 2 + 'px'; e.style.top = q.y - b + 'px'; };
-    setze($('#kwild'), p.wild, m); setze($('#kich'), p.ich, Math.round(m * 1.06));
-    maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kmitte'), $('#kvorn'), { w, h, hf, m, ...p, el: platz.el, elw: platz.elw, saat: platz.saat });
+    setze($('#kwild'), wild, m); setze($('#kich'), ich, mi); $('#tich').style.bottom = unten + 22 + 'px';
+    maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kmitte'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat });
     const d = Math.min(devicePixelRatio || 1, 2); fx.width = w * d; fx.height = h * d;
   }
   addEventListener('resize', () => { if (!feld.hidden) stelleAuf(); });
@@ -41,7 +41,7 @@
   const hinweis = (a, w) => { if (a.mal) return a.rest ? `${a.info} · noch ${a.rest}×` : 'aufgebraucht'; const k = wirkung(a.el, w.el); return (k > 1 ? 'Sehr stark!' : k < 1 ? 'Wirkt schwach' : 'Stärke ' + a.staerke) + (a.trifft < 90 ? ' · riskant' : ''); };
   const knopf = (klasse, oben, unten, wert, aus) => { const b = document.createElement('button'); b.className = klasse; b.disabled = aus; b.innerHTML = '<b></b><small></small>'; b.children[0].textContent = oben; b.children[1].textContent = unten; b.addEventListener('click', () => wahlJa?.(wert)); knoepfe.append(b); };
   const fang = $('#kfang'), wechsel = $('#kwechsel'), aktionen = $('#kaktionen');
-  const bild = id => `bilder/${ATTACKEN[id] && WILDE.some(w => w.id === id) ? id : id + '-seite'}.webp`;
+  const vonHinten = id => `bilder/${id}-hinten.webp`;
   function maleKnoepfe(ich, w, lage) {
     knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el, a.name, hinweis(a, w), a, !a.rest));
     const da = lage.team.includes(w.id); fang.querySelector('span').textContent = da ? 'Hast du schon' : `Fangen (${lage.baelle})`; fang.disabled = da || !lage.baelle;
@@ -90,12 +90,12 @@
   globalThis.kaempfe = async lage => {
     const { team, stand } = lage, w = wildesMonster(lage.y, z), ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild'), drin = new Map();
     let ich, s, st;
-    const hole = id => { if (ich) { ich.schutz = ich.kraft = 0; } s = artVon(id); st = stand[id]; ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[id]); drin.set(id, ich); ei.src = bild(id); ei.alt = s.name; ei.className = ''; ti.className = 'tafel ' + s.el; };
+    const hole = id => { if (ich) { ich.schutz = ich.kraft = 0; } s = artVon(id); st = stand[id]; ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[id]); drin.set(id, ich); ei.src = vonHinten(id); ei.alt = s.name; ei.className = ''; ti.className = 'tafel ' + s.el; };
     const merke = () => { st.kp = ich.kp; };
     zeige = () => { balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); };
     const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; await ei.decode().catch(() => {}); zeige(); await laeuft(ei, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 380 }); await sag(`Los, ${s.name}!`); };
     hole(team.find(id => stand[id].kp > 0) || team[0]);
-    ew.src = bild(w.id); ew.alt = w.name; ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kball').hidden = true; tw.className = 'tafel ' + w.el; ew.className = ''; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: ortFuer(lage.x, lage.y), zeit: zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el };
+    ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.cancel()); $('#kball').hidden = true; tw.className = 'tafel ' + w.el; ew.className = ''; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { art: ortFuer(lage.x, lage.y), zeit: zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el };
     feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); feld.classList.add('los'); await pause(600); feld.classList.remove('los');
     let ende; const wildDran = () => zug(wildWahl(w, ich, z), w, ich, ew, ei, 'zurueck');
     await sag(`Ein wildes ${w.name} raschelt aus dem Gras!`);
