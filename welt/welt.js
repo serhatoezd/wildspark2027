@@ -8,7 +8,9 @@ bilderBereit.then(() => {
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
   ich.vx = ich.x; ich.vy = ich.y;
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, held: s.held }; } catch {} return {}; }
+  function laden() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, held: s.held, stand: s.stand }; } catch {} return {}; }
+  // Level, Erfahrung und KP merkt sich jeder Starter einzeln
+  const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])]));
   // Partner: läuft immer auf das Feld, das ich gerade verlassen habe
   const er = { x: 0, y: 0, ax: 0, ay: 0, dir: 'down', schritt: 0, still: 0, jubel: -1e9 }, wer = () => STARTER.find(s => s.id === partnerId);
   const zuMir = () => { const x = ich.x - er.x, y = ich.y - er.y; return !x && !y ? 'down' : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; };
@@ -17,7 +19,7 @@ bilderBereit.then(() => {
     er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
-  const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, held: ich.held })); } catch {} };
+  const sichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, held: ich.held, stand })); } catch {} };
 
   // Bilder einmal vormalen
   const boden = maleBoden(88), baeume = [maleTeil('baum', 2.2), maleTeil('apfel', 2.2), maleTeil('tanne', 2.1)], stein = maleTeil('stein', 1.08), busch = maleTeil('busch', 1.35), zaun = maleTeil('zaun', 2.1), schild = maleTeil('schild', .84), tor = maleTeil('tor', 3.3), gras = [maleGras(false), maleGras(true)], haus = HAEUSER.map(h => maleHaus(90, h));
@@ -32,6 +34,7 @@ bilderBereit.then(() => {
   const weg = d => { const i = gedrueckt.indexOf(d); if (i >= 0) gedrueckt.splice(i, 1); };
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (kampfAn) { kampfTaste(e); return; }
     if (!wahl.hidden) { wahlTaste(e); return; }
     if (!heldWahl.hidden) { heldTaste(e); return; }
     const d = tasten[e.key.length === 1 ? e.key.toLowerCase() : e.key];
@@ -93,12 +96,13 @@ bilderBereit.then(() => {
   function wasDa(x, y) { return wasIst(x, y) || (partnerDa(x, y) ? { partner: true, name: wer().name, text: [wer().partner[(Math.random() * 3) | 0]] } : undefined); }
   function sprich(o, danach) { rede = { o, i: 0, n: 0, danach }; rname.textContent = o.name || ''; rname.hidden = !o.name; $('#antwort').hidden = true; box.hidden = false; zeigeText(); }
   function aktion() {
-    if (!wahl.hidden || !heldWahl.hidden) return;
+    if (kampfAn || !wahl.hidden || !heldWahl.hidden) return;
     if (rede) return weiter();
     if (ich.t < 1) return;
     const [a, b] = DIR[ich.dir], o = wasDa(ich.x + a, ich.y + b); if (!o) return;
     if (o.partner) { er.jubel = zeit; er.dir = zuMir(); }
     if (o.id === 'linde') lindeSpricht(o);
+    else if (o.id === 'heilhaus' && partnerId) sprich({ name: 'Heilhaus', text: [`Willkommen! Wir kümmern uns um ${wer().name}.`, `${wer().name} ist wieder topfit!`] }, heilen);
     else if (o.id === 'zuhause') sprich(o, ja => ja && oeffneHeld());
     else if (STARTER.includes(o) && !partnerId) sprich({ name: o.name, text: [...o.text, 'Dr. Linde vor dem Labor kann dir mehr erzählen.'] });
     else sprich(o);
@@ -143,9 +147,9 @@ bilderBereit.then(() => {
   $('#nimm').addEventListener('click', () => {
     const s = STARTER[gewaehlt], neu = s.id !== partnerId; schliesseWahl(); if (!neu) return;
     setzePartner(s.id); stellePartner(); sichern(); zeigeAbzeichen(); er.jubel = zeit; funken(er.x + .5, er.y + .4);
-    sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Es läuft dir ab jetzt hinterher. Dreh dich um und sprich es an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.'] }));
+    sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Es läuft dir ab jetzt hinterher. Dreh dich um und sprich es an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Monster. Wird ${s.name} müde, bring es ins Heilhaus mit dem Herz auf dem Dach.`] }));
   });
-  function zeigeAbzeichen() { const s = wer(), a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = s.typ; } }
+  function zeigeAbzeichen() { const s = wer(), a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; a.querySelector('b').textContent = s.name; const st = stand[s.id], p = st.kp / maxKP(s.werte, st.lvl), b = a.querySelector('.kp i'); a.querySelector('span').textContent = 'Level ' + st.lvl; b.style.width = p * 100 + '%'; b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; } }
 
   // Spielfigur auswählen: beim ersten Start und später zu Hause
   const heldWahl = $('#held'), helden = $('#helden'); let hNr = 0, hDanach = null;
@@ -165,12 +169,22 @@ bilderBereit.then(() => {
   const ortEl = $('#ort'); let ort = '', ortUhr;
   function ortPruefen() { const o = ortVon(ich.y); if (o === ort) return; ort = o; ortEl.textContent = o; ortEl.classList.add('da'); clearTimeout(ortUhr); ortUhr = setTimeout(() => ortEl.classList.remove('da'), 2400); }
 
+  // Kämpfe im hohen Gras
+  let kampfAn = false, ruheSchritte = 4;
+  function heilen() { const s = wer(); stand[s.id].kp = maxKP(s.werte, stand[s.id].lvl); er.jubel = zeit; funken(er.x + .5, er.y + .4); sichern(); zeigeAbzeichen(); }
+  async function begegnung() {
+    kampfAn = true; loslassen(); const s = wer(), bl = $('#blende');
+    if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
+    const e = await kaempfe(s, stand[s.id], ich.y); kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
+    if (e === 'niederlage') { const h = HAEUSER.find(h => h.id === 'heilhaus'), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [`Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser.'] }); }
+    sichern();
+  }
   const wackeln = new Map(), blaetter = [];
   const sterne = [];
   function funken(x, y) { if (!ruhig) for (let i = 0; i < 18; i++) { const w = i / 18 * 6.28; sterne.push({ x, y, a: Math.cos(w) * (1.2 + Math.random()), b: Math.sin(w) * (1.2 + Math.random()), t: 0 }); } }
   function betritt() {
     sichern(); ortPruefen();
-    if (KARTE[ich.y][ich.x] === 'w') { wackeln.set(ich.x + ',' + ich.y, zeit); if (!ruhig) for (let i = 0; i < 5; i++) blaetter.push({ x: ich.x + .5, y: ich.y + .5, a: (Math.random() - .5) * 2.4, b: -1.4 - Math.random(), t: 0, r: Math.random() * 6 }); }
+    if (KARTE[ich.y][ich.x] === 'w') { wackeln.set(ich.x + ',' + ich.y, zeit); if (!ruhig) for (let i = 0; i < 5; i++) blaetter.push({ x: ich.x + .5, y: ich.y + .5, a: (Math.random() - .5) * 2.4, b: -1.4 - Math.random(), t: 0, r: Math.random() * 6 }); if (partnerId && --ruheSchritte < 0 && Math.random() < .13) begegnung(); }
   }
   let gedreht = 0;
   function bewege(dt) {
@@ -182,7 +196,7 @@ bilderBereit.then(() => {
         ich.vx = ich.x - a * (1 - ich.t); ich.vy = ich.y - b * (1 - ich.t);
         if (ich.t < 1) return; ich.schritt++; betritt();
       }
-      let d = rede ? null : daumen || gedrueckt.at(-1) || tipp || route[0]; tipp = null;
+      let d = rede || kampfAn ? null : daumen || gedrueckt.at(-1) || tipp || route[0]; tipp = null;
       if (!d) { if (ziel && !rede) { const z = ziel; halt(); if (z.dir) { ich.dir = z.dir; aktion(); } } return; }
       { const [a, b] = DIR[d], n = d === daumen && neben && DIR[neben]; if (n && !frei(ich.x + a, ich.y + b) && !wasIst(ich.x + a, ich.y + b) && frei(ich.x + n[0], ich.y + n[1])) d = neben; } // an Ecken entlang rutschen
       if (d !== ich.dir) { ich.dir = d; gedreht = zeit; }
@@ -236,7 +250,7 @@ bilderBereit.then(() => {
     // Hinweis über ansprechbaren Dingen
     if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .95 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); rund(g, x - .24, y - .34, .48, .36, .12); malt(g, '#fffaf0', INK, .03); for (const k of [-.11, 0, .11]) { ell(g, x + k, y - .16, .032, .032); malt(g, INK, null); } } } else $('#aktion').classList.toggle('an', !!rede);
   }
-  let vor = 0;
+  let vor = 0; const feldKampf = $('#kampf');
   function bildlauf(t) {
     const dt = Math.min(.1, (t - vor) / 1000 || 0); vor = t; zeit = t;
     ich.steht = ich.t >= 1 && !(daumen || gedrueckt.length || route.length) || (ich.steht && ich.t >= 1); if (ich.t < 1) ich.steht = false;
@@ -244,7 +258,7 @@ bilderBereit.then(() => {
     if (rede && rede.n < rede.voll.length) { rede.n = Math.min(rede.voll.length, rede.n + dt * 45); rtext.textContent = rede.voll.slice(0, rede.n | 0); if (rede.n >= rede.voll.length) textFertig(); }
     for (const b of blaetter) b.t += dt; while (blaetter[0]?.t > .7) blaetter.shift();
     for (const b of sterne) b.t += dt * 1.3; while (sterne[0]?.t >= 1) sterne.shift();
-    zeichne(); requestAnimationFrame(bildlauf);
+    if (feldKampf.hidden) zeichne(); requestAnimationFrame(bildlauf);
   }
   $('#laden').remove(); ortPruefen(); zeigeAbzeichen();
   const begruesse = () => { if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst dein erstes Monster!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); };

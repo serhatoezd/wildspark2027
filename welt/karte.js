@@ -3,7 +3,7 @@ const KW = 30, KH = 44;
 const HAEUSER = [
   { id: 'zuhause', x: 5, y: 26, w: 5, h: 4, dach: '#d9705c', wand: '#f6e6c8', text: ['Dein Zuhause. Es riecht nach frischem Kuchen.', 'Möchtest du dich umziehen und jemand anderes sein?'], frage: ['Ja, umziehen', 'Nein, passt so'] },
   { id: 'labor', x: 20, y: 25, w: 6, h: 5, dach: '#5b86b8', wand: '#eef0e6', text: ['Das Labor von Dr. Linde. Drinnen summt und blubbert es.', 'Die Tür ist noch zu.'] },
-  { id: 'heilhaus', x: 19, y: 34, w: 5, h: 4, dach: '#e2a24a', wand: '#fbeedd', text: ['Das Heilhaus. Hier werden müde Monster bald wieder fit.', 'Es öffnet demnächst.'] },
+  { id: 'heilhaus', x: 19, y: 34, w: 5, h: 4, dach: '#e2a24a', wand: '#fbeedd', text: ['Das Heilhaus. Hier werden müde Monster wieder fit.'] },
 ];
 const tuer = h => ({ x: h.x + (h.w >> 1), y: h.y + h.h - 1 });
 // Spielfiguren zur Auswahl. Bilder: bilder/<id>.webp

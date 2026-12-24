@@ -4,9 +4,9 @@ Monster-Abenteuer für den Browser (im Aufbau): Dorf Lichtenau, Raschelwiese, Si
 
 - **Spielen:** https://serhatoezd.github.io/wildspark2027/welt/
 - **Tests:** `node --test`
-- `welt/karte.js` Karte, Leute und Texte, `welt/malen.js` Landschaft aus gemalten Teilen, `welt/figuren.js` Personen, `welt/partner.js` Starter in der Welt, `welt/welt.js` Ablauf
+- `welt/karte.js` Karte, Leute und Texte, `welt/malen.js` Landschaft aus gemalten Teilen, `welt/figuren.js` Personen, `welt/partner.js` Starter in der Welt, `welt/regeln.js` Kampfregeln, `welt/kampf.js` Kampfbildschirm, `welt/welt.js` Ablauf
 - Steuerung: Pfeiltasten oder WASD, Umschalt zum Rennen, Leertaste zum Reden, am Handy antippen, irgendwo ziehen oder Steuerkreuz
 
-Reihenfolge: 1. Monsterbilder (fertig), 2. Welt (fertig), 3. Starter und Spielfigur wählen (fertig), 4. Kämpfe, 5. Fangen und Team, 6. Trainer und Arena
+Reihenfolge: 1. Monsterbilder (fertig), 2. Welt (fertig), 3. Starter und Spielfigur wählen (fertig), 4. Kämpfe (fertig, Entwicklungen folgen), 5. Fangen und Team, 6. Trainer und Arena
 
 Bilder: `welt/bilder/` sind die fertigen Spielbilder, `monster/` die gemalten Originale dazu.

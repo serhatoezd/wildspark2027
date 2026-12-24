@@ -17,7 +17,7 @@
 <button id="aktion">Reden</button>
 <p id="hilfe">Pfeiltasten: laufen, Umschalt: rennen, Leertaste: reden</p>
 <div id="rede" hidden><span id="name"></span><p id="text" aria-hidden="true"></p><div id="antwort" hidden><button></button><button></button></div></div>
-<div id="partner" hidden><img alt=""><b></b><span></span></div>
+<div id="partner" hidden><img alt=""><b></b><span></span><i class="kp"><i></i></i></div>
 <section id="held" role="dialog" aria-modal="true" aria-labelledby="htitel" hidden>
   <h2 id="htitel">Wer möchtest du sein?</h2>
   <div id="helden"></div>
@@ -34,11 +34,22 @@
     <div class="reihe"><button id="nimm"></button><button id="spaeter">Noch überlegen</button></div>
   </div>
 </section>
+<section id="kampf" aria-label="Kampf" hidden>
+  <div id="arena"><canvas id="kbild"></canvas>
+    <div id="twild" class="tafel"><p><b></b><span class="lvl"></span></p><div class="kp" role="img"><i></i></div></div>
+    <img id="kwild" alt=""><img id="kich" alt=""><canvas id="kfx"></canvas>
+    <div id="tich" class="tafel"><p><b></b><span class="lvl"></span></p><div class="kp" role="img"><i></i></div><p class="zahl"></p><div class="ep"><i></i></div></div>
+  </div>
+  <div id="kunten"><p id="ktext" aria-live="polite"></p><div id="kattacken"></div><button id="kflucht">Weglaufen</button></div>
+</section>
+<div id="blende"></div>
 <div id="ansage" class="vh" aria-live="polite"></div>
 <script src="karte.js"></script>
+<script src="regeln.js"></script>
 <script src="malen.js"></script>
 <script src="figuren.js"></script>
 <script src="partner.js"></script>
+<script src="kampf.js"></script>
 <script src="welt.js"></script>
 </body>
 </html>
