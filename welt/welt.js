@@ -263,7 +263,7 @@ bilderBereit.then(() => {
   }
   async function zeigeEntwicklung(id, alt) {
     loslassen(); const st = stand[id], neu = entwickle(id, st), a = $('#evoalt'), n = $('#evoneu'), tx = $('#evotext'), pause = ms => new Promise(ja => setTimeout(ja, ruhig ? 100 : ms)); delete st.nein; sichern();
-    a.src = `bilder/${alt.id}.webp`; n.src = `bilder/${neu.id}.webp`; n.alt = neu.name; evo.className = neu.el; tx.textContent = `${alt.name} entwickelt sich ...`; $('#evozu').hidden = true; evo.hidden = false;
+    a.src = `bilder/${alt.id}.webp`; n.src = `bilder/${neu.id}.webp`; n.alt = neu.name; const g = s => [.62, .82, 1][s.stufe || 0]; a.style.scale = g(alt); n.style.scale = g(neu); evo.className = neu.el; tx.textContent = `${alt.name} entwickelt sich ...`; $('#evozu').hidden = true; evo.hidden = false;
     await Promise.all([a.decode(), n.decode()].map(p => p.catch(() => {}))); await pause(900); evo.classList.add('hell'); await pause(800);
     if (!ruhig) for (let i = 0, d = 420; i < 13; i++, d = Math.max(70, d * .8)) { evo.classList.toggle('tausch', i % 2 === 0); await pause(d); }
     evo.classList.add('tausch', 'blitz'); await pause(420); evo.classList.remove('hell'); evo.classList.add('fertig'); tx.textContent = `Dein ${alt.name} ist jetzt ${neu.name}!`; zeigeAbzeichen(); er.jubel = zeit; await pause(700); $('#evozu').hidden = false; $('#evozu').focus({ preventScroll: true });
@@ -331,7 +331,7 @@ bilderBereit.then(() => {
       dinge.push([s.y + .85, () => kleinerSpark(g, s.id, s.x + .5, s.y + .85, blick, 0, 0, ruhig ? 0 : Math.sin(zeit / 380 + i * 2) * .02)]);
     }
     if (partnerId) {
-      const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * abstandZu(wer().id), y = fy + (fy - ich.vy) * .28, j = (zeit - er.jubel) / 260;
+      const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * abstandZu(wer().id), y = fy + (fy - ich.vy) * (fy > ich.vy ? abstandHoch(wer().id) : .28), j = (zeit - er.jubel) / 260;
       if (ich.t < 1) er.still = zeit; else if (zeit - er.still > 700) er.dir = zuMir();
       const ph = lauf ? Math.sin(t * Math.PI) * (er.schritt % 2 ? 1 : -1) : 0, hoch = !ruhig && !lauf && j < 3 ? Math.abs(Math.sin(j * Math.PI)) * .28 : 0;
       dinge.push([y + .84, () => kleinerSpark(g, wer().id, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);

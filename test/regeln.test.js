@@ -82,3 +82,8 @@ test('Seltene kommen seltener und sind schwerer zu fangen', () => {
 test('auch wilde Sparks entwickeln sich', () => {
   const st = R.neuerStand(R.artVon('leafhog'), 12); assert.equal(R.entwickle('leafhog', st).id, 'bramblehog'); assert.equal(R.naechsteForm('leafhog', { ...st, lvl: 30 }), null); assert.equal(R.heilerStand(R.artVon('leafhog'), st).form, 1); assert.equal(R.ursprung('magmaroc'), 'coalchick'); assert.equal(R.stufeVon('stormferret').name, 'Selten');
 });
+
+test('jede Entwicklung ist beim Mitlaufen deutlich größer als die Form davor', () => {
+  const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 30);
+  for (const [id, f] of Object.entries(R.FORMEN)) { let v = G[id][0]; assert.ok(v < 1.1, id); for (const x of f.filter(Boolean)) { assert.ok(G[x.id][0] > v * 1.3, x.id); v = G[x.id][0]; } }
+});

@@ -142,3 +142,4 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 .unterzeile{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:6px}.unterzeile .rest{margin:0}
 #tarten .stufe{display:block;width:max-content;max-width:100%;margin:0 auto 4px;padding:0 8px;font-size:12px}
 #ttypen{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:4px 12px}#ttypen summary{min-height:40px;line-height:40px;font-weight:800;cursor:pointer}#ttypen div{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;padding-bottom:10px}#ttypen p{margin:0;text-align:left;font-size:15px}#ttypen p b{background:var(--el);border:2px solid var(--ink);border-radius:99px;padding:0 9px}
+.tafel .lvl{white-space:nowrap;flex:none}.tafel b{min-width:0;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}@media(max-width:420px){.tafel p{gap:4px}.tafel b{font-size:16px}.tafel .lvl{font-size:14px}}
