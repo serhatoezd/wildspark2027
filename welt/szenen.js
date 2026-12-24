@@ -71,10 +71,8 @@ const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' 
     toene(); g.save(); g.globalCompositeOperation = 'destination-over'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(himmelBild, 0, 0); g.restore();
     if (dunkel) { glanz(wild.x, wild.y - m * .4, m * 1.1, LICHT[o.elw], '77'); glanz(ich.x, ich.y - mi * .4, mi * .8, LICHT[o.el], '66'); }
 
-    // Vordergrund: Gras vor dem Partner, Glühwürmchen, Lichtstaub
+    // Vordergrund: Glühwürmchen und Lichtstaub
     auf(vorne);
-    for (const [x, y, b] of [[-.42, .05, 200], [.4, .04, 170], [.05, .075, 150]]) teil('gras', ich.x + mi * x, ich.y + mi * y, b * e, z() > .5);
-    toene();
     if (art === 'wald' || dunkel) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < (dunkel ? 46 : 30); i++) { const x = z() * w, y = u * .6 + z() * (hf - u * .6), r = (4 + z() * 7) * Math.max(.7, e); glanz(x, y, r * 2.2, dunkel ? '#f0ff8a' : '#fff0a0', 'cc'); g.fillStyle = '#ffffe0'; ell(g, x, y, r * .28, r * .28); g.fill(); } }
   };
 }

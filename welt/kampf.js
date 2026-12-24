@@ -13,7 +13,7 @@
   function stelleAuf() {
     const w = feld.clientWidth, h = feld.clientHeight, unten = $('#kunten').offsetHeight, hf = h - unten - 10, breit = Math.min(w, 1250), l = (w - breit) / 2, quer = h <= 480;
     const m = Math.round(Math.min(breit * .4, hf * (quer ? .6 : .43), 330)), mi = Math.round(Math.min(breit * .56, hf * (quer ? .86 : .62), 470));
-    const wild = { x: l + breit * (quer ? .68 : .735), y: hf * (quer ? .72 : .56) }, ich = { x: l + Math.max(mi * .5 + 6, breit * .29), y: hf + (quer ? 4 : 6) };
+    const wild = { x: l + breit * (quer ? .68 : .735), y: hf * (quer ? .72 : .56) }, ich = { x: l + Math.max(mi * .5 + 6, breit * .29), y: hf - 5 };
     const setze = (e, q, b) => { e.style.width = e.style.height = b + 'px'; e.style.left = q.x - b / 2 + 'px'; e.style.top = q.y - b + 'px'; };
     setze($('#kwild'), wild, m); setze($('#kich'), ich, mi); $('#tich').style.bottom = unten + 22 + 'px';
     maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat });
