@@ -39,7 +39,7 @@ const STIL = {
   schnee: { teile: TEILE_SCHNEE, flecken: ['#cfe2f8', '#ffffff', '#dcebfb'], saum: '#8fb0d8', saumTief: '#4a6a9a50', saumTon: '#ffffff30', weg: ['#a9bfdc', '#eef5ff'], ufer: ['#c6d8ef', '#f6faff', '#7cc3df'], nass: ['#5cc4e4', '#d8f8ff'], tief: '#2f8fc040', gischt: '#ffffff', unterGras: '#8fbccb', schatten: '#34588a48', blatt: ['#ffffff', '#7fa6cf'] },
 };
 const ORTE_BLATT = { teile: TEILE_ORTE };
-const bilderBereit = Promise.all(['teile', 'boden', 'schnee', 'schneeboden', 'orte'].map(lade)).then(([t, b, s, sb, o]) => { ORTE_BLATT.bild = o; Object.assign(STIL.gruen, { bild: t, boden: b }); Object.assign(STIL.schnee, { bild: s, boden: sb }); });
+const bilderBereit = Promise.all(['teile', 'boden', 'schnee', 'schneeboden', 'orte', 'sparkball'].map(lade)).then(([t, b, s, sb, o]) => { ORTE_BLATT.bild = o; Object.assign(STIL.gruen, { bild: t, boden: b }); Object.assign(STIL.schnee, { bild: s, boden: sb }); });
 // Ein Teil in Feldgröße: w Felder breit, Höhe passend
 const maleTeil = (st, n, w, s = 100, spiegel) => { if (TEILE_ORTE[n]) st = ORTE_BLATT; const [x, y, a, b] = st.teile[n], h = w * b / a; return blatt(w, h, s, g => { g.imageSmoothingQuality = 'high'; if (spiegel) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(st.bild, x, y, a, b, 0, 0, w, h); }); };
 // Grasbüschel laufen unten weich aus, damit keine Streifen entstehen
