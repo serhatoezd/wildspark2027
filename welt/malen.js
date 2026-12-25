@@ -111,7 +111,7 @@ function maleBoden({ id, stil, von, bis }) {
   g.save(); g.scale(FELD, FELD); const s = (x, y, a, b) => schattenPunkte(g, x, y, a, b, st.schatten);
   for (const b of baeumeVon(von, bis)) s(b.x + .12, b.y - von + .9, b.klein ? .5 : .9, b.klein ? .16 : .26); jedes((x, y, k) => { if (k === 'S') s(x + .56, y + .86, .6, .16); });
   for (const d of DINGE) if (d.y >= von && d.y < bis && !['boot', 'schilf'].includes(d.teil)) s(d.x + d.w / 2 + .05, d.y + d.h - von - .14, d.b * .5, d.teil === 'brunnen' ? .4 : .16);
-  g.fillStyle = st.schatten; for (const h of HAEUSER) if (gebietVon(h.y).id === id && h.id !== 'hoehle') { const b = h.breit ? 2.5 : h.w; const x = tuer(h).x + .5 - b / 2, y = h.y + h.h - von; g.beginPath(); g.moveTo(x + .2, y - .1); g.lineTo(x + .7, y + .5); g.lineTo(x + b + .55, y + .5); g.lineTo(x + b + .55, y - 2.4); g.lineTo(x + b - .1, y - 2.8); g.lineTo(x + b - .1, y - .1); g.fill(); } g.restore();
+  g.fillStyle = st.schatten; for (const h of HAEUSER) if (gebietVon(h.y).id === id && h.id !== 'hoehle') { const b = h.breit ? 2.5 : h.w; const x = tuer(h).x + .5 - b / 2, y = h.y + h.h - von; g.beginPath(); g.moveTo(x + b - .2, y); g.lineTo(x + b + .55, y); g.lineTo(x + b + .55, y - 2.4); g.lineTo(x + b - .2, y - 2.8); g.fill(); } g.restore();
   // Abends: alles einfärben, dann Lichtkegel vor Türen und unter Laternen
   if (tageszeit !== 'tag') {
     g.globalCompositeOperation = 'multiply'; g.fillStyle = TOENUNG[tageszeit]; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'lighter';

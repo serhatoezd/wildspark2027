@@ -3,7 +3,7 @@ Achsen in Punkten: x nach rechts, h nach oben, t nach hinten. Türen liegen in d
 import numpy as np, random
 from PIL import Image, ImageDraw
 f=lambda h,k=0:tuple(int(round(c+(255-c)*k if k>0 else c*(1+k))) for c in (int(h[i:i+2],16) for i in (1,3,5)))
-HOCH=.86;KIPP=-.13 # wie stark Höhe im Bild zählt und wie weit sich Häuser nach links neigen (dadurch sieht man rechts die Seitenwand)
+HOCH=.86;KIPP=0 # wie stark Höhe im Bild zählt. Häuser stehen gerade, sonst bekommen Türen und Fenster Stufen
 class Tex:
     """Kleine Fläche zum Bemalen, l ist das Licht am Abend"""
     def __init__(s,w,h,q='#ffffff'):s.w,s.h=int(round(w)),int(round(h));s.a=np.zeros((s.h,s.w,4),'uint8');s.l=np.zeros((s.h,s.w,4),'uint8');s.r(0,0,s.w,s.h,q)
