@@ -33,7 +33,7 @@ const TEILE_SCHNEE = { zuhause: [2, 2, 420, 353], heilhaus: [425, 2, 426, 348], 
 // Eigene Häuser, Dinge und Bäume für Goldhain, Perlhafen und die Wildnis (orte.webp)
 const TEILE_ORTE = { strohhaus: [2, 2, 430, 421], muehle: [435, 2, 375, 445], ballwerkstatt: [813, 2, 424, 386], fischerhaus: [2, 450, 477, 389], leuchtturm: [482, 450, 227, 578], ballladen: [712, 450, 481, 364], brunnen: [2, 1031, 209, 208], stand: [214, 1031, 230, 199], laterne2: [447, 1031, 82, 222], bank: [532, 1031, 224, 147], eiche: [759, 1031, 255, 240], birke: [1017, 1031, 173, 231], stumpf: [2, 1274, 216, 158], pilze: [221, 1274, 182, 168], boot: [406, 1274, 260, 185], faesser: [669, 1274, 219, 181], anker: [891, 1274, 181, 180], schilf: [2, 1462, 205, 197] };
 // Heilhäuser in Rot mit Herz, Ballläden in Blau mit Sparkball: center.webp
-const TEILE_CENTER = { heil: [2, 2, 460, 404], heilSchnee: [464, 2, 460, 404], ball: [926, 2, 460, 404] };
+const TEILE_CENTER = { heil: [2, 2, 417, 462], heilSchnee: [423, 2, 416, 462], ball: [843, 2, 417, 462] };
 const lade = n => new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = nein; b.src = `bilder/${n}.webp`; });
 // Alles, was ein Gebiet zum Malen braucht: Bilder, Ausschnitte und Farben
 const STIL = {
@@ -92,17 +92,24 @@ function maleBoden(s, { id, stil, von, bis }) {
     // Schatten
     g.fillStyle = st.schatten; for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if ('TS'.includes(KARTE[y][x])) { ell(g, x + .5, y + .88, .62, .22); g.fill(); }
     for (const d of DINGE) if (d.y >= von && d.y < bis && !['boot', 'schilf'].includes(d.teil)) { ell(g, d.x + d.w / 2, d.y + d.h - .14, d.b * .52, d.teil === 'brunnen' ? .5 : .2); g.fill(); }
+    for (const h of HAEUSER) if (gebietVon(h.y).id === id && (h.heil || h.laden)) platz(g, h);
     for (const h of HAEUSER) if (gebietVon(h.y).id === id) { rund(g, h.x + .1, h.y + h.h - .4, h.w + (id === 'schnee' ? -.2 : .15), .58, .2); g.fill(); }
   });
 }
 // Häuser: Tür steht genau auf dem Türfeld
+// Gepflasterter Platz in der Farbe des Centers
+function platz(g, h) {
+  const x = tuer(h).x + .5, o = h.y + h.h - .9, u = h.y + h.h + .92, [rahmen, stein, fuge] = h.heil ? ['#c4242c', '#ffd9cf', '#eba99d'] : ['#1f55c4', '#d3e6ff', '#9dbfea'], alt = g.fillStyle;
+  rund(g, x - 3.75, o, 7.5, u - o, .35); malt(g, rahmen, INK, .05); g.save(); rund(g, x - 3.57, o, 7.14, u - o - .17, .24); malt(g, stein, null); g.clip();
+  g.strokeStyle = fuge; g.lineWidth = .045; for (let r = 0; r < 5; r++) { const y = u - .17 - r * .36; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); for (let i = -7; i < 8; i++) { const a = x + i * .62 + (r % 2 ? .31 : 0); g.moveTo(a, y); g.lineTo(a, y - .36); } g.stroke(); }
+  g.restore(); g.fillStyle = alt;
+}
 const maleHaus = (st, s, h) => {
-  if (h.heil || h.laden) { // Center: größer als die anderen Häuser und mit leuchtendem Rand
-    const w = 6.5, p = .45, n = h.heil ? st === STIL.schnee ? 'heilSchnee' : 'heil' : 'ball', b = maleTeil(CENTER_BLATT, n, w, s), c = blatt(w + 2 * p, b.h + 2 * p, s, g => {
-      g.shadowColor = h.heil ? '#ff3b4a' : '#2f8bff'; g.shadowBlur = .32 * s; g.drawImage(b.c, p, p, w, b.h);
-      g.shadowColor = '#ffffff'; g.shadowBlur = 0; for (let i = 0; i < 16; i++) { g.shadowOffsetX = Math.cos(i * Math.PI / 8) * .06 * s; g.shadowOffsetY = Math.sin(i * Math.PI / 8) * .06 * s; g.drawImage(b.c, p, p, w, b.h); }
+  if (h.heil || h.laden) { // Center: größer als die anderen Häuser und mit sanftem Leuchten
+    const w = 6.8, p = .6, n = h.heil ? st === STIL.schnee ? 'heilSchnee' : 'heil' : 'ball', b = maleTeil(CENTER_BLATT, n, w, s), c = blatt(w + 2 * p, b.h + 2 * p, s, g => {
+      g.shadowColor = h.heil ? '#ff3b4a' : '#2f8bff'; g.shadowBlur = .5 * s; g.drawImage(b.c, p, p, w, b.h);
     });
-    return { ...c, rand: p, x: tuer(h).x + .5 - w / 2 - p, y: h.y + h.h - b.h + .06 - p };
+    return { ...c, rand: p, haus: b.h, x: tuer(h).x + .5 - w / 2 - p, y: h.y + h.h - b.h + .06 - p };
   }
   const w = h.breit || (h.w > 5 ? 6.3 : 5.5), b = maleTeil(st, h.teil || h.id, w, s); return { ...b, x: tuer(h).x + .5 - w / 2, y: h.y + h.h - b.h + .06 }; };
 
@@ -118,11 +125,11 @@ function hausZeichen(g, art, x, y, r) {
   else if (art === 'heim') { g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x + r * .7, y); g.lineTo(x + r * .7, y + r * .85); g.lineTo(x - r * .7, y + r * .85); g.lineTo(x - r * .7, y); g.closePath(); malt(g, '#d9705c', INK, 2); }
 }
 // Schild mit Mitte x und Unterkante y. puls: 0 bis 1. Es bleibt ganz im Bild (Breite B) und weicht Teamfeld und Kartenknopf oben links aus.
-function maleHausSchild(g, h, x, y, puls, B) {
+function maleHausSchild(g, h, x, y, puls, B, fest) {
   const art = hausArt(h), heil = art === 'heil' || art === 'ball', gr = heil ? 18 : 14, hoch = heil ? 36 : 27, r = heil ? 11 : 8, [f, s] = SCHILDFARBE[art];
   g.font = `800 ${gr}px Inter, "Segoe UI", system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
   const zeichen = art ? r * 2 + 7 : 0, b = g.measureText(h.name).width + zeichen + 22; x = Math.max(b / 2 + 10, Math.min(B - b / 2 - 10, x));
-  if (x - b / 2 < 192 && y - hoch < 80) y = 82 + hoch;
+  if (!fest && x - b / 2 < 192 && y - hoch < 80) y = 82 + hoch;
   if (x - b / 2 < 78 && y - hoch < 140 && y > 72) x = 78 + b / 2;
   const l = x - b / 2, o = y - hoch;
   if (heil) { rund(g, l - 4 - puls * 3, o - 4 - puls * 3, b + 8 + puls * 6, hoch + 8 + puls * 6, 15); malt(g, '#ffffffd0', null); }

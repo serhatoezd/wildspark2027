@@ -318,10 +318,11 @@ bilderBereit.then(() => {
   // Namensschilder über den Häusern und Wegweiser am Bildrand zu den wichtigen Häusern im selben Ort
   function zeichneSchilder(kx, ky) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const puls = ruhig ? .3 : .5 + Math.sin(zeit / 420) * .5, rand = [], belegt = [];
-    for (const { o: h, x, y, w, rand: saum = 0 } of haus) {
+    for (const { o: h, x, y, w, rand: saum = 0, haus: hoehe } of haus) {
       const sx = (x + w / 2 - kx) * F, oben = (y + saum - ky) * F, tx = (tuer(h).x + .5 - kx) * F, ty = (tuer(h).y - ky) * F;
-      const sy = Math.min(Math.max(oben + 8, 46), ty - .75 * F), da = sx + w * F / 2 > 60 && sx - w * F / 2 < B - 60 && sy > 40 && oben < H;
-      if (da) belegt.push(maleHausSchild(g, h, sx, sy, puls, B));
+      // Beim Center hängt das Schild unter dem großen Zeichen am Dach, sonst über dem Haus
+      const dran = hoehe && oben + hoehe * .56 * F > 128, sy = dran ? oben + hoehe * .56 * F : Math.min(Math.max(oben + 8, 46), ty - .75 * F), da = sx + w * F / 2 > 60 && sx - w * F / 2 < B - 60 && sy > 40 && oben < H && !(hoehe && !dran && sx < 330);
+      if (da) belegt.push(maleHausSchild(g, h, sx, sy, puls, B, dran));
       if (!hausArt(h) || rede || (da && sy < H - 20) || ortVon(tuer(h).y).name !== ortVon(ich.y).name || (tx > 24 && tx < B - 24 && ty > 0 && ty < H - 20)) continue;
       const rechts = tx > B / 2; rand.push({ h, rechts, tx, ty, x: rechts ? B - 38 : 38, y: Math.max(172, Math.min(H * .56, ty)) });
     }
@@ -348,7 +349,10 @@ bilderBereit.then(() => {
     }
     for (const f of grasReihen) if (f.reihe >= y0 && f.reihe <= y1 && f.x < x1 + 1 && f.x + f.w > x0) { const k = ruhig ? 0 : Math.sin(zeit / 900 + f.reihe * .9) * .035; dinge.push([f.u, () => { g.save(); g.transform(1, 0, -k, 1, k * f.fuss, 0); g.drawImage(f.c, f.x, f.y, f.w, 1.35); g.restore(); }]); }
     for (const h of haus) {
-      dinge.push([h.u, () => g.drawImage(h.c, h.x, h.y, h.w, h.h)]);
+      // Wer hinter einem hohen Center läuft, bleibt sichtbar: das Haus wird durchsichtig
+      const dahinter = h.haus && Math.abs(ich.vx - tuer(h.o).x) < 3.4 && ich.vy < h.o.y + 1 && ich.vy + .9 > h.y + h.rand;
+      h.klar = ruhig ? (dahinter ? .45 : 1) : (h.klar ?? 1) + ((dahinter ? .45 : 1) - (h.klar ?? 1)) * .15;
+      dinge.push([h.u, () => { g.globalAlpha = h.klar; g.drawImage(h.c, h.x, h.y, h.w, h.h); g.globalAlpha = 1; }]);
       if (h.o.heil || h.o.laden) dinge.push([h.u + .001, () => tuerLicht(h.o)]);
     }
     for (const { d, b } of dingBild) { const u = d.y + d.h, wipp = d.teil === 'boot' && !ruhig ? Math.sin(zeit / 700 + d.x) * .04 : 0; dinge.push([u - .06, () => g.drawImage(b.c, d.x + d.w / 2 - b.w / 2, u - .02 - b.h + wipp, b.w, b.h)]); }
