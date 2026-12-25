@@ -181,3 +181,5 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 /* 3D-Kampf: Die beiden Bilder sind nur noch unsichtbare Platzhalter für Ort und Bewegung */
 #arena.drei #kbild,#arena.drei #kvorn{display:none}#arena:not(.drei) #kdrei{display:none}#arena.drei #kich,#arena.drei #kwild{animation:none;translate:none;transition:none;clip-path:inset(50%)}
 #kattacken{align-content:start}
+/* Ball und Zahlen wandern mit der 3D-Kamera mit */
+.mit{position:absolute;inset:0;transform-origin:0 0;pointer-events:none}

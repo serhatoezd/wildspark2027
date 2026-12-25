@@ -35,7 +35,7 @@
   addEventListener('resize', () => { if (!feld.hidden) stelleAuf(); });
 
   // Schadenszahl springt aus dem getroffenen Spark
-  const zahl = (e, t, klasse) => { const n = document.createElement('span'); n.className = 'schaden ' + klasse; n.textContent = t; n.style.left = e.offsetLeft + e.offsetWidth / 2 + 'px'; n.style.top = e.offsetTop + e.offsetHeight * .3 + 'px'; arena.append(n); setTimeout(() => n.remove(), 1100); };
+  const zahl = (e, t, klasse) => { const n = document.createElement('span'); n.className = 'schaden ' + klasse; n.textContent = t; n.style.left = e.offsetLeft + e.offsetWidth / 2 + 'px'; n.style.top = e.offsetTop + e.offsetHeight * .3 + 'px'; $('#kzahlen').append(n); setTimeout(() => n.remove(), 1100); };
   const jubel = e => ruhig ? null : beweg(e, [{ transform: 'none' }, { transform: 'translateY(-13%) scale(.96,1.05)' }, { transform: 'scale(1.05,.95)' }, { transform: 'translateY(-9%)' }, { transform: 'none' }], 620);
   const umfallen = (e, seite) => { if (ruhig) { e.style.opacity = 0; return; } return beweg(e, [{ transform: 'none', opacity: 1 }, { transform: `rotate(${seite * 5}deg) translateY(-4%)`, offset: .25 }, { transform: `rotate(${seite * 26}deg) translateY(22%) scale(.94)`, opacity: 1, offset: .75 }, { transform: `rotate(${seite * 30}deg) translateY(34%) scale(.9)`, opacity: 0 }], 720, 'ease-in').then(() => { e.style.opacity = 0; }); };
 
@@ -80,21 +80,20 @@
     const v = vorZug(von, z), bildVon = k => k === von ? ev : ea; zeige();
     if (v.text) { if (v.wert) { zahl(ev, v.wert, ''); if (!ruhig) einschlagFx(ev, 'normal', 1); } else if (!ruhig && !v.darf) zustandFx(ev, von.zustand.schlaf ? 'schlaf' : von.zustand.laehm ? 'laehm' : 'wirr'); await sag(v.text); }
     if (!v.darf || a.pause) return;
-    text.textContent = `${ev.id === 'kwild' ? gegner : ''}${von.name} setzt ${a.name} ein!`; const k = ev.id === 'kich' ? 'ich' : 'wild'; if (!drei() || ruhig) await warte(ruhig ? 1200 : 560); else if (!await B3.zeigeFilm(k, a.name)) { B3.kamera('nah', k); await warte(820); }
-    const r = fuehreAus(a, von, auf, z), hilft = r.art !== 'treffer' && r.art !== 'daneben'; if (drei() && !hilft) B3.kamera(k === 'wild' && (a.staerke > 45 || z() < .35) ? 'umkehr' : 'basis'); // Selbsthilfe bleibt nah am Spark
-    const seite = vor(ev, ea) ? 1 : -1, zurueck = () => { if (drei() && B3.sicht() !== 'basis') B3.kamera('basis'); };
+    text.textContent = `${ev.id === 'kwild' ? gegner : ''}${von.name} setzt ${a.name} ein!`; const k = ev.id === 'kich' ? 'ich' : 'wild'; await warte(ruhig ? 1200 : 90); // die Attacke beginnt sofort, der Text läuft nebenher
+    const r = fuehreAus(a, von, auf, z), hilft = r.art !== 'treffer' && r.art !== 'daneben'; if (drei()) hilft ? B3.kamera('hilfe', k) : B3.angriff(k);
+    const seite = vor(ev, ea) ? 1 : -1, zurueck = () => { if (drei()) B3.kamera('basis'); };
     if (r.art === 'laden') { if (!ruhig) await hilfeFx(ev, 'kraft', a.el, 'Aufladen'); zurueck(); zeige(); return sag(r.text); }
-    if (r.art === 'daneben') { if (!ruhig) { await attackeFx(a, ev, { offsetLeft: ea.offsetLeft + seite * ea.offsetWidth * .75, offsetTop: ea.offsetTop - ea.offsetHeight * .3, offsetWidth: ea.offsetWidth, offsetHeight: ea.offsetHeight, animate: () => ({ finished: Promise.resolve() }) }); if (!r.text) await beweg(ea, [{ transform: 'none' }, { transform: `translateX(${-seite * 16}%) rotate(${-seite * 5}deg)` }, { transform: 'none' }], 340); } zeige(); zahl(ea, r.text ? 'abgewehrt' : 'daneben', 'leicht'); return sag(r.text || 'Daneben!'); }
+    if (r.art === 'daneben') { if (!ruhig) { await attackeFx(a, ev, { offsetLeft: ea.offsetLeft + seite * ea.offsetWidth * .75, offsetTop: ea.offsetTop - ea.offsetHeight * .3, offsetWidth: ea.offsetWidth, offsetHeight: ea.offsetHeight, animate: () => ({ finished: Promise.resolve() }) }); if (!r.text) await beweg(ea, [{ transform: 'none' }, { transform: `translateX(${-seite * 16}%) rotate(${-seite * 5}deg)` }, { transform: 'none' }], 340); } zurueck(); zeige(); zahl(ea, r.text ? 'abgewehrt' : 'daneben', 'leicht'); return sag(r.text || 'Daneben!'); }
     if (r.art !== 'treffer') { if (!ruhig) await hilfeFx(ev, r.art, a.el, a.name); zurueck(); return folgen(r.folgen, bildVon); }
     const wucht = (a.staerke > 60 ? 2 : 1) + (r.wirkung > 1 ? .6 : 0) + (r.voll ? 1 : 0); if (!ruhig) await attackeFx(a, ev, ea);
     zeige(); const viele = r.hiebe.length > 1;
     for (const [i, h] of r.hiebe.entries()) {
       if (i) await pause(210); zahl(ea, h.wert || (r.folgen.some(f => f.kurz === 'Schild') ? 'Schild' : 'daneben'), h.voll ? 'voll' : !h.wert ? 'leicht' : r.wirkung > 1 ? 'stark' : r.wirkung < 1 ? 'leicht' : ''); if (ruhig || !h.wert) continue;
-      if (viele) { einschlagFx(ea, a.el, .4, a); ruettle(4); beweg(ea, [{ transform: 'none', filter: 'none' }, { transform: `translate(${seite * 5}%,0) rotate(${(i % 2 ? -1 : 1) * 3}deg)`, filter: 'brightness(4) saturate(0)' }, { transform: 'none', filter: 'none' }], 200); }
-      else { einschlagFx(ea, a.el, wucht, a); ruettle(5 + wucht * 4); await beweg(ea, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translate(${seite * (5 + wucht * 3)}%,${-seite * 2}%) scale(.95,1.03)`, filter: 'brightness(6) saturate(0)', offset: .12 }, { transform: `translate(${seite * (3 + wucht * 2)}%,0) scale(1.03,.96)`, filter: 'brightness(1)', offset: .3 }, { transform: `translate(${-seite * 2}%,0)`, filter: 'brightness(2.5)', offset: .45 }, { transform: `translate(${seite * 1.5}%,0)`, filter: 'brightness(1)', offset: .65 }, { transform: 'none', filter: 'none' }], 520); }
+      if (viele) { einschlagFx(ea, a.el, .4, a); if (drei()) B3.treffer(k === 'ich' ? 'wild' : 'ich', a.el, .4); ruettle(4); beweg(ea, [{ transform: 'none', filter: 'none' }, { transform: `translate(${seite * 5}%,0) rotate(${(i % 2 ? -1 : 1) * 3}deg)`, filter: 'brightness(4) saturate(0)' }, { transform: 'none', filter: 'none' }], 200); }
+      else { einschlagFx(ea, a.el, wucht, a); if (drei()) B3.treffer(k === 'ich' ? 'wild' : 'ich', a.el, wucht); ruettle(5 + wucht * 4); await beweg(ea, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translate(${seite * (5 + wucht * 3)}%,${-seite * 2}%) scale(.95,1.03)`, filter: 'brightness(6) saturate(0)', offset: .12 }, { transform: `translate(${seite * (3 + wucht * 2)}%,0) scale(1.03,.96)`, filter: 'brightness(1)', offset: .3 }, { transform: `translate(${-seite * 2}%,0)`, filter: 'brightness(2.5)', offset: .45 }, { transform: `translate(${seite * 1.5}%,0)`, filter: 'brightness(1)', offset: .65 }, { transform: 'none', filter: 'none' }], 520); }
     }
     if (!ruhig) await pause(viele ? 380 : 180);
-    if (drei() && !ruhig && r.wirkung > 1 && auf.kp > 0 && !r.folgen.length) { await pause(380); B3.kamera('nah', ea.id === 'kich' ? 'ich' : 'wild', 420); await pause(150); } // erst verpufft der Treffer, dann geht die Kamera hin
     if (r.voll) await sag('Volltreffer!');
     if (r.wirkung > 1) await sag('Das war sehr stark!'); else if (r.wirkung < 1) await sag('Das wirkt nur schwach ...');
     zurueck(); await folgen(r.folgen, bildVon);
@@ -137,7 +136,7 @@
     hole(team.find(id => stand[id].kp > 0) || team[0]);
     const zeigeGegner = () => { ladeFx(w.att); ew.src = `bilder/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; const st = stufeVon(w.id), sr = tw.querySelector('.stufe'); sr.textContent = st.name; sr.style.setProperty('--s', st.farbe); ew.className = ''; if (platz) { platz.elw = w.el; platz.wild = w.id; } };
     platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { gebiet: gebietVon(lage.y).stil, art: ortFuer(lage.x, lage.y), zeit: zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, ich: s.id, wild: w.id };
-    arena.style.visibility = 'hidden'; feld.hidden = false; zeige(); if (B3) try { B3.baue(platz); } catch (e) { console.warn('3D-Kampfplatz', e); } await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); await stelleHin(); if (drei() && !ruhig) { B3.kamera('weit'); B3.kamera('basis', null, 1500); } arena.style.visibility = ''; // erst zeigen, wenn alles an seinem Platz steht
+    arena.style.visibility = 'hidden'; feld.hidden = false; zeige(); if (B3) try { B3.baue(platz); } catch (e) { console.warn('3D-Kampfplatz', e); } await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); await stelleHin(); if (drei() && !ruhig) { B3.kamera('weit'); } arena.style.visibility = ''; // erst zeigen, wenn alles an seinem Platz steht
     if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(70%,-30%) scale(.8)', opacity: 0 }, { transform: 'translate(30%,-42%)', opacity: 1, offset: .45 }, { transform: 'scale(1.08,.9)', offset: .8 }, { transform: 'none' }], 560); staub(ew); } }
     let ende; const waehle = () => zwang(w) || wildWahl(w, ich, z), wildDran = () => zug(waehle(), w, ich, ew, ei);
     // Brand, Dornen und Ähnliches am Rundenende. Wer schon gewonnen hat, dem passiert nichts mehr.
@@ -147,7 +146,7 @@
     const erfahrung = async faktor => {
       const ep = Math.round(epFuerSieg(w.lvl) * faktor); await sag(`${s.name} bekommt ${ep} Erfahrung.`);
       const neu = bekommeEP(s, st, ep); ich.kp = st.kp; ich.lvl = st.lvl; ich.max = maxKP(s.werte, st.lvl); const n = kaempfer(s, st.lvl, st.kp, []); ich.ang = n.ang; ich.ver = n.ver; ich.tempo = n.tempo; zeige();
-      if (neu.length) { if (drei()) B3.kamera('nah', 'ich'); funkeln(ei, 'heilen', 26); await jubel(ei); await sag(`${s.name} erreicht Level ${st.lvl}!`); } else await pause(350);
+      if (neu.length) { if (drei()) B3.kamera('hilfe', 'ich'); funkeln(ei, 'heilen', 26); await jubel(ei); await sag(`${s.name} erreicht Level ${st.lvl}!`); } else await pause(350);
     };
     while (!ende) {
       maleKnoepfe(ich, w, lage); let a = zwang(ich); if (!a) { text.textContent = `Was soll ${s.name} tun?`; a = await warteWahl(); }

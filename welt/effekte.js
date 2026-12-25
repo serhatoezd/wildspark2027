@@ -2,9 +2,10 @@
 {
   const fx = document.querySelector('#kfx'), arena = document.querySelector('#arena'), INKF = '#33282c', TAU = Math.PI * 2;
   const F = { wasser: ['#4fc3f7', '#e1f7ff', '#1e88d2'], feuer: ['#ff8a1e', '#ffd84a', '#e8432a'], pflanze: ['#5bb53a', '#a6df5a', '#2f8a35'], erde: ['#a8743c', '#e0b070', '#6b4424'], stein: ['#9a9a98', '#dcdcd6', '#66686c'], insekt: ['#b9cf3a', '#fff0a0', '#4f7d2a'], blitz: ['#ffe02e', '#fffbd0', '#6a7bff'], wind: ['#a8ece6', '#ffffff', '#5fc4c8'], eis: ['#9fe2ff', '#ffffff', '#3f9ee6'], normal: ['#ffffff', '#ffe28a', '#f2c14e'], heilen: ['#8df0a0', '#ffffff', '#ffe28a'], kraft: ['#ff7a3a', '#ffd84a', '#ff4a3a'], schutz: ['#8fe3ff', '#ffffff', '#4fb4ff'] };
+  const drei = () => globalThis.Buehne3D?.aktiv() ? Buehne3D : null; // im 3D-Kampf bewegt sich die Kamera, die gemalten Bilder wandern mit
   const teile = [], szenen = []; let laeuft = false, vorher = 0;
   const r = (a, b) => a + Math.random() * (b - a), wahl = a => a[(Math.random() * a.length) | 0], glatt = t => t * t * (3 - 2 * t), raus = t => 1 - (1 - t) ** 3;
-  const mitte = e => ({ x: e.offsetLeft + e.offsetWidth / 2, y: e.offsetTop + e.offsetHeight * .56, m: e.offsetWidth });
+  const mitte = e => ({ x: e.offsetLeft + e.offsetWidth / 2, y: e.offsetTop + e.offsetHeight * .56, m: drei() ? Math.min(e.offsetWidth, e.offsetHeight * 1.2) : e.offsetWidth }); // breite Flügel machen die Effekte nicht riesig
   const formen = {
     kreis: (g, s) => { g.beginPath(); g.arc(0, 0, s, 0, TAU); },
     blatt: (g, s) => { g.beginPath(); g.moveTo(-s * 1.4, 0); g.quadraticCurveTo(0, -s, s * 1.4, 0); g.quadraticCurveTo(0, s, -s * 1.4, 0); },
@@ -24,7 +25,7 @@
   const szene = (dauer, male) => new Promise(fertig => { szenen.push({ dauer, male, t: 0, fertig }); los(); });
   function los() { if (!laeuft) { laeuft = true; vorher = performance.now(); requestAnimationFrame(bild); } }
   function bild(jetzt) {
-    const dt = Math.max(0, Math.min(50, jetzt - vorher)), g = fx.getContext('2d'), d = fx.width / (arena.clientWidth || 1); vorher = jetzt; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, arena.clientWidth, arena.clientHeight); g.lineJoin = g.lineCap = 'round';
+    const dt = Math.max(0, Math.min(50, jetzt - vorher)), g = fx.getContext('2d'), d = fx.width / (arena.clientWidth || 1); vorher = jetzt; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, arena.clientWidth, arena.clientHeight); const kt = drei()?.karte(); if (kt) g.transform(...kt); g.lineJoin = g.lineCap = 'round';
     for (const s of [...szenen]) { s.t += dt; const p = Math.min(1, s.t / s.dauer); g.save(); s.male(g, p, dt); g.restore(); if (p >= 1) { szenen.splice(szenen.indexOf(s), 1); s.fertig(); } }
     for (let i = teile.length; i--;) {
       const t = teile[i]; t.alter += dt; const p = t.alter / t.zeit; if (p >= 1) { teile.splice(i, 1); continue; } if (p < 0) continue;
@@ -34,12 +35,12 @@
       else { formen[t.form](g, s); g.fillStyle = t.farbe; g.fill(); if (t.rand) { g.lineWidth = Math.max(1.2, s * .16); g.strokeStyle = INKF; g.stroke(); } }
       g.restore();
     }
-    if (teile.length || szenen.length) requestAnimationFrame(bild); else { laeuft = false; g.clearRect(0, 0, arena.clientWidth, arena.clientHeight); }
+    if (teile.length || szenen.length) requestAnimationFrame(bild); else { laeuft = false; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, arena.clientWidth, arena.clientHeight); }
   }
   const flamme = (x, y, s, o = {}) => neu({ x, y, s, s2: s * .15, farbe: wahl(['#ff8a1e', '#ffb52e', '#e8432a', '#ffd84a']), glueh: true, form: 'flamme', dreh: r(-.35, .35), rand: false, zeit: r(260, 520), vx: r(-40, 40), vy: r(-150, -40), ...o });
   const rauch = (x, y, s) => neu({ x, y, s: s * .5, s2: s * 1.5, farbe: '#7a7072', alpha: .5, rand: false, zeit: r(500, 900), vx: r(-40, 40), vy: r(-90, -30) });
   const ring = (o, farbe, von, bis, dauer = 380, dicke = 10) => szene(dauer, (g, p) => { g.globalAlpha = 1 - p; g.strokeStyle = farbe; g.lineWidth = dicke * (1 - p) + 1; g.beginPath(); g.ellipse(o.x, o.y, von + (bis - von) * raus(p), (von + (bis - von) * raus(p)) * .92, 0, 0, TAU); g.stroke(); });
-  const dunkel = dauer => szene(dauer, (g, p) => { g.fillStyle = `rgba(16,18,46,${.42 * Math.min(1, p * 5, (1 - p) * 4)})`; g.fillRect(0, 0, arena.clientWidth, arena.clientHeight); });
+  const dunkel = dauer => szene(dauer, (g, p) => { g.fillStyle = `rgba(16,18,46,${.42 * Math.min(1, p * 5, (1 - p) * 4)})`; g.fillRect(-arena.clientWidth, -arena.clientHeight, arena.clientWidth * 3, arena.clientHeight * 3); });
   const strahl = (z, farbe, n = 9) => { const w = Array.from({ length: n }, (_, i) => i / n * TAU + r(-.2, .2)); szene(260, (g, p) => { g.strokeStyle = farbe; for (const a of w) { const i = z.m * (.12 + .34 * raus(p)), j = i + z.m * .2 * (1 - p); g.lineWidth = z.m * .035 * (1 - p) + 1; g.beginPath(); g.moveTo(z.x + Math.cos(a) * i, z.y + Math.sin(a) * i); g.lineTo(z.x + Math.cos(a) * j, z.y + Math.sin(a) * j); g.stroke(); } }); };
   // Einschlag je nach Element
   function einschlag(z, el, stark = 1) {
@@ -87,7 +88,7 @@
 
 
   const beweg = (e, bilder, dauer, easing = 'ease-out') => e.animate(bilder, { duration: dauer, easing }).finished.catch(() => {});
-  const ruettle = s => beweg(arena, [0, 1, -.8, .6, -.4, .2, 0].map((k, i) => ({ transform: `translate(${k * s}px,${(i % 2 ? -k : k) * s * .6}px)` })), 340, 'linear');
+  const ruettle = s => drei() ? drei().ruettle(s) : beweg(arena, [0, 1, -.8, .6, -.4, .2, 0].map((k, i) => ({ transform: `translate(${k * s}px,${(i % 2 ? -k : k) * s * .6}px)` })), 340, 'linear');
   // Schwebende Zeichen wie Zzz
   const zeichen = (z, t, farbe, n = 3, dauer = 900) => szene(dauer, (g, p) => { g.textAlign = 'center'; g.lineWidth = z.m * .035; g.strokeStyle = INKF; g.fillStyle = farbe; for (let i = 0; i < n; i++) { const q = p * 1.5 - i * .22; if (q <= 0 || q >= 1) continue; g.globalAlpha = Math.min(1, q * 6, (1 - q) * 4); g.font = `${z.m * (.13 + i * .045)}px Chango,"Arial Black",sans-serif`; const x = z.x + z.m * (.2 + i * .1 + Math.sin(q * 6 + i) * .03), y = z.y - z.m * (.25 + q * .35); g.strokeText(t, x, y); g.fillText(t, x, y); } });
   // Angreifer springt hin und zurück. Endet im Moment der Berührung. o: weit, dauer, vor (Anlauf), dreh in Grad, hoch
@@ -118,7 +119,7 @@
   const spiel = (n, dauer, fn) => szene(dauer, (g, p) => { const o = fn(p); if (o) feld(g, n, o.i ?? Math.floor(p * dauer / 75) % 3, o.x, o.y, o.s, o); });
   const blende = p => Math.min(1, p * 7, (1 - p) * 5), stufe = p => Math.min(2, (p * 3) | 0);
   // Kamera geht kurz näher an einen Ort heran
-  const kamera = (z, wie, dauer) => { arena.style.transformOrigin = `${z.x}px ${z.y}px`; arena.animate([{ scale: 1 }, { scale: wie, offset: .3, easing: 'ease-out' }, { scale: wie, offset: .7 }, { scale: 1 }], { duration: dauer, easing: 'ease-in-out' }); };
+  const kamera = (z, wie, dauer) => { if (drei()) return; arena.style.transformOrigin = `${z.x}px ${z.y}px`; arena.animate([{ scale: 1 }, { scale: wie, offset: .3, easing: 'ease-out' }, { scale: wie, offset: .7 }, { scale: 1 }], { duration: dauer, easing: 'ease-in-out' }); };
   // Ein Geschoss fliegt mit Nachbildern von a nach b. o: s Größe, hoch Bogen, spur Teilchen, sx Streckung, i festes Feld
   const flug = (n, a, b, dauer, o) => { let vx = a.x, vy = a.y; const alt = []; return szene(dauer, (g, p) => {
     const t = p * (.45 + .55 * p), x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t - Math.sin(t * Math.PI) * (o.hoch || 0), i = o.i ?? Math.floor(p * dauer / 55 + (o.nr || 0)) % 3; if (alt.wi === undefined) alt.wi = Math.atan2(b.y - a.y, b.x - a.x); if (Math.hypot(x - vx, y - vy) > .5) alt.wi = Math.atan2(y - vy, x - vx); vx = x; vy = y;
@@ -163,7 +164,7 @@
   async function gewitter(b, n) {
     dunkel(900 + n * 230); const s = masse(b.m) * (n > 1 ? 1.2 : 1), y = Math.max(s * .1, b.y - b.m * .95), fuss = b.y + b.m * .5; kamera(b, 1.06, 800 + n * 230);
     spiel('gwolke', 700 + n * 230, p => ({ x: b.x + Math.sin(p * 30) * 3, y, s: s * (.5 + .5 * raus(Math.min(1, p * 4))), i: p < .3 ? 0 : 1 + (Math.floor(p * 14) % 2), alpha: blende(p) })); await warte(520);
-    for (let i = 0; i < n; i++) { const x = b.x + (i < n - 1 ? r(-.35, .35) : 0) * b.m; szene(110, (g, p) => { g.fillStyle = `rgba(255,255,235,${.6 * (1 - p)})`; g.fillRect(-50, -50, arena.clientWidth + 100, arena.clientHeight + 100); }); szene(260, (g, p) => feld(g, 'bolz', (i + Math.floor(p * 5)) % 3, x, fuss, (fuss - y) * 1.02, { fuss: .98, sx: i === n - 1 ? 1.25 : .9, alpha: p > .3 && p < .42 ? .35 : (1 - p) * 3 })); ruettle(9); if (i < n - 1) await warte(200); } await warte(110);
+    for (let i = 0; i < n; i++) { const x = b.x + (i < n - 1 ? r(-.35, .35) : 0) * b.m; szene(110, (g, p) => { g.fillStyle = `rgba(255,255,235,${.6 * (1 - p)})`; g.fillRect(-arena.clientWidth, -arena.clientHeight, arena.clientWidth * 3, arena.clientHeight * 3); }); szene(260, (g, p) => feld(g, 'bolz', (i + Math.floor(p * 5)) % 3, x, fuss, (fuss - y) * 1.02, { fuss: .98, sx: i === n - 1 ? 1.25 : .9, alpha: p > .3 && p < .42 ? .35 : (1 - p) * 3 })); ruettle(9); if (i < n - 1) await warte(200); } await warte(110);
   }
   const wind3 = (n, a, b, w, s, o) => salve(n, a, b, 3, 130, 300, { s, versatz: [-.12, .14, 0], hoch: [.24 * w.l, -.16 * w.l, .05 * w.l], ...o });
   // t gemalter Treffer, b weitere Bilder, f Bewegung bis zum Treffer. a Start, b Ziel, w Richtung, s Größe
@@ -275,12 +276,10 @@
   function malTreffer(n, z, stark, seite) {
     const o = TREFF[n] || {}, s = masse(z.m) * (1.1 + .1 * stark) * (o.gr || 1), dreh = o.fest || o.boden ? 0 : r(-.18, .18), F3 = o.i || [0, 1, 2], y = o.boden ? z.y + z.m * .55 : z.y, ex = { flip: seite < 0, frei: true, fuss: o.boden ? .98 : .5 };
     if (stark < .5) return void szene(230, (g, p) => feld(g, n, F3[p < .55 ? 0 : 1], z.x + dreh * z.m * .6, y + (o.boden ? 0 : dreh * z.m * .4), s * (.6 + .25 * raus(p)), { ...ex, w: dreh * 2, alpha: (1 - p) * 2.5 }));
-    szene(110, (g, p) => { g.fillStyle = `rgba(255,255,255,${.5 * (1 - p)})`; g.fillRect(-50, -50, arena.clientWidth + 100, arena.clientHeight + 100); });
+    szene(110, (g, p) => { g.fillStyle = `rgba(255,255,255,${.5 * (1 - p)})`; g.fillRect(-arena.clientWidth, -arena.clientHeight, arena.clientWidth * 3, arena.clientHeight * 3); });
     const D = o.boden ? 820 : 620; szene(D, (g, p) => { const t = p * D, E = D - 290; if (t < 95) feld(g, n, F3[0], z.x, y, s * (.85 + .15 * Math.min(1, t / 40)), { ...ex, w: dreh }); else if (t < E) feld(g, n, F3[1], z.x, y, s * (.72 + .4 * raus((t - 95) / (E - 95))), { ...ex, w: dreh * .5 }); else { const q = (t - E) / 290; feld(g, n, F3[2], z.x, y, s * (1.1 + (o.boden ? .05 : .32) * raus(q)), { ...ex, w: dreh * .5, alpha: 1 - q * q }); } });
   }
   Object.assign(globalThis, {
-    // Räumt alle laufenden Effekte weg, zum Beispiel wenn die Kamera umspringt
-    fxLeer() { teile.length = 0; for (const s of szenen.splice(0)) s.fertig(); },
     beweg, ruettle, zustandFx, ladeFx, einschlagFx: (e, el, stark, a) => { const m = gemalt(a); m?.t ? malTreffer(m.t, mitte(e), stark, mitte(e).x >= mitte(document.querySelector(e.id === 'kwild' ? '#kich' : '#kwild')).x ? 1 : -1) : einschlag(mitte(e), el, stark); },
     // Funkeln um eine Figur: Heilung, Level, Fangen
     funkeln: (e, el = 'heilen', n = 18) => { const z = mitte(e); for (let i = 0; i < n; i++) neu({ x: z.x + r(-.45, .45) * z.m, y: z.y + r(-.1, .45) * z.m, vy: -r(.4, 1.3) * z.m, s: r(.025, .055) * Math.max(120, z.m), s2: 1, form: el === 'pflanze' ? 'blatt' : el === 'heilen' && i % 3 === 0 ? 'kreuz' : 'stern', farbe: wahl(F[el] || F.heilen), vd: r(-4, 4), zeit: r(500, 950), alter: -r(0, 260) }); return warte(520); },
