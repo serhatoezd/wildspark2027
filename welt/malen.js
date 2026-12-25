@@ -7,7 +7,6 @@ const INK = '#3a3030';
 const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const blatt = (w, h, s, f) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const g = c.getContext('2d'); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; f(g); return { c, w, h }; };
 const ell = (g, x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); };
-const rund = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
 const malt = (g, f, s = INK, w = .035) => { if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(); } };
 const lade = n => new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = nein; b.src = `pixel/${n}.webp`; });
 // Im Kampf sind die Punkte so groß, dass quer etwa 260 bis 480 davon auf den Bildschirm passen
@@ -45,7 +44,7 @@ const PF = { a: '#33283a', w: '#ffffff', g: '#f2c14e', o: '#d99a2a', r: '#f0283e
 const ZEICHEN = {
   ausruf: ausZeichen(['.aaaaaaaa.', 'agggggggga', 'agggaaggga', 'agggaaggga', 'agggaaggga', 'agggaaggga', 'agggggggga', 'agggaaggga', 'agggaagooa', 'aooooooooa', '.aaaggaaa.', '...agga...', '....aa....'], PF),
   punkte: ausZeichen(['.aaaaaaaaaaaaa.', 'awwwwwwwwwwwwwa', 'awwwwwwwwwwwwwa', 'awwaawwaawwaawa', 'awwaawwaawwaawa', 'awwwwwwwwwwwwwa', 'asssssssssssssa', '.aaaawwaaaaaaa.', '....awwa.......', '.....aa........'], PF),
-  herz: ausZeichen(['.dd...dd.', 'dhrd.drrd', 'dhrrdrrrd', 'drrrrrrrd', '.drrrrrd.', '..drrrd..', '...drd...', '....d....'], PF),
+  plus: ausZeichen(['..ddd..', '..dhd..', 'dddhddd', 'dhhhhgd', 'dddgddd', '..dgd..', '..ddd..'], { d: '#1f7a48', h: '#a8ffb0', g: '#58dc70' }),
   stern: ausZeichen(['...a...', '..aga..', 'aagggaa', '.agwga.', 'aagggaa', '..aga..', '...a...'], PF),
 };
 const maleZeichen = (g, n, x, y) => { const c = ZEICHEN[n]; g.drawImage(c, Math.round(x * FELD - c.width / 2) / FELD, Math.round(y * FELD - c.height) / FELD, c.width / FELD, c.height / FELD); };
@@ -129,9 +128,8 @@ const maleHaus = (st, h) => { const n = h.heil ? st === STIL.schnee ? 'heilSchne
 const hausArt = h => h.heil ? 'heil' : h.laden ? 'ball' : h.id === 'zuhause' ? 'heim' : '';
 const SCHILDFARBE = { heil: ['#d9303e', '#ffffff'], ball: ['#1f5fe0', '#ffffff'], heim: ['#a9dc7f', INK] };
 const ballBild = new Image(); ballBild.src = 'pixel/sparkball.webp';
-function herz(g, x, y, r) { g.beginPath(); g.moveTo(x, y + r * .95); g.bezierCurveTo(x - r * 1.7, y - r * .15, x - r * .95, y - r * 1.35, x, y - r * .42); g.bezierCurveTo(x + r * .95, y - r * 1.35, x + r * 1.7, y - r * .15, x, y + r * .95); g.closePath(); }
 function hausZeichen(g, art, x, y, r) {
-  if (art === 'heil') { herz(g, x, y, r); malt(g, '#ffffff', null); }
+  if (art === 'heil') { const d = Math.round(r * .36), a = Math.round(r * 1.05); g.fillStyle = '#ffffff'; g.fillRect(x - d, y - a, d * 2, a * 2); g.fillRect(x - a, y - d, a * 2, d * 2); }
   else if (art === 'ball' && ballBild.naturalWidth) { if (r > 1) { ell(g, x, y, r * 1.32, r * 1.32); malt(g, '#ffffff', null); } const s = ballBild.naturalWidth / 4 / 1.094; g.imageSmoothingEnabled = false; g.drawImage(ballBild, s * .047, ballBild.naturalHeight - s * 1.023, s, s, x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); }
   else if (art === 'ball') { ell(g, x, y, r, r); malt(g, '#2f7fe0', INK, 2); g.beginPath(); g.moveTo(x + r * .25, y - r * .75); g.lineTo(x - r * .4, y + r * .12); g.lineTo(x + r * .02, y + r * .12); g.lineTo(x - r * .25, y + r * .75); g.lineTo(x + r * .42, y - r * .12); g.lineTo(x, y - r * .12); g.closePath(); malt(g, '#ffe28a', null); }
   else if (art === 'heim') { g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x + r * .7, y); g.lineTo(x + r * .7, y + r * .85); g.lineTo(x - r * .7, y + r * .85); g.lineTo(x - r * .7, y); g.closePath(); malt(g, '#d9705c', INK, 2); }

@@ -153,7 +153,7 @@ bilderBereit.then(() => {
     const id = gebiet.id, neu = id !== 'gruen' && !gesehen.includes(id); if (neu) { gesehen.push(id); sichern(); }
     if (neu && id === 'weite') sprich({ text: ['Hinter dem Waldtor rauschen überall die Bäume.', 'Das ist Route 2, der Flüsterwald! Folge dem Weg nach Norden, dann kommst du in die Stadt Goldhain.'] });
     if (neu && id === 'see') sprich({ text: ['Vor dir glitzert ein großer See. Das ist Route 3, der Uferweg!', 'Er führt nach Norden in die Hafenstadt Perlhafen. Die wilden Sparks hier haben Level 10 bis 12.'] });
-    if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf Route 4, den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das rote Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
+    if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf Route 4, den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das rote Berg-Heilhaus mit dem Plus findest du gleich rechts oben am Weg.'] }); }
   }
   function lindeSpricht(o) {
     if (!partnerId) return sprich(o, oeffneWahl);
@@ -195,7 +195,7 @@ bilderBereit.then(() => {
     const s = STARTER[gewaehlt], neu = s.id !== partnerId; schliesseWahl(); if (!neu) return;
     const alt = team.indexOf(partnerId); if (team.includes(s.id)) { /* nur im Testmodus: schon dabei */ } else if (alt < 0) team.unshift(s.id); else team[alt] = s.id;
     setzePartner(s.id); folgt = s.id; stellePartner(); sichern(); zeigeAbzeichen(); er.jubel = zeit; funken(er.x + .5, er.y + .4);
-    sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Ab jetzt seid ihr ein Team. Dreh dich um und sprich deinen Partner an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Sparks. Wird ${s.name} müde, geht zusammen ins Heilhaus mit dem Herz auf dem Dach.`, `Und nimm diese ${MAX_BAELLE} Sparkbälle mit! Ist ein wilder Spark müde, kannst du ihn damit fangen.`] }));
+    sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Ab jetzt seid ihr ein Team. Dreh dich um und sprich deinen Partner an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Sparks. Wird ${s.name} müde, geht zusammen ins Heilhaus mit dem roten Dach und dem Plus.`, `Und nimm diese ${MAX_BAELLE} Sparkbälle mit! Ist ein wilder Spark müde, kannst du ihn damit fangen.`] }));
   });
   const kpBalken = (b, s, id) => { const st = stand[id], p = st.kp / maxKP(s.werte, st.lvl); b.style.width = p * 100 + '%'; b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; };
   function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `pixel/${s.id}.webp`; breitBild(a.querySelector('img')); a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
@@ -302,10 +302,10 @@ bilderBereit.then(() => {
       ich.x += a; ich.y += hopp ? 2 : b; ich.sprung = hopp; ich.t = 0; route.shift();
     }
   }
-  // Vor dem Heilhaus steigen kleine Herzen auf, vor dem Ballladen Sterne
+  // Vor dem Heilhaus steigen kleine grüne Plus auf, vor dem Ballladen Sterne
   function tuerLicht(h) {
     if (ruhig) return; const x = tuer(h).x + .5, y = tuer(h).y + 1.12;
-    for (let i = 0; i < 3; i++) { const t = (zeit / 2600 + i / 3) % 1; if (t < .85) maleZeichen(g, h.heil ? 'herz' : 'stern', x + [-1.05, .95, -.8][i] + Math.round(Math.sin(t * 6 + i) * 2) / FELD, y - t * 1.6); }
+    for (let i = 0; i < 3; i++) { const t = (zeit / 2600 + i / 3) % 1; if (t < .85) maleZeichen(g, h.heil ? 'plus' : 'stern', x + [-1.05, .95, -.8][i] + Math.round(Math.sin(t * 6 + i) * 2) / FELD, y - t * 1.6); }
   }
   // Wegweiser am Bildrand zu den wichtigen Häusern im selben Ort
   function zeichneWegweiser(kx, ky) {

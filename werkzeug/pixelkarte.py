@@ -21,8 +21,8 @@ def haus(dach,b=22,wand='#f4ecd8',zeichen=None,tuer='#8c4c34'):
         e=max(0,3-y//2);r(e,y,b-2*e,1,f_hex(dach,.28 if y<2 else -.26 if y>9 else -.1 if y%3==2 else 0))
     m=b//2;r(m-2,14,4,6,tuer)
     for x in (4,b-7):r(x,13,3,3,'#6cb4e8')
-    if zeichen=='herz':
-        for y,s in enumerate(('.##.##.','#######','#######','.#####.','..###..','...#...')):
+    if zeichen=='plus':
+        for y,s in enumerate(('..###..','..###..','#######','#######','..###..','..###..')):
             for x,c in enumerate(s):
                 if c=='#':a[3+y,m-4+x]=(255,255,255,255)
     if zeichen=='ball':
@@ -60,9 +60,9 @@ def karte(pfad):
     for x0,y0,x1,y1 in ((437,310,538,375),(655,314,775,380),(787,337,863,398),(690,515,740,580)): # Felder
         im[y0//3:y1//3,x0//3:x1//3]=f('#e8c05c');im[y0//3:y1//3:3,x0//3:x1//3]=f('#c49440');im[y1//3-1,x0//3:x1//3]=f('#94704c')
     bild=Image.fromarray(im).convert('RGBA');belegt=weg.copy()
-    # Häuser: Mitte unten, Farbe des Dachs. Rot mit Herz heilt, Blau mit Ball ist der Ballladen.
+    # Häuser: Mitte unten, Farbe des Dachs. Rot mit Plus heilt, Blau mit Ball ist der Ballladen.
     ROT,BLAU,ORANGE,STROH='#e83848','#3c7ce0','#f08c50','#e8bc50';DING=[]
-    for x,y,q,n in ((208,195,STROH,0),(343,195,ROT,'herz'),(188,328,ORANGE,0),(657,145,'#a87450',0),(792,145,ROT,'herz'),(636,280,'#a87450',0),(508,420,STROH,0),(643,420,ROT,'herz'),(487,552,BLAU,'ball'),(663,552,STROH,0),(833,595,'#48b4c4',0),(967,595,ROT,'herz'),(798,728,BLAU,'ball'),(1212,552,BLAU,'ball'),(1233,418,ORANGE,0),(1367,418,ROT,'herz'),(208,795,ORANGE,0),(343,795,ROT,'herz'),(188,926,'#6c9cc8',0),(1032,845,'#48b4c4',0),(1167,845,ROT,'herz'),(1012,975,BLAU,'ball')):
+    for x,y,q,n in ((208,195,STROH,0),(343,195,ROT,'plus'),(188,328,ORANGE,0),(657,145,'#a87450',0),(792,145,ROT,'plus'),(636,280,'#a87450',0),(508,420,STROH,0),(643,420,ROT,'plus'),(487,552,BLAU,'ball'),(663,552,STROH,0),(833,595,'#48b4c4',0),(967,595,ROT,'plus'),(798,728,BLAU,'ball'),(1212,552,BLAU,'ball'),(1233,418,ORANGE,0),(1367,418,ROT,'plus'),(208,795,ORANGE,0),(343,795,ROT,'plus'),(188,926,'#6c9cc8',0),(1032,845,'#48b4c4',0),(1167,845,ROT,'plus'),(1012,975,BLAU,'ball')):
         DING.append((x//3,y//3,haus(q,24 if n else 22,zeichen=n)))
     a=np.zeros((30,12,4),'uint8') # Leuchtturm
     for y in range(6,30):a[y,1+(y<16):11-(y<16)]=(*f('#e83848' if (y//5)%2 else '#f8f4ec'),255)

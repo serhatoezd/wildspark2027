@@ -35,7 +35,7 @@ def leucht(im,n):
     if n=='leuchtturm':m&=(y<h*.6)
     o[m]=np.asarray(im)[m] if n!='muehle' else (255,196,92,255);return Image.fromarray(o)
 def teile():
-    s=auf('sparkball');q=s.width//4;k=s.crop((0,0,q,s.height));ball=pixel(k.crop(k.getbbox()),17,14);st={'herz':ph.herz(),'ball':ball}
+    s=auf('sparkball');q=s.width//4;k=s.crop((0,0,q,s.height));ball=pixel(k.crop(k.getbbox()),17,14);st={'plus':ph.plus(),'ball':ball}
     erg={}
     for name,plan in (('gruen',[('teile',GRUEN),('orte',ORTE)]),('schnee',[('schnee',SCHNEE)])):
         alle=pw.alles(name)

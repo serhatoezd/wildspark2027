@@ -136,13 +136,12 @@ def center(n,st):
             u=e+(18-i)//3
             if u<v.w-11:v.r(5+u,18+i,1,1,'#cdecfc','#fff0c0')
     v.r(B-1,15,2,v.h,'#eef4fa','#c07a34');v.r(5,v.h-2,v.w-10,2,'#9aa2b8');s.flaeche((m-B,h,vorn),(m+B,h,vorn),(m-B,0,vorn),v)
-    y=int(s.ort(0,h,vorn)[1]);x=int(s.x0+m);im=st['herz' if heil else 'ball'] # Zeichen über der Tür
+    y=int(s.ort(0,h,vorn)[1]);x=int(s.x0+m);im=st['plus' if heil else 'ball'] # Zeichen über der Tür
     for i in range(-13,14):
         for j in range(-11,12):
             e=(i/13.6)**2+(j/11.4)**2
-            if e<=1:s.a[y-1+j,x+i]=(*(d if e>.86 else f('#ffd75e') if e>.7 else f('#fffdf6')),255);s.l[y-1+j,x+i]=(*f('#fff3c8'),255) if e<.7 else (0,0,0,0)
-    if heil:im=im.resize((15,13),0) if False else im
-    X,Y=x-im.width//2,y-1-im.height//2+(1 if heil else 0);k=Image.fromarray(s.a);k.alpha_composite(im,(X,Y));s.a=np.array(k);mm=np.asarray(im)[...,3]>0;s.l[Y:Y+im.height,X:X+im.width][mm]=np.asarray(im)[mm]
+            if e<=1:s.a[y-1+j,x+i]=(*(d if e>.86 else f('#ffd75e') if e>.7 else f('#ee3440' if heil else '#fffdf6')),255);s.l[y-1+j,x+i]=(*f('#ff5a54' if heil else '#fff3c8'),255) if e<.7 else (0,0,0,0)
+    X,Y=x-im.width//2,y-1-im.height//2;k=Image.fromarray(s.a);k.alpha_composite(im,(X,Y));s.a=np.array(k);mm=np.asarray(im)[...,3]>0;s.l[Y:Y+im.height,X:X+im.width][mm]=np.asarray(im)[mm]
     return s
 def haus(n,st):
     schnee=n in('huette','heilSchnee')
@@ -172,10 +171,9 @@ def haus(n,st):
             for x in (0,b-3,25,b-28):v.r(x,3,3,H-7,'#96623e')
         for x in (7,b-20):fenster(v,x,14,13,9,kasten=['#ffd23c','#ffffff'] if st_ else None)
         tuer(v,b/2,'#4a9a48' if st_ else '#2f6fc0');koerper(s,b,H,T,v,'putz' if st_ else 'brett');quer(s,b,H,T,18,'#e2b64e' if st_ else '#3fb0c0','stroh' if st_ else 'ziegel');kasten(s,b*.7,H+8,T*.45,8,15,7,'#a9a4b0',loch=True);return s
-HERZ=['..11111..11111..','.1333331.1333331.','13322223133222231','13222222322222231','13222222222222221','13222222222222221','.132222222222221.','..1322222222221..','...13222222221...','....132222221....','.....1322221.....','......13221......','.......131.......','........1........']
-def herz():
-    a=np.zeros((14,17,4),'uint8')
-    for y,s in enumerate(HERZ):
-        for x,c in enumerate(s):
-            if c!='.':a[y,x]=(*f({'1':'#9c1c34','2':'#ee2f40','3':'#ff9aa2'}[c]),255)
-    return Image.fromarray(a)
+def plus():
+    """Weißes Plus für das Heilhaus"""
+    a=np.zeros((15,15,4),'uint8')
+    for q,o in (('#a81c30',0),('#ffffff',1)):
+        a[o:15-o,4+o:11-o]=(*f(q),255);a[4+o:11-o,o:15-o]=(*f(q),255)
+    a[13,5:10]=a[9,1:5]=a[9,10:14]=(*f('#d4dcec'),255);return Image.fromarray(a)
