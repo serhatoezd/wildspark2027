@@ -1,18 +1,18 @@
 const test = require('node:test'), assert = require('node:assert');
-const { GEBIETE, NORD, WEITE, WEGE, gebietVon, KARTE, KW, KH, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon } = require('../welt/karte.js');
+const { GEBIETE, NORD, WEITE, SEE, sprungVon, WEGE, gebietVon, KARTE, KW, KH, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon } = require('../welt/karte.js');
 const laufe = (...von) => {
   const da = new Set(von.map(p => p.x + ',' + p.y)), offen = [...von];
   while (offen.length) { const p = offen.pop(); for (const [a, b] of Object.values(DIR)) { const x = p.x + a, y = p.y + b, s = x + ',' + y; if (frei(x, y) && !da.has(s)) { da.add(s); offen.push({ x, y }); } } }
   return da;
 };
-const tal = laufe(START), schnee = laufe(WEGE.weite.G), weite = laufe(WEGE.gruen.G), erreicht = new Set([...tal, ...schnee, ...weite]);
+const tal = laufe(START), schnee = laufe(WEGE.see.G), see = laufe(WEGE.weite.G), weite = laufe(WEGE.gruen.G), erreicht = new Set([...tal, ...schnee, ...weite, ...see]);
 const daneben = o => Object.values(DIR).some(([a, b]) => erreicht.has((o.x + a) + ',' + (o.y + b)));
 test('Karte hat überall die richtige Größe', () => { assert.equal(KARTE.length, KH); assert.ok(KARTE.every(r => r.length === KW)); });
 test('Start ist begehbar', () => assert.ok(frei(START.x, START.y)));
 test('alle Leute, Schilder, Starter und Türen sind erreichbar und haben Text', () => {
   for (const o of [...LEUTE, ...SCHILDER, ...STARTER, ...HAEUSER.map(tuer)]) { assert.ok(daneben(o), JSON.stringify(o)); const w = wasIst(o.x, o.y); assert.ok(w.text.length); }
 });
-test('niemand steht in Wand, Wasser oder Baum', () => { for (const o of [...LEUTE, ...SCHILDER, ...STARTER]) assert.ok('.*#'.includes(KARTE[o.y][o.x]), JSON.stringify(o)); });
+test('niemand steht in Wand, Wasser oder Baum', () => { for (const o of [...LEUTE, ...SCHILDER, ...STARTER]) assert.ok('.*#B'.includes(KARTE[o.y][o.x]), JSON.stringify(o)); });
 test('jedes hohe Gras und das Tor sind erreichbar', () => { KARTE.forEach((r, y) => r.forEach((c, x) => { if (c === 'w') assert.ok(erreicht.has(x + ',' + y), x + ',' + y); })); assert.ok(daneben({ x: 20, y: 1 })); });
 test('man kann die Karte nicht verlassen', () => { for (const s of erreicht) { const [x, y] = s.split(',').map(Number); assert.ok(x > 0 && y > 0 && x < KW - 1 && y < KH - 1); } });
 test('ohne Partner ist der Weg nach Norden zu, mit Partner offen', () => {
@@ -29,16 +29,22 @@ test('sechs Spielfiguren mit eigenem Bild und Namen', () => {
   for (const h of HELDEN) { assert.ok(h.info); assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', h.id + '.webp')), h.id); }
 });
 
-const WELT = [['gruen', tal], ['schnee', schnee], ['weite', weite]];
+const WELT = [['gruen', tal], ['schnee', schnee], ['weite', weite], ['see', see]];
 test('die Gebiete sind zu Fuß getrennt und liegen lückenlos untereinander', () => {
   for (const [id, weg] of WELT) for (const s of weg) assert.equal(gebietVon(+s.split(',')[1]).id, id, s);
   GEBIETE.forEach((g, i) => assert.equal(g.von, i ? GEBIETE[i - 1].bis : 0)); assert.equal(GEBIETE.at(-1).bis, KH); assert.equal(GEBIETE[1].von, NORD); assert.equal(GEBIETE[2].von, WEITE);
 });
-test('Reihenfolge: Tal, Flüsterwald, Goldhain, dann erst Schnee', () => {
-  assert.equal(gebietVon(WEGE.gruen.G.y).id, 'weite'); assert.equal(gebietVon(WEGE.weite.G.y).id, 'schnee'); assert.equal(gebietVon(WEGE.weite.A.y).id, 'gruen'); assert.equal(gebietVon(WEGE.schnee.A.y).id, 'weite');
-  assert.equal(ortVon(WEGE.gruen.G.y).name, 'Flüsterwald'); assert.equal(ortVon(WEGE.schnee.A.y).name, 'Goldhain');
+test('Reihenfolge: Tal, Flüsterwald, Goldhain, Uferweg, Perlhafen, dann erst Schnee', () => {
+  assert.equal(gebietVon(WEGE.gruen.G.y).id, 'weite'); assert.equal(gebietVon(WEGE.weite.G.y).id, 'see'); assert.equal(gebietVon(WEGE.see.G.y).id, 'schnee'); assert.equal(gebietVon(WEGE.see.A.y).id, 'weite'); assert.equal(GEBIETE[3].von, SEE); assert.equal(gebietVon(WEGE.weite.A.y).id, 'gruen'); assert.equal(gebietVon(WEGE.schnee.A.y).id, 'see');
+  assert.equal(ortVon(WEGE.gruen.G.y).name, 'Flüsterwald'); assert.equal(ortVon(WEGE.schnee.A.y).name, 'Perlhafen');
 });
 test('jedes Tor und jeder Ausgang ist erreichbar, jede Ankunft frei', () => {
   for (const [id, weg] of WELT) for (const [feld, a] of Object.entries(WEGE[id])) { assert.ok(frei(a.x, a.y)); assert.ok([...weg].some(s => { const [x, y] = s.split(',').map(Number); return KARTE[y][x] === feld || KARTE[y - 1]?.[x] === feld; }), id + feld); }
 });
 test('jedes Gebiet hat ein Heilhaus mit freiem Platz davor', () => { for (const g of GEBIETE) { const h = HAEUSER.filter(h => h.heil && gebietVon(h.y) === g); assert.equal(h.length, 1); assert.ok(frei(tuer(h[0]).x, tuer(h[0]).y + 1)); } });
+test('Kanten: nur nach unten, und man landet nie in einer Falle', () => {
+  let n = 0; KARTE.forEach((r, y) => r.forEach((c, x) => { if (c !== 'K') return; assert.ok(!frei(x, y)); for (const d of ['up', 'left', 'right']) assert.ok(!sprungVon(x, y - 1, d)); if (erreicht.has(x + ',' + (y - 1)) && sprungVon(x, y - 1, 'down')) { n++; assert.ok(erreicht.has(x + ',' + (y + 2 - 1)), x + ',' + y); } })); assert.ok(n > 10);
+});
+test('jedes Ding ist erreichbar und überlappt nichts', () => {
+  const alle = new Set(); for (const d of DINGE) { let nah = false; for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) { assert.ok('D~'.includes(KARTE[y][x]), d.teil); assert.ok(!alle.has(x + ',' + y)); alle.add(x + ',' + y); assert.ok(wasIst(x, y).text.length); for (const [a, b] of Object.values(DIR)) nah ||= erreicht.has((x + a) + ',' + (y + b)); } if (d.teil !== 'boot') assert.ok(nah, JSON.stringify(d)); }
+});

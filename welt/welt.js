@@ -36,7 +36,7 @@ bilderBereit.then(() => {
   const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, gesehen, heim })); } catch {} };
 
   // Bilder des Gebiets vormalen. Nur das aktuelle bleibt im Speicher, sonst wird es fürs Handy zu viel.
-  let gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, grasReihen;
+  let gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, grasReihen, dingBild, waldBaeume, waldKram;
   const art = (x, y) => Math.floor(zufallBei(x, y) * baeume.length);
   // Hohes Gras: die drei Halmreihen eines Feldes. 0 und 1 stehen hinter einer Figur auf dem Feld, 2 davor.
   const halme = (x, y) => { const q = zufallBei(x, y); return [[0, y + .42 + q * .12, -.2 + q * .3, .74], [1, y + .74 + q * .1, .2 - q * .35, .7], [0, y + 1.06, .1 - q * .3, .56]].map(([i, u, dx, h]) => ({ b: gras[(i + (q * 7 | 0)) % 2], u, dx, h })); };
@@ -45,6 +45,10 @@ bilderBereit.then(() => {
   function ladeGebiet() {
     if (gebiet === gebietVon(ich.y)) return; if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
     const teil = (n, w) => maleTeil(stil, n, w), schnee = gebiet.id === 'schnee'; boden = maleBoden(88, gebiet); baeume = [teil(schnee ? 'tanne' : 'baum', 2.2), teil(schnee ? 'baum' : 'apfel', 2.2), teil('tanne', 2.1)]; if (schnee) baeume.push(teil('apfel', 2.2));
+    // Im Flüsterwald stehen alte Eichen, am Uferweg Birken
+    waldBaeume = gebiet.id === 'weite' ? [teil('eiche', 2.7), baeume[0], teil('eiche', 2.5), baeume[2]] : gebiet.id === 'see' ? [teil('birke', 1.95), baeume[0], teil('birke', 1.8), baeume[2]] : null;
+    waldKram = waldBaeume && [teil('stumpf', 1.4), teil('pilze', 1.15)];
+    dingBild = DINGE.filter(d => gebietVon(d.y) === gebiet).map(d => ({ d, b: teil(d.teil, d.b) }));
     stein = teil('stein', 1.08); busch = teil('busch', 1.35); zaun = teil('zaun', 2.1); schild = { schild: teil('schild', .84) }; if (schnee) Object.assign(schild, { schneemann: teil('schneemann', 1.25), laterne: teil('laterne', .86) }); tor = gebiet.tor ? teil('tor', 3.3) : null;
     gras = [maleGras(stil, false), maleGras(stil, true)]; haus = HAEUSER.filter(h => gebietVon(h.y) === gebiet).map(h => ({ ...maleHaus(stil, 90, h), u: h.y + h.h })); grasReihen = maleReihen();
   }
@@ -137,6 +141,8 @@ bilderBereit.then(() => {
     if (o.id === 'linde') lindeSpricht(o);
     else if (o.tor) reise('G');
     else if (o.heil && partnerId) sprich({ name: o.id === 'berghaus' ? 'Berg-Heilhaus' : 'Heilhaus', text: [team.length > 1 ? 'Willkommen! Wir kümmern uns um dein Team.' : `Willkommen! Wir kümmern uns um ${wer().name}.`, `Alle wieder topfit! Und du hast wieder ${MAX_BAELLE} Sparkbälle.`] }, heilen);
+    else if (o.laden && partnerId) sprich({ name: o.id === 'ballstube' ? 'Ballstube' : 'Sparkball-Werkstatt', text: [...o.text, baelle < MAX_BAELLE ? `Bitte schön, deine Tasche ist wieder voll: ${MAX_BAELLE} Sparkbälle!` : `Du hast schon ${MAX_BAELLE} Sparkbälle, mehr passen nicht in deine Tasche.`] }, () => { baelle = MAX_BAELLE; sichern(); });
+    else if (o.heilt && partnerId) sprich({ name: o.name, text: [...o.text, 'Alle wieder topfit! Und deine Sparkbälle sind auch wieder voll.'] }, heilen);
     else if (o.id === 'zuhause') sprich(o, ja => ja && oeffneHeld());
     else if (STARTER.includes(o) && !partnerId) sprich({ name: o.name, text: [...o.text, 'Dr. Linde vor dem Labor kann dir mehr erzählen.'] });
     else sprich(o);
@@ -149,6 +155,7 @@ bilderBereit.then(() => {
     Object.assign(ich, WEGE[gebiet.id][feld], { t: 1 }); ich.vx = ich.x; ich.vy = ich.y; ladeGebiet(); groesse(); stellePartner(); ruheSchritte = 5; sichern(); await pause(60); bl.classList.remove('reise'); kampfAn = false; ortPruefen();
     const id = gebiet.id, neu = id !== 'gruen' && !gesehen.includes(id); if (neu) { gesehen.push(id); sichern(); }
     if (neu && id === 'weite') sprich({ text: ['Hinter dem Waldtor rauschen überall die Bäume.', 'Das ist der Flüsterwald! Folge dem Weg nach Norden, dann kommst du in die Stadt Goldhain.'] });
+    if (neu && id === 'see') sprich({ text: ['Vor dir glitzert ein großer See. Das ist der Uferweg!', 'Er führt nach Norden in die Hafenstadt Perlhafen. Die wilden Sparks hier haben Level 10 bis 12.'] });
     if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
   }
   function lindeSpricht(o) {
@@ -277,20 +284,20 @@ bilderBereit.then(() => {
     let rest = dt;
     while (rest > 0) {
       if (ich.t < 1) {
-        const v = rennt || lauf.getAttribute('aria-pressed') === 'true' ? 7.6 : 4.6, n = Math.min(rest, (1 - ich.t) / v);
+        const v = (rennt || lauf.getAttribute('aria-pressed') === 'true' ? 7.6 : 4.6) / (ich.sprung ? 1.5 : 1), n = Math.min(rest, (1 - ich.t) / v);
         ich.t = Math.min(1, ich.t + n * v + 1e-9); rest -= n; const [a, b] = DIR[ich.dir];
-        ich.vx = ich.x - a * (1 - ich.t); ich.vy = ich.y - b * (1 - ich.t);
+        ich.vx = ich.x - a * (1 - ich.t); ich.vy = ich.y - b * (ich.sprung ? 2 : 1) * (1 - ich.t);
         if (ich.t < 1) return; ich.schritt++; betritt();
       }
       let d = rede || kampfAn ? null : daumen || gedrueckt.at(-1) || tipp || route[0]; tipp = null;
       if (!d) { if (ziel && !rede) { const z = ziel; halt(); if (z.dir) { ich.dir = z.dir; aktion(); } } return; }
       { const [a, b] = DIR[d], n = d === daumen && neben && DIR[neben]; if (n && !frei(ich.x + a, ich.y + b) && !wasIst(ich.x + a, ich.y + b) && frei(ich.x + n[0], ich.y + n[1])) d = neben; } // an Ecken entlang rutschen
       if (d !== ich.dir) { ich.dir = d; gedreht = zeit; }
-      const [a, b] = DIR[d]; if (!frei(ich.x + a, ich.y + b)) { halt(); if (KARTE[ich.y + b]?.[ich.x + a] === 'G') reise('G'); return; }
+      const [a, b] = DIR[d], hopp = sprungVon(ich.x, ich.y, d); if (!hopp && !frei(ich.x + a, ich.y + b)) { halt(); if (KARTE[ich.y + b]?.[ich.x + a] === 'G') reise('G'); return; }
       if (gesperrt(ich.x + a, ich.y + b) && ich.y > ich.y + b) { loslassen(); sprich({ name: 'Dr. Linde', text: ['Warte! Ohne Partner ist es im hohen Gras zu gefährlich.', 'Komm zuerst zu mir vor das Labor im Dorf.'] }); return; }
       if (ich.steht && !route.length && zeit - gedreht < 90) return; // kurzer Tipp dreht nur um
       er.ax = er.x; er.ay = er.y; er.x = ich.x; er.y = ich.y; er.schritt++; { const x = er.x - er.ax, y = er.y - er.ay; if (x || y) er.dir = x ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; }
-      ich.x += a; ich.y += b; ich.t = 0; route.shift();
+      ich.x += a; ich.y += hopp ? 2 : b; ich.sprung = hopp; ich.t = 0; route.shift();
     }
   }
   function zeichne() {
@@ -305,13 +312,14 @@ bilderBereit.then(() => {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = KARTE[y][x], m = (b, dx, dy, u = y + 1) => dinge.push([u, () => g.drawImage(b.c, x + dx, y + dy, b.w, b.h)]);
       if (c === '~') { if (gebiet.id === 'schnee') continue; const w = ruhig ? 1 : zeit / 1400 + x * 1.7 + y * 2.3, s = Math.sin(w); if ((x * 7 + y * 3) % 3 === 0) { g.strokeStyle = `rgba(240,253,252,${.35 + .35 * s})`; g.lineWidth = .045; g.beginPath(); g.moveTo(x + .2 + s * .1, y + .5); g.quadraticCurveTo(x + .4 + s * .1, y + .4, x + .6 + s * .1, y + .5); g.stroke(); } }
-      else if (c === 'T') { const b = baeume[art(x, y)]; m(b, .5 - b.w / 2, 1 - b.h, y + .95); }
-      else if (c === 'S') { const b = (x + y) % 2 ? stein : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
+      else if (c === 'T') { const b = waldBaeume && y > gebiet.von + 23 ? waldBaeume[Math.floor(zufallBei(x, y) * 4)] : baeume[art(x, y)]; m(b, .5 - b.w / 2, 1 - b.h, y + .95); }
+      else if (c === 'S') { const b = waldKram && y > gebiet.von + 23 && zufallBei(x + 5, y) > .35 ? waldKram[(x + y) % 2] : (x + y) % 2 ? stein : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
       else if (c === 'Z') { if (KARTE[y][x - 1] !== 'Z') m(zaun, 1 - zaun.w / 2, .95 - zaun.h, y + .9); }
       else if (c === 'w') { const seit = zeit - (wackeln.get(x + ',' + y) ?? -1e9); if (!ruhig && seit < 600) { const k = Math.sin(seit / 45) * .16 * (1 - seit / 600); for (const f of halme(x, y)) dinge.push([f.u + .001, () => { g.save(); g.transform(1, 0, -k, 1, k * f.u, 0); malHalm(g, x, f); g.restore(); }]); } }
     }
     for (const f of grasReihen) if (f.reihe >= y0 && f.reihe <= y1 && f.x < x1 + 1 && f.x + f.w > x0) { const k = ruhig ? 0 : Math.sin(zeit / 900 + f.reihe * .9) * .035; dinge.push([f.u, () => { g.save(); g.transform(1, 0, -k, 1, k * f.fuss, 0); g.drawImage(f.c, f.x, f.y, f.w, 1.35); g.restore(); }]); }
     for (const h of haus) dinge.push([h.u, () => g.drawImage(h.c, h.x, h.y, h.w, h.h)]);
+    for (const { d, b } of dingBild) { const u = d.y + d.h, wipp = d.teil === 'boot' && !ruhig ? Math.sin(zeit / 700 + d.x) * .04 : 0; dinge.push([u - .06, () => g.drawImage(b.c, d.x + d.w / 2 - b.w / 2, u - .02 - b.h + wipp, b.w, b.h)]); }
     if (tor) dinge.push([gebiet.von + 1.99, () => g.drawImage(tor.c, gebiet.tor + 1 - tor.w / 2, gebiet.von + 2.05 - tor.h, tor.w, tor.h)]);
     for (const s of SCHILDER) if (s.y >= y0 && s.y <= y1) { const b = schild[s.teil || 'schild']; dinge.push([s.y + .95, () => g.drawImage(b.c, s.x + .5 - b.w / 2, s.y + .97 - b.h, b.w, b.h)]); }
     for (const [i, s] of STARTER.entries()) if (s.id !== partnerId) {
@@ -326,7 +334,7 @@ bilderBereit.then(() => {
     }
     for (const l of leute) { if (zeit > (l.bis ?? 0)) { l.blick = l.dir; if (Math.random() < .5) l.blick = ['left', 'right', 'down', l.dir][(Math.random() * 4) | 0]; l.bis = zeit + 1800 + Math.random() * 3000; } dinge.push([l.y + .85, () => { if (l.id === 'bruno' && l.blick === 'up') { g.beginPath(); g.moveTo(l.x + .7, l.y + .3); g.lineTo(l.x + 1.05, l.y - .75); g.strokeStyle = '#6b4a30'; g.lineWidth = .05; g.stroke(); g.beginPath(); g.moveTo(l.x + 1.05, l.y - .75); g.lineTo(l.x + 1.05, l.y - .35); g.strokeStyle = '#ffffffb0'; g.lineWidth = .015; g.stroke(); ell(g, l.x + 1.05, l.y - .33, .05, .05); malt(g, '#e8705a', INK, .015); } figur(g, l.x + .5, l.y + .85, l.id, l.blick, 0); }]); }
     const phase = ich.t < 1 ? Math.sin(ich.t * Math.PI) * (ich.schritt % 2 ? 1 : -1) : 0;
-    dinge.push([ich.vy + .86, () => figur(g, ich.vx + .5, ich.vy + .85, 'held', ich.dir, phase)]);
+    dinge.push([ich.vy + .86, () => figur(g, ich.vx + .5, ich.vy + .85 - (ich.sprung && ich.t < 1 ? Math.sin(ich.t * Math.PI) * .55 : 0), 'held', ich.dir, phase)]);
     dinge.sort((a, b) => a[0] - b[0]); for (const d of dinge) d[1]();
     for (const b of blaetter) { g.save(); g.translate(b.x + b.a * b.t, b.y + b.b * b.t + 3 * b.t * b.t); g.rotate(b.r + b.t * 7); ell(g, 0, 0, .09, .04); g.globalAlpha = Math.max(0, 1 - b.t / .7); malt(g, ...stil.blatt, .015); g.restore(); }
     for (const b of sterne) { ell(g, b.x + b.a * b.t, b.y + b.b * b.t, .07 * (1 - b.t), .07 * (1 - b.t)); malt(g, '#ffe28a', INK, .015); }

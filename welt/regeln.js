@@ -163,7 +163,7 @@ const kaempfer = (m, lvl, kp, attacken) => frisch({ id: m.id, name: m.name, el: 
 const schwaecher = (a, f, trifft) => ({ ...a, staerke: Math.round(a.staerke * f), trifft: a.sicher ? 100 : trifft });
 // Erst die Stufe auslosen, dann einen Spark daraus
 const wilderFund = z => { let n = z(); const s = Object.values(STUFEN).find(s => (n -= s.anteil) < 0) || STUFEN.gewoehnlich; const id = s.sparks[Math.floor(z() * s.sparks.length)]; return WILDE.find(w => w.id === id); };
-const wildesMonster = (y, z) => { const m = wilderFund(z), lvl = (y >= 82 ? 8 : y >= 44 ? 12 : y < 9 ? 6 : 3) + Math.floor(z() * 3); const a = ATTACKEN[m.id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .74, 95), schwaecher(a[1], .7, 90)]); };
+const wildesMonster = (y, z) => { const m = wilderFund(z), lvl = (y >= 134 ? 10 : y >= 82 ? 8 : y >= 44 ? 12 : y < 9 ? 6 : 3) + Math.floor(z() * 3); const a = ATTACKEN[m.id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .74, 95), schwaecher(a[1], .7, 90)]); };
 // Ein Monster im Team eines Trainers: etwas stärkere Attacken als wilde, dazu der große ★-Angriff
 const trainerMonster = (id, lvl) => { const m = artVon(id), a = ATTACKEN[id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .92, 97), schwaecher(a[1], .9, 95), schwaecher(a[2], .8, a[2].trifft)]); };
 const ruf = k => k.ruf || k.name;
