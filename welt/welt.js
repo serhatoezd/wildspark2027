@@ -153,9 +153,9 @@ bilderBereit.then(() => {
     sprich({ name, text: o.vor, frage: ['Kämpfen', 'Später'] }, ja => ja && begegnung({ ...o, name }));
   }
   function taraSpricht() {
-    const name = 'Tara', n = 3 - besiegt.length;
-    if (!partnerId || n > 0) return sprich({ name, text: ['Halt! Hinter diesem Tor liegt die Arena.', n === 3 ? 'Besiege zuerst die drei Trainer auf dem Weg hierher, dann lasse ich dich hinein.' : n === 1 ? 'Gut gekämpft! Dir fehlt nur noch ein Trainer.' : `Gut gekämpft! Dir fehlen noch ${n} Trainer.`] });
-    sprich({ name, text: [champion ? 'Willkommen zurück, Champion! Das Publikum ruft schon deinen Namen.' : 'Du hast alle drei Trainer besiegt. Das Tor steht dir offen!', 'In der Arena warten zwei Kämpfe hintereinander. Dazwischen heilen wir dein Team. Bereit?'], frage: ['In die Arena', 'Noch nicht'] }, ja => ja && arena());
+    const name = 'Tara';
+    if (!partnerId) return sprich({ name, text: ['Halt! Hinter diesem Tor liegt die Arena.', 'Ohne Partner darf ich dich nicht hineinlassen.'] });
+    sprich({ name, text: [champion ? 'Willkommen zurück, Champion! Das Publikum ruft schon deinen Namen.' : 'Willkommen vor der Arena! Die Gegner drinnen haben Level 11 bis 13. Trainiere vorher gut im hohen Gras.', 'In der Arena warten zwei Kämpfe hintereinander. Dazwischen heilen wir dein Team. Bereit?'], frage: ['In die Arena', 'Noch nicht'] }, ja => ja && arena());
   }
   // Durch das Arenator in den Schnee und zurück
   async function reise(id) {
@@ -267,7 +267,7 @@ bilderBereit.then(() => {
     if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
     const lage = { team, stand, baelle, x: ich.x, y: ich.y, trainer: t }, e = await kaempfe(lage); baelle = lage.baelle; kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
     if (e === 'niederlage') { const h = HAEUSER.find(h => h.heil && gebietVon(h.y) === gebiet), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser. Alle acht Typen findest du in deinem Team-Bild.'] }); }
-    if (e === 'sieg' && t && !t.arena) { besiegt.push(t.nr); sprich({ name: t.name, text: [...t.sieg, besiegt.length === 3 ? 'Das war der dritte Sieg. Tara lässt dich jetzt in die Arena!' : `Du hast ${besiegt.length} von 3 Trainern besiegt.`] }); }
+    if (e === 'sieg' && t && !t.arena) { besiegt.push(t.nr); sprich({ name: t.name, text: t.sieg }); }
     if (e === 'gefangen') { const n = team.length - 1; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle wilden Sparks gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} wilden Sparks. Tippe oben links, um dein Team zu sehen. Dort suchst du auch aus, wer mit dir läuft.`] }); }
     sichern(); zeigeAbzeichen(); if (e !== 'niederlage' && !t?.arena) pruefeEntwicklung(); return e;
   }

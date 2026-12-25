@@ -25,13 +25,10 @@ const LEUTE = [
   { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Sparks.', 'Tidrake, Lavimp und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },
   { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden liegt die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
   { id: 'bruno', name: 'Bruno', x: 8, y: 11, dir: 'up', text: ['Pssst! Du verscheuchst mir die Fische.', 'Im Silberbach glitzert es manchmal blau. Ob das ein Wasser-Spark ist?'] },
-  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Halt! Hinter diesem Tor beginnt der Weg zur Arena.', 'Besiege zuerst die drei Trainer auf dem Weg hierher, dann lasse ich dich hinein.'] },
+  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Hinter diesem Tor liegt die Arena.'] },
 ];
-// Trainer: Aussehen und Namen bekommen sie von den Helden, die man nicht spielt (der Reihe nach). Nr. 3 und 4 warten in der Arena.
+// Trainer: Aussehen und Namen bekommen sie von den Helden, die man nicht spielt (der Reihe nach). Alle mit arena: true warten in der Arena, andere stehen draußen auf ihrem Feld (gerade niemand).
 const TRAINER = [
-  { nr: 0, x: 16, y: 19, dir: 'left', team: [['leafhog', 5], ['grubble', 5]], vor: ['Hey, dein Partner sieht stark aus!', 'Meine zwei haben auch trainiert. Lust auf einen Kampf?'], sieg: ['Wow, ihr seid ein tolles Team!'], nach: ['Ich übe weiter. Der nächste Trainer wartet am Silberbach.'] },
-  { nr: 1, x: 14, y: 12, dir: 'left', team: [['swirlsnail', 7], ['pebbladillo', 7]], vor: ['Hier am Silberbach kommt niemand einfach so vorbei.', 'Zeig mir, was ihr könnt!'], sieg: ['Puh, das ging schnell. Respekt!'], nach: ['Vor dem Arenator steht noch jemand. Achtung, der Kampf wird schwer!'] },
-  { nr: 2, x: 17, y: 5, dir: 'down', team: [['embermoth', 9], ['mudpup', 9], ['galewisp', 8]], vor: ['Zur Arena wollt ihr? Dann müsst ihr erst an mir vorbei!', 'Bist du bereit?'], sieg: ['Ihr seid wirklich so weit. Sprich mit Tara, sie bewacht das Tor.'], nach: ['Viel Glück in der Arena! Heil dein Team vorher im Heilhaus.'] },
   { nr: 3, arena: true, team: [['pebbladillo', 11], ['coalchick', 11], ['mosskit', 11]] },
   { nr: 4, arena: true, team: [['surgedrake', 12], ['cragoblin', 12], ['snapthorn', 13]] },
 ];
