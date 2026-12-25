@@ -1,7 +1,7 @@
 """Baut die Häuser als kleine 3D-Körper und malt sie schräg von oben, 16 Punkte je Feld.
 Achsen in Punkten: x nach rechts, h nach oben, t nach hinten. Türen liegen in der Mitte der Vorderseite."""
 import numpy as np, random
-from PIL import Image
+from PIL import Image, ImageDraw
 f=lambda h,k=0:tuple(int(round(c+(255-c)*k if k>0 else c*(1+k))) for c in (int(h[i:i+2],16) for i in (1,3,5)))
 HOCH=.86;KIPP=-.13 # wie stark Höhe im Bild zählt und wie weit sich Häuser nach links neigen (dadurch sieht man rechts die Seitenwand)
 class Tex:
@@ -13,8 +13,8 @@ class Tex:
     def bild(s,im,x,y):
         i=Image.fromarray(s.a);i.alpha_composite(im,(int(x),int(y)));s.a=np.array(i);m=np.asarray(im)[...,3]>0;s.l[int(y):int(y)+im.height,int(x):int(x)+im.width][m]=np.asarray(im)[m]
 class Szene:
-    def __init__(s,w,h,x0,y0):s.a=np.zeros((h,w,4),'uint8');s.l=np.zeros((h,w,4),'uint8');s.x0,s.y0=x0,y0
-    def ort(s,x,h,t):return np.array([s.x0+x+h*KIPP,s.y0-t-h*HOCH])
+    def __init__(s,w,h,x0,y0):s.a=np.zeros((h,w,4),'uint8');s.l=np.zeros((h,w,4),'uint8');s.x0,s.y0,s.kipp=x0,y0,KIPP
+    def ort(s,x,h,t):return np.array([s.x0+x+h*s.kipp,s.y0-t-h*HOCH])
     def flaeche(s,A,B,C,tex,licht=0,maske=None):
         """Rechteck: A oben links, B oben rechts, C unten links (je x,h,t)"""
         P,U,V=s.ort(*A),s.ort(*B)-s.ort(*A),s.ort(*C)-s.ort(*A);D=U[0]*V[1]-U[1]*V[0]
@@ -97,6 +97,53 @@ def kasten(s,x,h,t,b,H,T,q,oben=None,loch=False):
     s.flaeche((x+b,h+H,t),(x+b,h+H,t+T),(x+b,h,t),v,-.3);s.flaeche((x,h+H,t),(x+b,h+H,t),(x,h,t),v);o=Tex(b,T,oben or f(q,.3))
     if loch:o.r(2,2,o.w-4,o.h-4,'#3a3038')
     s.flaeche((x,h+H,t+T),(x+b,h+H,t+T),(x,h+H,t),o)
+def vieleck(s,P,q,l=None):
+    m=Image.new('1',(s.a.shape[1],s.a.shape[0]));ImageDraw.Draw(m).polygon([tuple(np.round(s.ort(*p)).astype(int)) for p in P],fill=1);m=np.asarray(m);s.a[m]=(*(f(q) if isinstance(q,str) else q),255);s.l[m]=0;return m
+def center(n,st):
+    """Heilhaus und Ballladen: flaches Dach mit schrägen Ecken, in der Mitte ein farbiges Band, das vorne zum Eingang wird"""
+    heil=n!='ball';q='#e8423c' if heil else '#3a72e0';d=f(q,-.42);b,T,H,c=88,48,27,11;s=Szene(b+14,96,7,88);s.kipp=0;m=b/2;grau='#e6e6ec'
+    def wd(w,fen):
+        v=Tex(w,H,grau);v.r(0,H-6,v.w,6,'#8c90a4');v.r(0,H-6,v.w,1,'#b9bccb');v.r(0,0,v.w,2,'#a9abbb')
+        for x,g in fen:
+            v.r(x-1,6,g+2,14,'#46506e');v.r(x,7,g,12,'#6fb4ee','#ffc05e');v.r(x,7,g,2,'#4a86cc','#ff9f45');v.r(x,13,g,1,'#dfe6f2','#b06a30')
+            for i in range(9):
+                for e in (2,3,9):
+                    u=e+8-i
+                    if u<g:v.r(x+u,9+i,1,1,'#c0e4fb','#ffe2a0')
+        return v
+    s.flaeche((0,H,c),(c,H,0),(0,0,c),wd(15,[(4,7)]),-.12);s.flaeche((b-c,H,0),(b,H,c),(b-c,0,c*0),wd(15,[(4,7)]),-.26);s.flaeche((c,H,0),(b-c,H,0),(c,0,0),wd(b-2*c,[(3,13),(b-2*c-16,13)]))
+    for x,t in ((0,c),(b,c)):
+        P,Q=s.ort(x-(1 if x else 0),H,t),s.ort(x,0,t)
+        for y in range(int(P[1]),int(Q[1])):s.a[y,int(P[0])]=(*f('#6a6e84'),255)
+    eck=lambda r,h:[(r,h,c+r*.4),(c+r*.4,h,r),(b-c-r*.4,h,r),(b-r,h,c+r*.4),(b-r,h,T-c-r*.4),(b-c-r*.4,h,T-r),(c+r*.4,h,T-r),(r,h,T-c-r*.4)]
+    vieleck(s,eck(-3,H-1),d);vieleck(s,eck(-3,H+2),f(q,-.12));vieleck(s,eck(-2,H+5),q);vieleck(s,eck(0,H+6),f(q,.3));vieleck(s,eck(2,H+6),q);vieleck(s,eck(5,H+5),d);M=vieleck(s,eck(6,H+5),'#f1f1f6' if heil else '#bfe0f8')
+    ys,xs=np.nonzero(M) # Dachplatten, beim Ballladen aus Glas
+    for y,x in zip(ys,xs):
+        u,v=(x-s.x0)%10,(y+3)%9;k='#c9cad8' if heil else '#5f9fe0'
+        if u==0 or v==0:s.a[y,x]=(*f(k),255)
+        elif not heil:s.a[y,x]=(*f('#e6f6ff' if (u+v)%9 in(2,3) else '#8cc6f2'),255)
+        elif v==1:s.a[y,x]=(*f('#ffffff'),255)
+        if n=='heilSchnee' and (v>1 or u%3) and y<s.y0-H*HOCH-T*.42+3*np.sin(x*.5):s.a[y,x]=(*f('#ffffff' if (x*5+y*3)%17 else '#d4e2f4'),255)
+    B=15;h=H+10;vorn=-5 # Band und Eingang
+    band=Tex(2*B,T+2-vorn,q)
+    for x in range(2*B):
+        k=(x-9)/2/B;band.r(x,0,1,band.h,f(q,.42 if 5<=x<=9 else .16 if x<14 else 0 if x<21 else -.16 if x<27 else -.32))
+    for y in range(5,band.h,7):band.r(0,y,2*B,1,f(q,-.26))
+    s.flaeche((m+B,h,vorn),(m+B,h,0),(m+B,0,vorn),Tex(6,h,q),-.4);s.flaeche((m-B,h,T-1),(m+B,h,T-1),(m-B,h,vorn),band)
+    v=Tex(2*B,h,q);v.r(0,0,v.w,2,f(q,.4));v.r(0,2,3,v.h,f(q,.12));v.r(v.w-3,2,3,v.h,f(q,-.2));v.r(4,14,v.w-8,v.h,d);v.r(5,15,v.w-10,v.h,'#7cc4f2','#ffd078');v.r(5,15,v.w-10,2,'#4a8ad0','#ffb04a')
+    for i in range(18):
+        for e in (2,3,12,13):
+            u=e+(18-i)//3
+            if u<v.w-11:v.r(5+u,18+i,1,1,'#cdecfc','#fff0c0')
+    v.r(B-1,15,2,v.h,'#eef4fa','#c07a34');v.r(5,v.h-2,v.w-10,2,'#9aa2b8');s.flaeche((m-B,h,vorn),(m+B,h,vorn),(m-B,0,vorn),v)
+    y=int(s.ort(0,h,vorn)[1]);x=int(s.x0+m);im=st['herz' if heil else 'ball'] # Zeichen über der Tür
+    for i in range(-13,14):
+        for j in range(-11,12):
+            e=(i/13.6)**2+(j/11.4)**2
+            if e<=1:s.a[y-1+j,x+i]=(*(d if e>.86 else f('#ffd75e') if e>.7 else f('#fffdf6')),255);s.l[y-1+j,x+i]=(*f('#fff3c8'),255) if e<.7 else (0,0,0,0)
+    if heil:im=im.resize((15,13),0) if False else im
+    X,Y=x-im.width//2,y-1-im.height//2+(1 if heil else 0);k=Image.fromarray(s.a);k.alpha_composite(im,(X,Y));s.a=np.array(k);mm=np.asarray(im)[...,3]>0;s.l[Y:Y+im.height,X:X+im.width][mm]=np.asarray(im)[mm]
+    return s
 def haus(n,st):
     schnee=n in('huette','heilSchnee')
     if n in('zuhause','huette'):
@@ -118,17 +165,7 @@ def haus(n,st):
                 if d<=1:
                     e=(i+6)**2+(j+9)**2;q='#2f5f88' if d>.88 else '#f4fdff' if e<8 else '#bfeafa' if e<50 else '#86cdf0' if e<190 else '#5ba6d8' if e<360 else '#4688bc';s.a[int(cy)+j,int(cx)+i]=(*f(q),255);s.l[int(cy)+j,int(cx)+i]=(*f('#8fe6ff' if e<190 else '#57b6e6'),255)
         return s
-    if n in('heil','heilSchnee','ball'):
-        q='#e63a3a' if n!='ball' else '#2f6fe4';b,H,T=84,37,38;s=Szene(106,100,13,98);v=wand(b,H,'weiss');v.r(0,4,b,4,q);v.r(0,8,b,1,f(q,-.35));v.r(0,H-7,b,3,q)
-        for x in (7,b-27):fenster(v,x,16,20,9,'#ffffff',2)
-        tuer(v,b/2,f'#{"c42c30" if n!="ball" else "2456b8"}',19,21,True)
-        def mitte(t):
-            if n=='heilSchnee':t.r(0,0,t.w,9,'#eef5ff');[t.r(x,9,5,(x*7)%4,'#eef5ff') for x in range(0,t.w,5)]
-            c=t.w//2;h=t.h;t.r(c-15,5,30,26,f(q,-.5));t.r(c-14,6,28,24,'#fbf7f0');t.r(c-14,28,28,2,'#d6cdc6');im=st['herz' if n!='ball' else 'ball'];t.bild(im,c-im.width//2,17-im.height//2)
-        koerper(s,b,H,T,v,'weiss');quer(s,b,H,T,17,q,mitte=mitte)
-        d=Tex(27,6) # gestreiftes Vordach
-        for i in range(27):d.r(i,0,1,6,'#ffffff' if (i//3)%2 else q)
-        d.r(0,5,27,1,f(q,-.4));s.flaeche((b/2-13.5,28,0),(b/2+13.5,28,0),(b/2-13.5,23,-3),d);return s
+    if n in('heil','heilSchnee','ball'):return center(n,st)
     if n in('strohhaus','fischerhaus'):
         st_=n=='strohhaus';b,H,T=80,34,38;s=Szene(104,96,14,94);v=wand(b,H,'putz' if st_ else 'brett')
         if st_:

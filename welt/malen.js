@@ -57,7 +57,7 @@ const rgbVon = f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16));
 function baeumeVon(von, bis) {
   const T = (x, y) => y >= von && y < bis && (x < 0 || x >= KW || KARTE[y][x] === 'T'), L = [], da = new Set(), paar = (x, y) => T(x, y) && T(x + 1, y), reihe = y => (y - von) % 2 === 1;
   for (let y = von; y < bis; y++) for (let x = -1; x < KW; x += 2) if (paar(x, y) && (reihe(y) || !paar(x, y + 1))) { L.push({ x: x + 1, y }); for (const a of [x, x + 1]) for (const b of [y, y - 1]) da.add(a + ',' + b); }
-  for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if (T(x, y) && !da.has(x + ',' + y)) { const frei = ![-1, 1].some(a => T(x + a, y)) && ![-1, 1].some(b => T(x, y + b)); L.push({ x: x + .5, y, klein: !frei }); }
+  for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if (T(x, y) && !da.has(x + ',' + y) && !(!reihe(y) && T(x, y + 1) && !da.has(x + ',' + (y + 1)))) { const frei = ![-1, 1].some(a => T(x + a, y)) && ![-1, 1].some(b => T(x, y + b)); L.push({ x: x + .5, y, klein: !frei }); }
   return L;
 }
 function maleBoden({ id, stil, von, bis }) {

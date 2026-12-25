@@ -25,7 +25,7 @@ def wirkung(n):
 # Ausschnitte der gemalten Blätter: x, y, Breite, Höhe und dazu die Breite in Feldern
 GRUEN=dict(tor=([378,605,306,166],3.3),rose=([1010,605,135,136],.8))
 SCHNEE=dict(hoehle=([2,358,432,352],6.3),schneemann=([797,713,192,185],1.4),laterne=([154,901,129,189],1.0))
-ORTE=dict(muehle=([435,2,375,445],5.5),leuchtturm=([482,450,227,578],2.6),brunnen=([2,1031,209,208],2.5),stand=([214,1031,230,199],2.4),laterne2=([447,1031,82,222],.8),bank=([532,1031,224,147],1.8),eiche=([759,1031,255,240],2.7),birke=([1017,1031,173,231],1.95),stumpf=([2,1274,216,158],1.4),pilze=([221,1274,182,168],1.15),boot=([406,1274,260,185],2.1),faesser=([669,1274,219,181],1.9),anker=([891,1274,181,180],1.35),schilf=([2,1462,205,197],1.25))
+ORTE=dict(muehle=([435,2,375,445],5.5),leuchtturm=([482,450,227,578],2.6),brunnen=([2,1031,209,208],2.5),stand=([214,1031,230,199],2.4),laterne2=([447,1031,82,222],.8),bank=([532,1031,224,147],1.8),stumpf=([2,1274,216,158],1.4),pilze=([221,1274,182,168],1.15),boot=([406,1274,260,185],2.1),faesser=([669,1274,219,181],1.9),anker=([891,1274,181,180],1.35),schilf=([2,1462,205,197],1.25))
 def leucht(im,n):
     """Was abends leuchtet: Fensterglas und Lampen gemalter Teile"""
     a=np.asarray(im).astype(int);r,g,b,al=[a[...,i] for i in range(4)];o=np.zeros_like(np.asarray(im));h=im.height
@@ -35,7 +35,7 @@ def leucht(im,n):
     if n=='leuchtturm':m&=(y<h*.6)
     o[m]=np.asarray(im)[m] if n!='muehle' else (255,196,92,255);return Image.fromarray(o)
 def teile():
-    s=auf('sparkball');q=s.width//4;k=s.crop((0,0,q,s.height));ball=pixel(k.crop(k.getbbox()),20,14);st={'herz':ph.herz(),'ball':ball}
+    s=auf('sparkball');q=s.width//4;k=s.crop((0,0,q,s.height));ball=pixel(k.crop(k.getbbox()),17,14);st={'herz':ph.herz(),'ball':ball}
     erg={}
     for name,plan in (('gruen',[('teile',GRUEN),('orte',ORTE)]),('schnee',[('schnee',SCHNEE)])):
         alle=pw.alles(name)
@@ -84,7 +84,7 @@ def rest():
             for s in range(3):B.paste(pf.person([zelle(im,4,p,s)],s)[0],(p*32,s*32))
         ab(B,n)
     im=auf('sparkball');ab(bogen(im,4,1,40,50,32),'sparkball')
-    im=Image.open(V+'region.webp').convert('RGB').resize((500,350),Image.LANCZOS);ab(im.quantize(72,Image.MEDIANCUT,dither=0).convert('RGB'),'region')
+    from pixelkarte import karte;ab(karte(V+'region.webp'),'region')
     teile();boden()
 if __name__=='__main__':
     os.makedirs(Z,exist_ok=True);g=re.search(r'const GROESSE = \{(.*?)\};',open(W+'/partner.js').read(),re.S)[1];fak=re.findall(r'(\w+): \[[\d.]+, ([\d.]+)\]',g)

@@ -2,10 +2,9 @@
 {
   const fx = document.querySelector('#kfx'), arena = document.querySelector('#arena'), INKF = '#33282c', TAU = Math.PI * 2;
   const F = { wasser: ['#4fc3f7', '#e1f7ff', '#1e88d2'], feuer: ['#ff8a1e', '#ffd84a', '#e8432a'], pflanze: ['#5bb53a', '#a6df5a', '#2f8a35'], erde: ['#a8743c', '#e0b070', '#6b4424'], stein: ['#9a9a98', '#dcdcd6', '#66686c'], insekt: ['#b9cf3a', '#fff0a0', '#4f7d2a'], blitz: ['#ffe02e', '#fffbd0', '#6a7bff'], wind: ['#a8ece6', '#ffffff', '#5fc4c8'], eis: ['#9fe2ff', '#ffffff', '#3f9ee6'], normal: ['#ffffff', '#ffe28a', '#f2c14e'], heilen: ['#8df0a0', '#ffffff', '#ffe28a'], kraft: ['#ff7a3a', '#ffd84a', '#ff4a3a'], schutz: ['#8fe3ff', '#ffffff', '#4fb4ff'] };
-  const drei = () => globalThis.Buehne3D?.aktiv() ? Buehne3D : null; // im 3D-Kampf bewegt sich die Kamera, die gemalten Bilder wandern mit
   const teile = [], szenen = []; let laeuft = false, vorher = 0;
   const r = (a, b) => a + Math.random() * (b - a), wahl = a => a[(Math.random() * a.length) | 0], glatt = t => t * t * (3 - 2 * t), raus = t => 1 - (1 - t) ** 3;
-  const mitte = e => ({ x: e.offsetLeft + e.offsetWidth / 2, y: e.offsetTop + e.offsetHeight * .56, m: drei() ? Math.min(e.offsetWidth, e.offsetHeight * 1.2) : e.offsetWidth }); // breite Flügel machen die Effekte nicht riesig
+  const mitte = e => ({ x: e.offsetLeft + e.offsetWidth / 2, y: e.offsetTop + e.offsetHeight * .56, m: Math.min(e.offsetWidth, e.offsetHeight * 1.2) }); // breite Flügel machen die Effekte nicht riesig
   const formen = {
     kreis: (g, s) => { g.beginPath(); g.arc(0, 0, s, 0, TAU); },
     blatt: (g, s) => { g.beginPath(); g.moveTo(-s * 1.4, 0); g.quadraticCurveTo(0, -s, s * 1.4, 0); g.quadraticCurveTo(0, s, -s * 1.4, 0); },
@@ -25,7 +24,7 @@
   const szene = (dauer, male) => new Promise(fertig => { szenen.push({ dauer, male, t: 0, fertig }); los(); });
   function los() { if (!laeuft) { laeuft = true; vorher = performance.now(); requestAnimationFrame(bild); } }
   function bild(jetzt) {
-    const dt = Math.max(0, Math.min(50, jetzt - vorher)), g = fx.getContext('2d'), d = fx.width / (arena.clientWidth || 1); vorher = jetzt; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, arena.clientWidth, arena.clientHeight); const kt = drei()?.karte(); if (kt) g.transform(...kt); g.lineJoin = g.lineCap = 'round';
+    const dt = Math.max(0, Math.min(50, jetzt - vorher)), g = fx.getContext('2d'), d = fx.width / (arena.clientWidth || 1); vorher = jetzt; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, arena.clientWidth, arena.clientHeight); g.lineJoin = g.lineCap = 'round';
     for (const s of [...szenen]) { s.t += dt; const p = Math.min(1, s.t / s.dauer); g.save(); s.male(g, p, dt); g.restore(); if (p >= 1) { szenen.splice(szenen.indexOf(s), 1); s.fertig(); } }
     for (let i = teile.length; i--;) {
       const t = teile[i]; t.alter += dt; const p = t.alter / t.zeit; if (p >= 1) { teile.splice(i, 1); continue; } if (p < 0) continue;
@@ -88,7 +87,7 @@
 
 
   const beweg = (e, bilder, dauer, easing = 'ease-out') => e.animate(bilder, { duration: dauer, easing }).finished.catch(() => {});
-  const ruettle = s => drei() ? drei().ruettle(s) : beweg(arena, [0, 1, -.8, .6, -.4, .2, 0].map((k, i) => ({ transform: `translate(${k * s}px,${(i % 2 ? -k : k) * s * .6}px)` })), 340, 'linear');
+  const ruettle = s => beweg(arena, [0, 1, -.8, .6, -.4, .2, 0].map((k, i) => ({ transform: `translate(${k * s}px,${(i % 2 ? -k : k) * s * .6}px)` })), 340, 'linear');
   // Schwebende Zeichen wie Zzz
   const zeichen = (z, t, farbe, n = 3, dauer = 900) => szene(dauer, (g, p) => { g.textAlign = 'center'; g.lineWidth = z.m * .035; g.strokeStyle = INKF; g.fillStyle = farbe; for (let i = 0; i < n; i++) { const q = p * 1.5 - i * .22; if (q <= 0 || q >= 1) continue; g.globalAlpha = Math.min(1, q * 6, (1 - q) * 4); g.font = `${z.m * (.13 + i * .045)}px Chango,"Arial Black",sans-serif`; const x = z.x + z.m * (.2 + i * .1 + Math.sin(q * 6 + i) * .03), y = z.y - z.m * (.25 + q * .35); g.strokeText(t, x, y); g.fillText(t, x, y); } });
   // Angreifer springt hin und zurück. Endet im Moment der Berührung. o: weit, dauer, vor (Anlauf), dreh in Grad, hoch
@@ -119,7 +118,7 @@
   const spiel = (n, dauer, fn) => szene(dauer, (g, p) => { const o = fn(p); if (o) feld(g, n, o.i ?? Math.floor(p * dauer / 75) % 3, o.x, o.y, o.s, o); });
   const blende = p => Math.min(1, p * 7, (1 - p) * 5), stufe = p => Math.min(2, (p * 3) | 0);
   // Kamera geht kurz näher an einen Ort heran
-  const kamera = (z, wie, dauer) => { if (drei()) return; arena.style.transformOrigin = `${z.x}px ${z.y}px`; arena.animate([{ scale: 1 }, { scale: wie, offset: .3, easing: 'ease-out' }, { scale: wie, offset: .7 }, { scale: 1 }], { duration: dauer, easing: 'ease-in-out' }); };
+  const kamera = (z, wie, dauer) => { arena.style.transformOrigin = `${z.x}px ${z.y}px`; arena.animate([{ scale: 1 }, { scale: wie, offset: .3, easing: 'ease-out' }, { scale: wie, offset: .7 }, { scale: 1 }], { duration: dauer, easing: 'ease-in-out' }); };
   // Ein Geschoss fliegt mit Nachbildern von a nach b. o: s Größe, hoch Bogen, spur Teilchen, sx Streckung, i festes Feld
   const flug = (n, a, b, dauer, o) => { let vx = a.x, vy = a.y; const alt = []; return szene(dauer, (g, p) => {
     const t = p * (.45 + .55 * p), x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t - Math.sin(t * Math.PI) * (o.hoch || 0), i = o.i ?? Math.floor(p * dauer / 55 + (o.nr || 0)) % 3; if (alt.wi === undefined) alt.wi = Math.atan2(b.y - a.y, b.x - a.x); if (Math.hypot(x - vx, y - vy) > .5) alt.wi = Math.atan2(y - vy, x - vx); vx = x; vy = y;
