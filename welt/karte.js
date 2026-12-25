@@ -1,9 +1,15 @@
-// Karte der ersten Gegend, ohne Anzeige. Läuft im Browser und in Node (Tests).
-const KW = 30, KH = 44;
+// Karte beider Gebiete, ohne Anzeige. Läuft im Browser und in Node (Tests).
+// Die Gebiete liegen in KARTE untereinander. Zu Fuß sind sie getrennt, durch das Arenator geht es hin und zurück.
+const KW = 30, KH = 82;
+const GEBIETE = [{ id: 'gruen', von: 0, bis: 44 }, { id: 'schnee', von: 44, bis: 82 }], NORD = GEBIETE[1].von;
+const gebietVon = y => y < NORD ? GEBIETE[0] : GEBIETE[1];
 const HAEUSER = [
   { id: 'zuhause', x: 5, y: 26, w: 5, h: 4, dach: '#d9705c', wand: '#f6e6c8', text: ['Dein Zuhause. Es riecht nach frischem Kuchen.', 'Möchtest du dich umziehen und jemand anderes sein?'], frage: ['Ja, umziehen', 'Nein, passt so'] },
   { id: 'labor', x: 20, y: 25, w: 6, h: 5, dach: '#5b86b8', wand: '#eef0e6', text: ['Das Labor von Dr. Linde. Drinnen summt und blubbert es.', 'Die Tür ist noch zu.'] },
-  { id: 'heilhaus', x: 19, y: 34, w: 5, h: 4, dach: '#e2a24a', wand: '#fbeedd', text: ['Das Heilhaus. Hier werden müde Sparks wieder fit.'] },
+  { id: 'heilhaus', heil: true, x: 19, y: 34, w: 5, h: 4, dach: '#e2a24a', wand: '#fbeedd', text: ['Das Heilhaus. Hier werden müde Sparks wieder fit.'] },
+  { id: 'huette', teil: 'zuhause', x: 6, y: NORD + 25, w: 5, h: 4, text: ['Eine gemütliche Hütte. Drinnen knistert ein Kaminfeuer.', 'Auf einem Zettel steht: „Bin Holz holen. Bitte den Schneemann grüßen!“'] },
+  { id: 'berghaus', teil: 'heilhaus', heil: true, x: 19, y: NORD + 25, w: 5, h: 4, text: ['Das Berg-Heilhaus. Es duftet nach heißem Kakao.'] },
+  { id: 'hoehle', teil: 'hoehle', x: 19, y: NORD + 2, w: 6, h: 5, text: ['Eiskalte Luft weht aus der Höhle.', 'Dicke Eiszapfen versperren den Weg. Tief drinnen schimmert etwas in bunten Farben ...'] },
 ];
 const tuer = h => ({ x: h.x + (h.w >> 1), y: h.y + h.h - 1 });
 // Spielfiguren zur Auswahl. Bilder: bilder/<id>.webp
@@ -34,6 +40,11 @@ const SCHILDER = [
   { x: 13, y: 24, text: ['Norden: Raschelwiese und Silberbach', 'Süden: Dorf Lichtenau'] },
   { x: 18, y: 31 - 1, text: ['Labor von Dr. Linde'] },
   { x: 11, y: 12, text: ['Silberbach. Bitte nicht vom Steg springen!'] },
+  { x: 17, y: NORD + 32, text: ['Willkommen auf den Frostgipfeln!', 'Norden: Spiegelsee und Kristallhöhle', 'Süden: zurück zum Arenator'] },
+  { x: 13, y: NORD + 17, text: ['Spiegelsee. Das Eis ist dünn, bitte nicht betreten!'] },
+  { x: 20, y: NORD + 9, text: ['Kristallhöhle. Achtung, Eiszapfen!'] },
+  { x: 12, y: NORD + 27, teil: 'schneemann', text: ['Der Schneemann lächelt dich an.', 'War seine Nase vorhin nicht auf der anderen Seite?'] },
+  ...[[13, 31], [16, 28], [23, 8]].map(([x, y]) => ({ x, y: NORD + y, teil: 'laterne', text: ['Die Laterne leuchtet warm.'] })),
 ];
 const STARTER = [
   { id: 'tidrake', name: 'Tidrake', el: 'wasser', typ: 'Wasser', x: 11, y: 25, info: 'Ein fröhlicher kleiner Drache. Seine Flügel sind zwei Wellen, die nie ganz trocken werden.', werte: { Kraft: 3, Angriff: 3, Tempo: 4 },
@@ -44,12 +55,13 @@ const STARTER = [
     text: ['Chompetal gähnt. Seine Schnappblüte schnappt nach einer Mücke.'], partner: ['Chompetal streckt sich gemütlich in der Sonne.', 'Die Schnappblüte zupft an deinem Rucksack. Riecht es da nach Kuchen?', 'Chompetal schnuppert an einer Blume.'] },
 ];
 const ORTE = [
-  { bis: 7, name: 'Vor dem Arenator' }, { bis: 11, name: 'Silberbach' }, { bis: 22, name: 'Raschelwiese' }, { bis: 99, name: 'Dorf Lichtenau' },
+  { bis: 7, name: 'Vor dem Arenator' }, { bis: 11, name: 'Silberbach' }, { bis: 22, name: 'Raschelwiese' }, { bis: NORD - 1, name: 'Dorf Lichtenau' },
+  { bis: NORD + 9, name: 'Kristallhöhle' }, { bis: NORD + 22, name: 'Spiegelsee' }, { bis: 999, name: 'Frostgipfel' },
 ];
 
-// Felder: . Wiese, # Weg, ~ Wasser, B Brücke, w hohes Gras, * Blumen, T Baum, S Stein, Z Zaun, H Haus, G Tor
-function baueKarte() {
-  const k = Array.from({ length: KH }, () => Array(KW).fill('.'));
+// Felder: . Wiese, # Weg, ~ Wasser, B Brücke, w hohes Gras, * Blumen, T Baum, S Stein, Z Zaun, H Haus, G Tor, A Ausgang zurück zum Tor
+function baueGruen() {
+  const KH = GEBIETE[0].bis, k = Array.from({ length: KH }, () => Array(KW).fill('.'));
   const feld = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) k[j][i] = c; };
   const zufall = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return s - Math.floor(s); };
   feld(0, 9, KW, 2, '~'); feld(0, 8, 6, 1, '~'); feld(22, 11, KW - 22, 1, '~');
@@ -67,11 +79,31 @@ function baueKarte() {
   for (const [x, y] of [[16, 11], [17, 12], [9, 13], [6, 14], [26, 14], [26, 20], [16, 18], [13, 20], [15, 4], [16, 3], [10, 3], [23, 3], [4, 32], [26, 32], [25, 38], [4, 40], [17, 40], [12, 40], [26, 35]]) k[y][x] = 'T';
   for (const [x, y] of [[17, 8], [4, 12], [24, 21], [12, 18], [25, 40], [11, 4]]) k[y][x] = 'S';
   for (let y = 2; y < KH - 2; y++) for (let x = 2; x < KW - 2; x++) if (k[y][x] === '.' && zufall(x + 40, y) > (y > 23 ? .8 : .9)) k[y][x] = '*';
-  for (const h of HAEUSER) feld(h.x, h.y, h.w, h.h, 'H');
   return k;
 }
-const KARTE = baueKarte();
+// Im Schnee: ~ ist der zugefrorene See
+function baueSchnee() {
+  const KH = GEBIETE[1].bis - NORD, k = Array.from({ length: KH }, () => Array(KW).fill('.'));
+  const feld = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) k[j][i] = c; };
+  const zufall = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return s - Math.floor(s); };
+  feld(5, 14, 6, 6, '~'); feld(4, 15, 8, 4, '~');
+  feld(4, 5, 9, 4, 'w'); feld(5, 9, 6, 1, 'w'); feld(18, 14, 8, 5, 'w'); feld(19, 19, 5, 2, 'w'); feld(5, 32, 6, 2, 'w'); feld(20, 32, 6, 2, 'w');
+  feld(14, 11, 2, 25, '#'); feld(14, 11, 9, 2, '#'); feld(21, 7, 2, 5, '#'); feld(7, 29, 17, 2, '#');
+  for (let x = 0; x < KW; x++) for (const y of [0, 1, KH - 2, KH - 1]) k[y][x] = 'T';
+  for (let y = 0; y < KH; y++) for (const x of [0, 1, KW - 2, KW - 1]) k[y][x] = 'T';
+  for (let y = 2; y < KH - 2; y++) { if (k[y][2] === '.' && zufall(5, y) > .3) k[y][2] = 'T'; if (k[y][KW - 3] === '.' && zufall(8, y) > .3) k[y][KW - 3] = 'T'; }
+  feld(14, KH - 2, 2, 2, 'A');
+  for (const x of [10, 11, 12, 13, 16, 17, 18, 19]) k[23][x] = 'Z';
+  for (const [x, y] of [[4, 23], [6, 23], [8, 22], [21, 23], [23, 22], [25, 23], [12, 20], [17, 21], [17, 17], [12, 12], [9, 11], [17, 9], [16, 5], [14, 3], [10, 3], [6, 3], [18, 7], [26, 8], [26, 11], [25, 5], [12, 34], [19, 34], [4, 30], [25, 30], [26, 27]]) k[y][x] = 'T';
+  for (const [x, y] of [[13, 9], [17, 13], [4, 12], [12, 14], [24, 10], [18, 4], [25, 3], [5, 21], [11, 34], [18, 31], [4, 27], [24, 31]]) k[y][x] = 'S';
+  for (let y = 2; y < KH - 2; y++) for (let x = 2; x < KW - 2; x++) if (k[y][x] === '.' && zufall(x + 40, y) > .9) k[y][x] = '*';
+  return k;
+}
+const KARTE = [...baueGruen(), ...baueSchnee()];
+for (const h of HAEUSER) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) KARTE[y][x] = 'H';
 const START = { x: 7, y: 31, dir: 'down' };
+// Wo man nach dem Weg durch das Tor steht
+const ANKUNFT = { schnee: { x: 14, y: NORD + 32, dir: 'up' }, gruen: { x: 20, y: 3, dir: 'down' } };
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 // Der gewählte Starter steht nicht mehr auf der Wiese, sondern läuft mit
 let partnerId = null;
@@ -80,7 +112,7 @@ const aufWiese = () => STARTER.filter(s => s.id !== partnerId);
 // Ohne Partner geht es am Zaun nicht weiter nach Norden
 const gesperrt = (x, y) => !partnerId && y === 22 && KARTE[y][x] !== 'T';
 const amOrt = (liste, x, y) => liste.find(o => o.x === x && o.y === y);
-const frei = (x, y) => x >= 0 && y >= 0 && x < KW && y < KH && '.#B w*'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, DRAUSSEN, aufWiese()].some(l => amOrt(l, x, y));
+const frei = (x, y) => x >= 0 && y >= 0 && x < KW && y < KH - 1 && '.#B w*A'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, DRAUSSEN, aufWiese()].some(l => amOrt(l, x, y));
 // Was steht auf diesem Feld zum Ansprechen?
 function wasIst(x, y) {
   const o = amOrt(LEUTE, x, y) || amOrt(aufWiese(), x, y) || amOrt(SCHILDER, x, y) || amOrt(DRAUSSEN, x, y);
@@ -88,7 +120,7 @@ function wasIst(x, y) {
   const h = HAEUSER.find(h => tuer(h).x === x && tuer(h).y === y);
   if (h) return h;
   if (KARTE[y]?.[x] === 'G') return { tor: true, text: ['Das Tor ist fest verschlossen.'] };
-  if (KARTE[y]?.[x] === '~') return { text: ['Das Wasser ist klar und kalt.'] };
+  if (KARTE[y]?.[x] === '~') return { text: [y < NORD ? 'Das Wasser ist klar und kalt.' : 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.'] };
 }
 const ortVon = y => ORTE.find(o => y <= o.bis).name;
-if (typeof module !== 'undefined') module.exports = { TRAINER, DRAUSSEN, HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
+if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, ANKUNFT, gebietVon, TRAINER, DRAUSSEN, HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };

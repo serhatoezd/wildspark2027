@@ -116,7 +116,7 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 @keyframes schaden{0%{transform:translateY(20px) scale(.3);opacity:0}18%{transform:translateY(-22px) scale(1.25);opacity:1}32%{transform:translateY(-12px) scale(1)}70%{transform:translateY(-26px);opacity:1}100%{transform:translateY(-54px);opacity:0}}
 @keyframes jubel{30%,80%{translate:0 -26px}55%{translate:0}}
 .tafel .kp{position:relative}.tafel .kp i{position:relative;z-index:1}.tafel .kp::before{content:"";position:absolute;inset:0;width:var(--kp,100%);background:#ffd9a0;transition:width .7s .45s}
-#blende{position:fixed;inset:0;z-index:5;pointer-events:none;background:#fff;opacity:0}#blende.an{animation:blende .5s}
+#blende{position:fixed;inset:0;z-index:5;pointer-events:none;background:#fff;opacity:0}#blende.reise{opacity:1}#blende:not(.an){transition:opacity .35s}#blende.an{animation:blende .5s}
 @keyframes blende{0%,50%{opacity:0}25%,75%,100%{opacity:1}}
 @media(max-height:480px){#kunten{bottom:6px;padding:5px 8px 7px;gap:4px 8px;border-width:3px}#ktext{font-size:16px;min-height:1.4em}#kaktionen button{min-height:36px;padding:2px 12px;font-size:14px}#kfang svg{height:22px}#kattacken{max-height:104px}#kattacken{gap:7px}#kattacken button{min-height:46px;padding:3px 9px}#kattacken b{font-size:15px}#kattacken small{font-size:12.5px}.tafel{width:24%;padding:3px 10px 6px 14px}.tafel b{font-size:15px}.tafel p{font-size:13px}#twild{left:6px}#tich{right:6px}.tafel .zahl{margin-top:0;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#kampf *{transition:none!important}#kampf img{animation:none!important}#blende{display:none}}
