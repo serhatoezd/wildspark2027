@@ -1,48 +1,848 @@
-"""Personen für die Welt: kleiner Körper, großer Kopf, klares Gesicht. Ein Feld sind 16 Punkte, eine Zelle ist 32×32."""
-import colorsys
+"""Alle Personen, Punkt für Punkt gezeichnet. Eine Zelle ist 32×32, jede Figur höchstens 18 breit und 23 hoch.
+Jeder Buchstabe ist eine Farbe aus der Palette der Figur. S s Haut, W E e Auge, m Mund, H D Haare; Kleidung bekommt Licht und Schatten von selbst."""
 import numpy as np
 from PIL import Image
-from scipy import ndimage as nd
-from pixel import pixel
 Z=32
-def hell(q,k):return tuple(int(max(0,min(255,round(c+(255-c)*k if k>0 else c*(1+k))))) for c in q)
-def hautmaske(im):
-    a=np.asarray(im.convert('RGBA')).astype(float)/255;r,g,b=a[...,0],a[...,1],a[...,2];s=(r-b)/np.maximum(r,.01)
-    return (a[...,3]>.8)&(r>.72)&(r>g)&(g>b)&(s>.13)&(s<.5)&((r-g)<.34)&((g-b)<(r-g)*1.9+.03)
-def auge(o,x,y,farbe,h=3):
-    o[y,x]=(26,20,30,255);o[y+1,x]=(*hell(farbe,-.25),255)
-    if h>2:o[y+2,x]=(*hell(farbe,.3),255)
-def kopf(c,k,ho,breit,sicht,augen,farben,dx=0):
-    """Kopf aus dem gemalten Bild, darauf ein neues, sauberes Gesicht"""
-    o=c.crop((0,0,c.width,k));bb=o.getbbox();o=o.crop((bb[0],0,bb[2],k));w=round(o.width*ho/k*breit);p=np.array(pixel(o,ho,farben,True,.55,0,breite=w))
-    if sicht==1:return p,w/2
-    m=hautmaske(o);m[:int(k*.38)]=False;f=np.asarray(Image.fromarray(m.astype('f')).resize((w,ho),Image.BOX));l,n=nd.label(f>.34)
-    if n:
-        g=max(range(1,n+1),key=lambda i:f[l==i].sum());g=nd.binary_fill_holes(nd.binary_closing(np.pad(l==g,2),np.ones((2,3)))[2:-2,2:-2])
-        ton=np.median(np.asarray(o)[m][:,:3],0);ys,xs=np.nonzero(g);u=ys.max();H=tuple(int(v) for v in ton);g&=p[...,3]>0
-        p[g]=(*H,255)
-        for x in range(w):
-            z=np.nonzero(g[:,x])[0]
-            if len(z):p[z.min(),x]=(*hell(H,-.2),255);p[z.max(),x]=(*hell(H,-.14),255)
-        y=u-4
-        if sicht==0:
-            mi=(xs.min()+xs.max())/2+dx
-            for s in (-1,1):
-                x=int(round(mi+s*2.5+(-.01 if s<0 else .01)));auge(p,x,y,augen);p[y+1,x-s]=(250,250,255,255);p[y+3,min(w-1,max(0,x+s))]=(*hell(H,-.05)[:1],max(0,H[1]-38),max(0,H[2]-34),255)
-        else:
-            x=xs.min()+2+dx;auge(p,x,y,augen);p[y+1,x+1]=(250,250,255,255)
-    return p,w/2
-def person(zeilen,sicht,H=25,anteil=.44,gross=.6,breit=1.0,koerper=1.5,augen=(60,40,40),dx=0,farben=11):
-    """zeilen: die Bilder stehen, linker, rechter Schritt. Der Kopf ist in allen gleich, nur der Körper bewegt sich."""
-    c0=zeilen[0];b=c0.getbbox();k=round((b[3]-b[1])*anteil);K=c0.crop((b[0],b[1],b[2],b[3]));ho=round(H*gross);hu=H-ho;kp,m=kopf(K,k,ho,breit,sicht,augen,farben,dx);R=[]
-    kb=K.crop((0,0,K.width,k)).getbbox();km=b[0]+(kb[0]+kb[2])/2;kd=K.crop((0,int(k*.95),K.width,K.height)).getbbox();mitte=b[0]+(kd[0]+kd[2])/2
-    for i,c in enumerate(zeilen):
-        bb=c.getbbox();u=c.crop((0,b[1]+k-2,c.width,bb[3]));q=hu/(b[3]-b[1]-k);w=round(u.width*q*koerper);h=round(u.height*q)+1;p=pixel(u,h,9,True,.6,0,breite=w)
-        z=Image.new('RGBA',(Z,Z));fuss=Z-3;z.alpha_composite(p,(round(Z/2-mitte*q*koerper),fuss-h));hoch=1 if i else 0
-        kx=round(Z/2-m+(km-mitte)*ho/k*.6);z.alpha_composite(Image.fromarray(kp),(max(0,min(Z-kp.shape[1],kx)),fuss-H+hoch));R.append(z)
-    return kontur(R)
+f=lambda h:np.array([int(h[i:i+2],16) for i in(1,3,5)],float)
+hell=lambda q,k:q+(255-q)*k if k>0 else q*(1+k)
 def kontur(R):
-    """Fast schwarze Außenlinie wie bei alten Handspielen"""
+    """Fast schwarze Außenlinie für die mitlaufenden Sparks"""
+    from scipy import ndimage as nd
     for i,z in enumerate(R):
         a=np.array(z);v=a[...,3]>0;e=v&~nd.binary_erosion(v,border_value=0);a[e,:3]=(a[e,:3]*.45+np.array([14,10,20])*.55).astype('uint8');R[i]=Image.fromarray(a)
     return R
+GRUND=dict(S='#ffd6ae',s='#e8a87c',W='#ffffff',E='#1c1626',m='#c05848')
+BRAUN=dict(S='#c98a5c',s='#a0643e',m='#8c3a34')
+LICHT='HRKVNUGYBAFTL'
+def male(z,P):
+    P={**GRUND,**P};n=max(map(len,z));z=[r.ljust(n,'.') for r in z];h=len(z);a=np.zeros((h+2,n+2,4));g=lambda x,y:z[y][x] if 0<=y<h and 0<=x<n else '.'
+    for y in range(h):
+        for x in range(n):
+            c=g(x,y)
+            if c=='.':continue
+            q=f(P[c])
+            if c in LICHT:
+                if g(x,y+1)!=c or g(x+1,y)!=c and x>n/2:q=hell(q,-.24)
+                elif g(x,y-1)!=c or (g(x-1,y)!=c and x<n/2):q=hell(q,.2)
+            a[y+1,x+1]=(*q,255)
+    v=a[...,3]>0;b=a.copy()
+    for y in range(h+2): # Außenlinie, fast schwarz mit einem Hauch der Farbe daneben
+        for x in range(n+2):
+            if v[y,x]:continue
+            for i,j in((0,1),(0,-1),(1,0),(-1,0)):
+                if 0<=y+i<h+2 and 0<=x+j<n+2 and v[y+i,x+j]:b[y,x]=(*(a[y+i,x+j,:3]*.2+np.array([14,9,22])),255);break
+    return Image.fromarray(b.round().clip(0,255).astype('uint8'))
+T=lambda s:s.strip('\n').split('\n')
+# Körper von vorne. Die letzten beiden Zeilen sind die Schuhe.
+K_=dict(
+weste=T("""
+.....RKssKR.....
+...RRRKKKKRRR...
+..SSRRKKKKRRSS..
+..SkYYYYYYYYkS..
+....VVVYYVVV....
+....VVVVVVVV....
+....BBB..BBB....
+....BB....BB...."""),
+jacke=T("""
+.....FFssFF.....
+...RRFFKKFFRR...
+..RRRRFKKFRRRR..
+..SkRYYYYYYRkS..
+....VVVYYVVV....
+....VVVVVVVV....
+....BBB..BBB....
+....BB....BB...."""),
+mantel=T("""
+.....RKssKR.....
+...RRRKKKKRRR...
+..RRRRKKKKRRRR..
+..SRRRVVVVRRRS..
+....RRVVVVRR....
+....RRVVVVRR....
+....BBB..BBB....
+....BB....BB...."""),
+latz=T("""
+.....KKssKK.....
+...KKUKKKKUKK...
+..KKUUUUUUUUKK..
+..SSUUUTTUUUSS..
+....UUUUUUUU....
+....UUUUUUUU....
+....BBB..BBB....
+....BB....BB...."""),
+breit=T("""
+....RRKssKRR....
+..RRRKKKKKKRRR..
+.RRRRKKKKKKRRRR.
+.SSRRYYYYYYRRSS.
+....VVVVVVVV....
+...VVVVVVVVVV...
+...BBBB..BBBB...
+...BBB....BBB..."""),
+kleid=T("""
+.....RFssFR.....
+...RRRRFFRRRR...
+...SRRTRRRTRS...
+...SRRRRTRRRS...
+...RTRRRRRTRR...
+...RRRRTRRRRR...
+.....VV..VV.....
+.....BB..BB....."""),
+kind=T("""
+.....RRssRR.....
+...RRFFFFFFRR...
+...SRRRRRRRRS...
+...SFFFFFFFFS...
+....VVVVVVVV....
+....BBB..BBB...."""))
+# Seite, die Figur schaut nach links. A Ärmel, F Vorderkante, L Zipfel am Gürtel
+def seite(typ,A,F,zipfel=''):
+    r=[".....RssR.......","....FRAARR......","....FRAARR......","....YYSSYY......","....VVVVVV......","....VVVVVV......","....BBBBBB......","....BBBBB......."]
+    if typ=='mantel':r[3:6]=["....VRSSRR......","....VRRRRR......","....VRRRRRR....."]
+    if typ=='latz':r[:6]=[".....KssK.......","....KKUAKK......","....UUAAUU......","....UUSSUU......","....UUUUUU......","....UUUUUU......"]
+    if typ=='breit':r[:8]=["....RRssRR......","...FRRAARRR.....","...FRRAARRR.....","...YYYSSYYY.....","...VVVVVVVV.....","...VVVVVVVV.....","...BBBBBBB......","...BBBBBB......."]
+    if typ=='kleid':r[1:8]=["....RRAARR......","....RRSSRR......","...RTRSSRTR.....","...RRRRTRRR.....","...RTRRRRTR.....",".....VVV........","....BBBB........"]
+    if typ=='kind':r=[".....RssR.......","....FFAAFF......","....RRSSRR......","....FFSSFF......","....VVVVVV......","....BBBBB......."]
+    r=[x.replace('A',A).replace('F',F) for x in r]
+    if zipfel:
+        for i,w in ((3,"YY"),(4,".YY")):r[i]=r[i].rstrip('.')+w
+    return r
+AUGEN=["..sSWESSSSEWSs..","...SWeSSSSeWS...","...sSSSSSSSSs...","....sSSmmSSs...."]
+STRAEHNEN={(5,4),(5,5),(4,6),(10,5),(10,6),(11,7),(8,7),(8,8),(7,9),(3,8),(3,9),(12,9),(12,8),(5,9),(10,10)}
+def fig(kopf,kopfs,k,P,hinten=None,rueck=None,ks=None,A='R',F='K',zipfel='',vorne=None,rk=None):
+    """hinten: andere Buchstaben für Kopf und Körper von hinten, rueck: eigener Hinterkopf"""
+    v=T(kopf);s=T(kopfs)
+    if len(v)==9:v=v+AUGEN
+    if rueck:r=T(rueck)
+    else:
+        r=[]
+        for i,z in enumerate(v):
+            z=''.join('H' if c in 'SsEemDGg' or c=='W' and i>7 else c for c in z)
+            z=''.join('D' if c=='H' and (j,i) in STRAEHNEN else c for j,c in enumerate(z)) # Strähnen am Hinterkopf
+            r.append(z)
+        r[-2]="...HHHHHHHHHH...";r[-1]="....DHDDHHDD...."
+    kb=vorne or K_[k];tab=str.maketrans(hinten or {'K':'R','F':'R','s':'R'})
+    if rk:kh=T(rk)
+    else:kh=[z.translate(tab) if i<3 or k in('mantel','latz') else z for i,z in enumerate(kb)]
+    return [(v,kb),(r,kh),(s,ks or seite(k,A,F,zipfel))],P
+def schritt(kb,sicht,n):
+    """Laufen: Der Körper sinkt einen Punkt, ein Fuß ist in der Luft"""
+    kb=list(kb);kb.pop(-3);a,b=kb[-2],kb[-1]
+    if sicht<2:
+        m=8;kb[-1]='.'*m+b[m:] if n==1 else b[:m]+'.'*8
+        return kb
+    kb[-2:]=[["...BBBBBBBB.....","...BB....BB....."],["....BBBBBB......","......BBB......."]][n-1];return kb
+def zelle(figur,sicht,n=0):
+    (kopf,k)=figur[0][sicht];k=schritt(k,sicht,n) if n else k;b=male([*kopf,*k],figur[1]);z=Image.new('RGBA',(Z,Z));z.alpha_composite(b,((Z-b.width)//2,Z-3-b.height));return z
+HELD={}
+HELD['held1']=fig("""
+.....H...H......
+..H.HHH.HHH.H...
+..HHHHYYHHHHH...
+.HHHHYYHHHHHHH..
+.HHHHYYHHHDHHHH.
+HHHHYYHHHHHDHHH.
+.HHDYYHDHHHHDHHH
+.HHDYHSDHDHHDHH.
+..HDDSSSDSSDDH..""","""
+.....H..H.......
+...HHHHHHHH.H...
+..HHYYHHHHHHH...
+.HHYYHHHHHHHHHH.
+.HYYHHHHHDHHHH..
+HYYHHHHHHHDHHHHH
+.YHHDHHHHHHDHHH.
+.HDDSDHHHHHHHHHH
+..DSSSDHHHHDHH..
+..SWESSsSHHHHH..
+..SWeSSsSHHHD...
+..sSSSSSDHHD....
+...sSSSsDD......""",'weste',dict(H='#34487c',D='#1e2a52',Y='#ffc93c',e='#a85c28',R='#d83c34',K='#30303c',V='#f6efdf',B='#b83028',k='#2a2a34'),A='S',zipfel=1)
+HELD['held2']=fig("""
+.......HH..H....
+...H.HHHHHHHH...
+...HHHHHHHHHHH..
+..HHHHHHHHHHHHH.
+.HHHHHDHHHHHHHHH
+..HHHDHHHHHDHHH.
+.HHHDHHHHHHHDHHH
+.HHHDHHHDHDSDHH.
+..HDHHDDDSSSDH..""","""
+....HH..H.......
+..HHHHHHHHHH....
+.HHHHHHHHHHHHH..
+HHHHHHHHHHHHHHH.
+.HHHHHDHHHHHHHHH
+HHHHDHHHHHDHHHH.
+.HHDHHHHHHHDHHHH
+.HDDDDHHHHHHHHH.
+..DSSSDHHHHDHHH.
+..SWESSsSHHHHH..
+..SWeSSsSHHHD...
+..sSSSSSDHHD....
+...sSSSsDD......""",'jacke',dict(H='#3a6a80',D='#234656',e='#2f86e0',R='#2c4a88',K='#eef0f8',F='#ffffff',Y='#3f78c8',V='#eef0f8',B='#2c3c68',k='#22305c'),hinten={'K':'F','s':'F'},A='R',F='F',zipfel=1)
+HELD['held3']=fig("""
+...H..H..H..H...
+..HH.HHHHHH.HH..
+.HHHHHHHHHHHHH..
+..HHHHHHHHHHHHH.
+HHHHHDHHHHDHHHHH
+.HHHDHHDHHHDHHH.
+HHHDHHDHHHDHHHHH
+.HHDHDSDHDSDDHH.
+.HHDDSSSDSSSDHH.""","""
+...H..H..H......
+..HHHHHHHHH.H...
+.HHHHHHHHHHHHH..
+HHHHHHHHHHHHHHH.
+.HHHHDHHHHHHHHHH
+HHHDHHHHHDHHHHH.
+.HHDHDHHHHHDHHHH
+.HDDSDHHHHHHHHHH
+..DSSSDHHHHDHHH.
+..SWESSsSHHHHHH.
+..SWeSSsSHHHD...
+..sRSSSSDHHD....
+...sSSSsDD......""",'weste',dict(H='#d83c38',D='#982430',e='#3c9c48',R='#5c7844',K='#f4e4c0',Y='#d03434',V='#a49868',B='#7c4c30',k='#6a4028'),A='S',zipfel=1)
+HELD['held4']=fig("""
+....H..HH..H....
+..H.HHHWWHHH.H..
+..HHHHHWWHHHHH..
+.HHHHHWWHHHHHHH.
+..HHHHWWHHHHHHH.
+.HHHDHWHHHHDHHH.
+.HHDHHWHHHHHDHH.
+..HDHDSHDHDHDH..
+..HDDSSSDSSDDH..""","""
+....H..H..H.....
+..HHWWHHHHH.H...
+..HWWHHHHHHHH...
+.HHWWHHHHHHHHHH.
+.HWWHHHHHHHHHH..
+HHWHHHHHHHDHHHH.
+.HWHDHHHHHHDHHHH
+.HDDSDHHHHHHHHH.
+..DSSSDHHHHDHH..
+..SWESSsSHHHHH..
+..SWeSSsSHHHD...
+..sSSSSSDHHD....
+...sSSSsDD......""",'jacke',dict(H='#3a3a48',D='#20202c',e='#8050c8',R='#3c3850',K='#24242e',F='#8c88a4',Y='#8048b4',V='#3a3844',B='#2a2832',k='#e4dccc'),A='R',F='F')
+HELD['held5']=fig("""
+.L...LH..L..L...
+.HL.HHHH.HH.HL..
+.HHHHHHHHHHHHH..
+..HHHHHHHHHHHHL.
+LHHHHDHHHHHHHHH.
+.HHHDHHHHHDHHHL.
+HHHDHHHDHHHDHHH.
+.HHDHHDSDHHHDHH.
+..HDDDSSSDSDDH..""","""
+..L..L..L..L....
+..HHHHHHHH.H.L..
+.HHHHHHHHHHHHH..
+HHHHHHHHHHHHHHL.
+.HHHHHDHHHHHHH..
+HHHHDHHHHDHHHHHL
+.HHDHDHHHHHDHHH.
+.HDDSDHHHHHHHHHL
+..DSSSDHHHHDHH..
+..SWESSsSHHHHH..
+..SWeSSsSHHHD...
+..sSSSSSDHHD....
+...sSSSsDD......""",'weste',dict(H='#ffc848',D='#d08a28',L='#e84830',e='#c87820',R='#ffffff',K='#f8d048',Y='#d83434',V='#fbf6ec',B='#e8a030',k='#c02c2c',A='#3a3444'),A='A',F='R',zipfel=1,vorne=[z.replace('SS','AS') if i==2 else z for i,z in enumerate(K_['weste'])])
+HELD['held6']=fig("""
+........HHHH....
+...HHHHHYYHHHH..
+..HHHHHHHHYHHHH.
+.HHHHHHHHHHHDHHH
+.HHHHDHHHHHHHDHH
+.HHHDHHHHDHHHDHH
+.HHDHHHDHHDHHDHH
+.HHDHHDSDHHSDDHH
+..HDDDSSSDSSDHHH
+..HSWESSSSEWSHHH
+..H.WeSSSSeW.HH.
+..H.SSSSSSSS.HH.
+....sSSmmSSs.H..""","""
+......HHHHHHH...
+...HHHHHYYHHHH..
+..HHHHHHHYHDHHH.
+.HHHHHHHHHHDHHH.
+.HHHHDHHHHHHDHHH
+.HHHDHHHHHHHDHHH
+.HHDHDHHHHHHDHHH
+.HDDSDHHHHHHDHHH
+..DSSSDHHHHHDHHH
+..SWESSsSHHHDHHH
+..SWeSSsSHHD.HH.
+..sSSSSSDHD..HH.
+...sSSSsDD...H..""",'weste',dict(H='#dcdce8',D='#a4a4bc',Y='#c89048',e='#7058d0',R='#6cb4ec',K='#f4f4fc',V='#34508c',B='#4c78b8',k='#34508c',L='#f09038'),A='R',rueck="""
+....HHHH........
+..HHHHYYHHHH....
+.HHHHYHHHHHHH...
+HHHDHHHHHHHHHH..
+HHDHHHHHHHHHHH..
+HHDHHHHHHDHHHH..
+HHDHHHHHHHDHHH..
+HHDDHHHHHHHHHH..
+HHHDHHHHHHHHH...
+HHHDHHHDHHHHH...
+.HH.HHHHHHHHH...
+.HH.DHHHHHHD....
+..H..DDHHDD.....""",zipfel=1)
+HELD['held6'][1]['Y']='#f09038'
+LEUTE={}
+LEUTE['linde']=fig("""
+......HHHH......
+.....HHHHHH.....
+.....DDDDDD.....
+....HHHHHHHH....
+..HHHHHHHHHHHH..
+.HHHHHHHHHHHHHH.
+.HHHHHDDDDHHHHH.
+.HHHDSSSSSSDHHH.
+.HHDSSSSSSSSDHH.
+.HHSWESGGSEWSHH.
+.DHSWESSSSEWSHD.
+...sGGSSSSGGs...
+....sSSmmSSs....""","""
+.........HHHH...
+........HHHHHH..
+........HHHHHH..
+....HHHHHDDDD...
+..HHHHHHHHHHHH..
+.HHHHHHHHHHHHHH.
+.HHHDDHHHHHHHHH.
+.HDDSSDHHHHHHHH.
+..DSSSSDHHHHHHH.
+..SWEGGGsHHHHH..
+..SWESSsSHHHHD..
+..sGGSSSDHHHD...
+...sSSSsDDDD....""",'mantel',dict(H='#c4c0cc',D='#8c8898',G='#d8a848',e='#6a4a34',R='#ffffff',K='#5c9a4a',V='#5c3c80',B='#8a4c34'),hinten={'K':'R','V':'R','s':'R'},F='K')
+LEUTE['mila']=fig("""
+.....HHHHHH.....
+...HHHHHHHHHH...
+.LHHHHHHHHHHHHL.
+LLHHHHHHHHHHHHLL
+.LHHHDHHHHDHHHL.
+HHHHDHHDHHHDHHHH
+HHHHDDSDHDSDHHHH
+HHHDDSSSDSSDDHHH
+HHHSWESSSSEWSHHH
+HH.SWeSSSSeWS.HH
+HH.sSSmmmmSSs.HH
+.H..sSSmmSSs..H.""","""
+....HHHHHH......
+..HHHHHHHHHH....
+.HHHHHHHHHLLH...
+.HHHHHHHHLLLLH..
+HHHHHDHHHHLLHHH.
+.HHHDHHHHHHHHHH.
+.HHDDDHHHDHHHHHH
+..DSSSDHHDHHHHHH
+..SWESSsDHHHHHHH
+..SWeSSsSDHHHHH.
+..smmSSSD.HHHH..
+...sSSSs...HH...""",'kleid',dict(H='#ff8c34',D='#d0601c',L='#7048c0',e='#3c9040',m='#e05848',R='#ffd040',T='#fff6c0',F='#ffffff',V='#ffffff',B='#7048c0'),A='S')
+LEUTE['bruno']=fig("""
+.....HHHHHH.....
+....HHHHHHHH....
+....HHHHHHHH....
+....RRRRRRRR....
+....RRRRRRRR....
+.HHHHHHHHHHHHHH.
+HHHHHHHHHHHHHHHH
+.DDDDDDDDDDDDDD.
+..wSSSSSSSSSSw..
+..wSWESSSSEWSw..
+..wwWESnnSEWww..
+...wwwwmmwwww...
+....wwwwwwww....""","""
+.....HHHHHH.....
+....HHHHHHHH....
+....HHHHHHHH....
+....RRRRRRRR....
+....RRRRRRRR....
+.HHHHHHHHHHHHHH.
+HHHHHHHHHHHHHHHH
+.DDDDDDDDDDDDDD.
+...SSSSSSsww....
+..nWESSsSwww....
+..SWESSsSwww....
+..wwwwwwwww.....
+...wwwwwww......""",'breit',dict(H='#f4c860',D='#b8863c',w='#f6f4f0',n='#f0a884',R='#d84038',K='#f4e8c8',U='#5c7c48',V='#8c5434',Y='#6c4028',B='#4c9048',A='#f4e8c8'),rueck="""
+.....HHHHHH.....
+....HHHHHHHH....
+....HHHHHHHH....
+....RRRRRRRR....
+....RRRRRRRR....
+.HHHHHHHHHHHHHH.
+HHHHHHHHHHHHHHHH
+.DDDDDDDDDDDDDD.
+...wwwwwwwwww...
+...wwwwwwwwww...
+...wwwwwwwwww...
+...wwwwwwwwww...
+....SSSSSSSS....""",vorne=T("""
+....UUwwwwUU....
+..KKUUKwwKUUKK..
+.KKKUUKKKKUUKKK.
+.SSUUUKKKKUUUSS.
+....VVVYYVVV....
+...VVVVVVVVVV...
+...BBBB..BBBB...
+...BBB....BBB..."""),hinten={'w':'U','K':'K'},ks=T("""
+....UUwwUU......
+...UUUKKUUU.....
+...UUUKKUUU.....
+...UUUSSUUU.....
+...VVVVVVVV.....
+...VVVVVVVV.....
+...BBBBBBB......
+...BBBBBB......."""))
+LEUTE['tara']=fig("""
+..........HHHH..
+....HHHHYYHHHHH.
+..HHHHHHHYYHHHHH
+.HHHHHHHHHHHDHHH
+.HHHHHHHHHHHHDHH
+.HHHHDHHHDHHHDHH
+.HHHDHHHDDHHDDHH
+.HHDDHHDSSDHDDHH
+..HDDDDSSSSDDHHH
+..sSWESSSSEWSHHH
+...SWeSSSSeWSHHH
+...sSSSSSSSSsHHH
+....sSSmmSSs.HHH""","""
+.......HHHHHH...
+....HHHHYYHHHH..
+..HHHHHHHYHDHHH.
+.HHHHHHHHHHDHHH.
+.HHHHHHHHHHHDHHH
+.HHHDHHHHHHHDHHH
+.HHDDDHHHHHHDHHH
+.HDDSSDHHHHHDHHH
+..DSSSSDHHHHDHHH
+..SWESSsSHHHDHHH
+..SWeSSsSHHDDHHH
+..sSSSSSDHD..HHH
+...sSSSsDD...HH.""",'weste',{**BRAUN,**dict(H='#383448',D='#1e1c2a',e='#8a4a24',R='#d83c34',K='#a42c34',V='#34447c',B='#2c2a38',k='#2c2a38',Y='#ffc93c',A='#f0b838')},A='S',zipfel=1,rueck="""
+..HHHH..........
+.HHHHHYYHHHH....
+HHHHHYYHHHHHHH..
+HHHDHHHHHHHHHHH.
+HHDHHHHHHHHHHHH.
+HHDHHHHHHHHHHHH.
+HHDHHHHHHHDHHHH.
+HHDDHHHHHHHHHHH.
+HHHDHHHHHHHHHH..
+HHHDHHHHHHHHHH..
+HHH.HHHHHHHHHH..
+HHH.DHHHHHHHD...
+.HH..DHDDHHD....""",vorne=[z.replace('...RRR','...AAR').replace('RRR...','RAA...') if i==1 else z for i,z in enumerate(K_['weste'])])
+LEUTE['korbin']=fig("""
+....VVV..VVV....
+..VVVVVVVVVVVV..
+.VVVVVVVVVVVVVV.
+.VVVVVVVVVVVVVV.
+..VVVwVVVVwVVV..
+...VVwVVVVwVV...
+...VVVVVVVVVV...
+...wwwwwwwwww...
+..HHSSSSSSSSHH..
+..HHHHSSSSHHHH..
+..sSWESnnSEWSs..
+...SHHHnnHHHS...
+...sHHHmmHHHs...
+....sSSSSSSs....""","""
+...VVV..VVV.....
+..VVVVVVVVVVVV..
+.VVVVVVVVVVVVVV.
+.VVVVVVVVVVVVVV.
+..VVwVVVwVVVVV..
+...VwVVVwVVVV...
+...VVVVVVVVVV...
+...wwwwwwwwww...
+...SSSSHHHHHH...
+...HHHSsHHHH....
+..nWESSsSHHH....
+.nnSSSSsSHH.....
+..HHHSSSSH......
+...sSSSss.......""",'breit',dict(H='#6c4428',D='#4c2c1c',n='#f0a884',V='#ffffff',w='#c8cee0',U='#78bcec',N='#6c4428',B='#5c3820'),rueck="""
+....VVV..VVV....
+..VVVVVVVVVVVV..
+.VVVVVVVVVVVVVV.
+.VVVVVVVVVVVVVV.
+..VVVwVVVVwVVV..
+...VVwVVVVwVV...
+...VVVVVVVVVV...
+...wwwwwwwwww...
+..HHHHHHHHHHHH..
+..HHHHHHHHHHHH..
+..sHHHHHHHHHHs..
+...HHHHHHHHHH...
+...SHHDHHDHHS...
+....sSSSSSSs....""",vorne=T("""
+....UUVssVUU....
+..UUUVVVVVVUUU..
+.UUUVVVVVVVVUUU.
+.SSVVVwwwwVVVSS.
+...VVVVVVVVVV...
+...VVVVVVVVVV...
+...NNNN..NNNN...
+...BBB....BBB..."""),hinten={'s':'U','V':'U','w':'V'},ks=T("""
+....VUssUU......
+...VVUUUUUU.....
+...VVUUUUUU.....
+...VVVSSVUU.....
+...VVVVVVUU.....
+...VVVVVNNN.....
+...NNNNNNN......
+...BBBBBB......."""))
+LEUTE['zara']=fig("""
+....HH.HH.HH....
+...HHHHHHHHHHH..
+..HHHHHHHHHHHHH.
+.HGGGGGHHGGGGGH.
+.HGLLLGGGGLLLGH.
+HHGLLLGHHGLLLGHH
+HHHGGGHHHHGGGHHH
+.HHHDHHDHHDHHHH.
+HHHDDDSSDDSDDHHH
+.HHSWESSSSEWSHH.
+.HHSWeSSSSeWSHH.
+..HsSSSSSSSSsH..
+....sSSmmSSs....""","""
+...HH.HH.HH.....
+..HHHHHHHHHHHH..
+.HHHHHHHHHHHHHH.
+.GGGGHHHHHHHHHHH
+.GLLLGGGGGGGGGGG
+.GLLLGHHHHHHHHHH
+.HGGGHHHHHHHHHH.
+.HDDDHHHHHHHHHHH
+..DSSSDHHHHDHHH.
+..SWESSsHHHHHHHH
+..SWeSSsHHHHHHH.
+..sSSSSSDHHHHH..
+...sSSSsDHHH....""",'latz',dict(H='#30a8a0',D='#1c7478',G='#d8982c',L='#8cd4f0',e='#a85c28',K='#f8ecd0',U='#f08c30',T='#7c4c30',S='#ffd6ae',B='#7c4c30'),hinten={'s':'K'},A='K',rueck="""
+....HH.HH.HH....
+...HHHHHHHHHHH..
+..HHHHHHHHHHHHH.
+.HHHHHHHHHHHHHH.
+.GGGGGGGGGGGGGG.
+HHHHHHHHHHHHHHHH
+HHHHDHHHHHHDHHHH
+.HHHHHHDHHHHHHH.
+HHHHHHHHHHHHHHHH
+.HHHDHHHHHDHHHH.
+.HHHHHDHHHHHHHH.
+..HHHHHHHHHHHH..
+....DHDHHDHD....""")
+LEUTE['finn']=fig("""
+......GGGGGG....
+....GGGGGGGGGG..
+...GGGGGGGGGGGG.
+..HHGGGGGGGGGGG.
+.HHHHHHGGGGGGGGG
+HHHHHHHHHHHLLLLL
+.HHHDHHHDHHHHH..
+HHHDDHDSDHDHHH..
+.HHDDSSSDSDDHH..
+..sSWESSSSEWSs..
+...SWeSSSSeWS...
+...sSSmmmmSSs...
+....sSSmmSSs....""","""
+.....GGGGGG.....
+...GGGGGGGGGG...
+..HGGGGGGGGGGG..
+.HHHGGGGGGGGGGG.
+HHHHHGGGGGGGGGG.
+.HHHHHHGGGGGGGG.
+HHHDHHHHHLLLLLLL
+.HDDDHHHHHLLLLL.
+..DSSSDHHHHH....
+..SWESSsSHHH....
+..SWeSSsSHH.....
+..smmSSSDH......
+...sSSSss.......""",'kind',dict(H='#ffd850',D='#d09c30',L='#4a7a34',G='#6aa448',e='#8a5428',R='#ffffff',F='#e04440',V='#4c80c8',B='#d83c34'),hinten={'s':'R'},A='S',F='F',rueck="""
+....GGGGGGGG....
+...GGGGGGGGGG...
+..GGGGGGGGGGGG..
+.GGGGGGGGGGGGGG.
+.GGGGGGGGGGGGGG.
+.GGGGGGGGGGGGGG.
+.GGGGGGGGGGGGGG.
+..LLLLLLLLLLLL..
+..HLLLLLLLLLLH..
+..sHHHHHHHHHHs..
+...HHHHHHHHHH...
+...sHHHHHHHHs...
+....sSSSSSSs....""")
+LEUTE['runa']=fig("""
+......GGGG......
+....GGGGGGGG....
+...GGGGGGGGGG...
+..GGGGGGGGGGGG..
+.GGGGHHHHHHGGGG.
+.GGGHHHHHHHHGGG.
+.GGHHHDSSDHHHGG.
+GGGHHSSSSSSHHGGG
+GGHHSSSSSSSSHHGG
+GGHSWESSSSEWSHGG
+GGHSWeSSSSeWSHGG
+.GGsSSSSSSSSsHH.
+..GGsSSmmSSsGHH.""","""
+.......GGGGG....
+.....GGGGGGGGG..
+...GGGGGGGGGGGG.
+..HHGGGGGGGGGGGG
+.HHHHGGGGGGGGGGG
+.HHHHHGGGGGGGGGG
+.HDSHHHGGGGGGGGG
+..SSSHHGGGGGGGGG
+..SSSSHHGGGGGGGG
+..SWESSHGGGGGGG.
+..SWeSSHGGGGGGG.
+..sSSSSHHGGGGG..
+...sSSsHHGGG....""",'mantel',dict(H='#ececf4',D='#b8b8c8',G='#5c8c44',e='#8a5a34',R='#4c7c3c',K='#e8b838',V='#9c6838',N='#6c4428',B='#7c4c30'),hinten={'s':'R','K':'R','V':'R','H':'R'},F='R',rueck="""
+......GGGG......
+....GGGGGGGG....
+...GGGGGGGGGG...
+..GGGGGGGGGGGG..
+.GGGGGGGGGGGGGG.
+.GGGGGGGGGGGGGG.
+.GGGGGGGGGGGGGG.
+GGGGGGGGGGGGGGGG
+GGGGRGGGGGGRGGGG
+GGGGRGGGGGGRGGGG
+GGGRGGGGGGGGRGGG
+.GGRGGGGGGGGRGG.
+..GGGGGGGGGGGG..""",vorne=T("""
+....RRRssRRHH...
+...RRRRKKRRHH...
+..RRRRRKKRRHHR..
+..SRRVVVVVVRRS..
+..RRVVNNNNVVRR..
+...RVVVVVVVVR...
+....BBB..BBB....
+....BB....BB...."""),rk="""
+....RRRRRRRR....
+...RRRRRRRRRR...
+..RRRGRRRRGRRR..
+..RRRGRRRRGRRR..
+..RRRGRRRRGRRR..
+...RRRRRRRRRR...
+....BBB..BBB....
+....BB....BB....""")
+LEUTE['hauke']=fig("""
+....VVVVVVVV....
+..VVVVVVVVVVVV..
+.VVVVVVVVVVVVVV.
+.VVVVVVYYVVVVVV.
+..VVVVVYYVVVVV..
+...NNNNYYNNNN...
+...YYYYYYYYYY...
+..NNNNNNNNNNNN..
+..HSSSSSSSSSSH..
+..HSWESSSSEWSH..
+..HSWESSSSEWSH..
+..HHHHHHHHHHHH..
+...HHHHmmHHHH...
+.....HHHHHH.....""","""
+...VVVVVVVVV....
+.VVVVVVVVVVVVV..
+VVVVVVVVVVVVVVV.
+.VVVVVVVVVVVVVV.
+..YVVVVVVVVVVV..
+..YNNNNNNNNN....
+..YYYYYYYYYY....
+NNNNNNSSHHHH....
+..SSSSSsHHHH....
+..SWESSsSHHH....
+..SWESSsSHH.....
+..HHHHHHHHH.....
+..mHHHHHHH......
+...HHHHH........""",'breit',{**BRAUN,**dict(H='#38281e',D='#201610',V='#ffffff',N='#2c3c74',Y='#ffc93c',R='#34509c',K='#ffffff',B='#6c4428')},hinten={'s':'R','K':'R'},rueck="""
+....VVVVVVVV....
+..VVVVVVVVVVVV..
+.VVVVVVVVVVVVVV.
+.VVVVVVVVVVVVVV.
+..VVVVVVVVVVVV..
+...NNNNNNNNNN...
+...YYYYYYYYYY...
+...NNNNNNNNNN...
+..HHHHHHHHHHHH..
+..HHHHHHHHHHHH..
+..sHHHHHHHHHHs..
+...HHHHHHHHHH...
+...sHHHHHHHHs...
+.....SSSSSS.....""",vorne=T("""
+....RRKHHKRR....
+..RRRRKKKKRRRR..
+.RRRRYKKKKYRRRR.
+.YYRRYNYYNYRRYY.
+.SSRRRVVVVRRRSS.
+...VVVVVVVVVV...
+...BBBB..BBBB...
+...BBB....BBB..."""),F='K',rk="""
+....RRRRRRRR....
+..RRRRRRRRRRRR..
+.RRRRRRRRRRRRRR.
+.YYRRYYYYYYRRYY.
+.SSRRRRRRRRRRSS.
+...VVVVVVVVVV...
+...BBBB..BBBB...
+...BBB....BBB...""")
+LEUTE['amira']=fig("""
+.....RRRRRR.....
+...RRRRRRRRRR...
+..RRRRRRRRRRRR..
+.RRRRRRRRRRRRRR.
+.RRRRHHHHHRRRRR.
+RRRHHHHHHHHHRRR.
+RRHHHDHHHDHHHRR.
+RRHHDSSDHHDHHHH.
+.RHHSSSSDSSDHHHH
+..HSWESSSSEWSHHH
+.HHSWeSSSSeWSHH.
+.HHsSSSSSSSSsHHH
+..H.sSSmmSSs.HH.""","""
+......RRRRR.....
+....RRRRRRRRR...
+...RRRRRRRRRRR..
+..HRRRRRRRRRRRR.
+.HHHRRRRRRRRRRR.
+.HHHHRRRRRRRRRRR
+.HHDHHRRRRRRRRR.
+.HDSDHHRRRRRRRRR
+..SSSSHHRRRRRHH.
+..SWESSsHHHHHHHH
+..SWeSSsHHHHHHH.
+..sSSSSSHHHHHHHH
+...sSSSsDHHH.HH.""",'kleid',{**BRAUN,**dict(H='#4c3028',D='#2c1a18',e='#6a3a1c',R='#ec4838',U='#30a8b0',V='#ffffff',B='#7c4c30')},rueck="""
+.....RRRRRR.....
+...RRRRRRRRRR...
+..RRRRRRRRRRRR..
+.RRRRRRRRRRRRRR.
+.RRRRRRRRRRRRRR.
+.RRRRRRRRRRRRRR.
+.RRRRRRRRRRRRRR.
+.RRRRRRRRRRRRRR.
+..HRRRRRRRRRRH..
+.HHHRRRRRRRRHHH.
+.HHHHRRRRRRHHHH.
+.HHHHHHRRHHHHHH.
+..HHDHHHHHHDHH..""",vorne=T("""
+.....UVssVU.....
+...UUUVVVVUUU...
+..SSUVVVVVVUSS..
+...SUVVVVVVUS...
+...UUVVVVVVUU...
+..UUUVVVVVVUUU..
+..UUUUUUUUUUUU..
+.....BB..BB....."""),hinten={'s':'U','V':'U'},ks=T("""
+.....UssU.......
+....VUUUUU......
+....VVSSUU......
+....VVSSUU......
+...VVVUUUUU.....
+...VVVUUUUU.....
+...UUUUUUUU.....
+....BBBB........"""))
+LEUTE['pia']=fig("""
+.....HHHHHH.....
+...HHHHHHHHHH...
+..HHHHHHHHHHHH..
+.HHHHHHHHHHHHHH.
+.HHHHHDHHHDHHHH.
+.HHHHDHHHHHDHHH.
+.HHHDHHDHHDHDHH.
+.HHDDDSDDSDDDHH.
+.HHSWESSSSEWSHH.
+.HDSWeSSSSeWSDH.
+HH.sSSmmmmSSs.HH
+HH..sSSmmSSs..HH""","""
+....HHHHHHH.....
+..HHHHHHHHHHH...
+.HHHHHHHHHHHHH..
+.HHHHHHHHHHHHHH.
+HHHHHDHHHHHHHHH.
+.HHHDHHHHHHHHHH.
+.HHDDDHHHHHHHHH.
+..DSSSDHHHHHHHH.
+..SWESSsSHHHHH..
+..SWeSSsSHHHDH..
+..smmSSSDHHDHHH.
+...sSSSsHHH.HHH.""",'kind',dict(H='#6c4434',D='#482a24',e='#7c4a28',m='#d85848',R='#ffd430',F='#ffd430',T='#a86c20',V='#ffd430',B='#f0b020'),hinten={'s':'R','T':'R'},A='R',F='R',vorne=T("""
+.....RRssRR.....
+...RRRRTTRRRR...
+..RRRRRTTRRRRR..
+..SSRRRTTRRRSS..
+...RRRRRRRRRR...
+....BBB..BBB...."""),ks=T("""
+....RRssRR..HH..
+....RRRRRR......
+....RRRRRR......
+....RRSSRR......
+...RRRRRRRR.....
+....BBBBB......."""))
+LEUTE['gregor']=fig("""
+......FFFF......
+......FFFF......
+....UUUUUUUU....
+...UUUUUUUUUU...
+..UUUUUUUUUUUU..
+..UUUUUUUUUUUU..
+..LLLLLLLLLLLL..
+..LLLLLLLLLLLL..
+..HHSSSSSSSSHH..
+..HSWESSSSEWSH..
+..HSWeSSSSeWSH..
+..HHHHHHHHHHHH..
+...HHHHmmHHHH...
+....HHHHHHHH....""","""
+.........FFFF...
+.........FFFF...
+....UUUUUUUU....
+...UUUUUUUUUUU..
+..UUUUUUUUUUUU..
+..UUUUUUUUUUUU..
+..LLLLLLLLLLLL..
+..LLLLLLLLLLLL..
+...SSSSsHHHH....
+..SWESSsSHHH....
+..SWeSSsSHH.....
+..HHHHHHHHH.....
+..mHHHHHHH......
+...HHHHHH.......""",'breit',dict(H='#e07034',D='#a84c20',e='#3a80d0',U='#5cb0f0',L='#3c80cc',F='#fff2d4',R='#34509c',K='#fff2d4',Y='#6c4428',V='#6c7084',B='#7c4c30'),hinten={'s':'K','K':'K'},rueck="""
+......FFFF......
+......FFFF......
+....UUUUUUUU....
+...UUUUUUUUUU...
+..UUUUUUUUUUUU..
+..UUUUUUUUUUUU..
+..LLLLLLLLLLLL..
+..LLLLLLLLLLLL..
+..HHHHHHHHHHHH..
+..HHHHHHHHHHHH..
+..sHHHHHHHHHHs..
+...HHHHHHHHHH...
+...HHHHHHHHHH...
+....FFFFFFFF....""",vorne=T("""
+...KKKHHHHKKK...
+..RRKKKHHKKKRR..
+.RRRYRRRRRRYRRR.
+.SSRYYYYYYYYRSS.
+....VVVVVVVV....
+...VVVVVVVVVV...
+...BBBB..BBBB...
+...BBB....BBB..."""),F='R')
+REIHE=dict(leute=['linde','mila','bruno','tara'],leute2=['korbin','zara','finn','runa'],leute3=['hauke','amira','pia','gregor'])
+def blatt(n):
+    if n in HELD:
+        B=Image.new('RGBA',(3*Z,3*Z));[B.paste(zelle(HELD[n],s,z),(s*Z,z*Z)) for s in range(3) for z in range(3)]
+    else:
+        B=Image.new('RGBA',(4*Z,3*Z));[B.paste(zelle(LEUTE[p],s),(i*Z,s*Z)) for i,p in enumerate(REIHE[n]) for s in range(3)]
+    return B

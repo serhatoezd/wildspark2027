@@ -72,17 +72,7 @@ def boden():
             B[:,i*N:(i+1)*N]=A
         ab(Image.fromarray(B),name)
 def rest():
-    def zelle(im,sp,s,z):w,h=im.width/sp,im.height/3;return im.crop((round(s*w),round(z*h),round((s+1)*w),round((z+1)*h)))
-    for i,q in enumerate(((120,60,30),(40,120,210),(50,140,60),(130,80,170),(190,90,30),(70,120,220)),1):
-        im=auf(f'held{i}');B=Image.new('RGBA',(96,96))
-        for s in range(3):
-            for z,b in enumerate(pf.person([zelle(im,3,s,z) for z in range(3)],s,augen=q)):B.paste(b,(s*32,z*32))
-        ab(B,f'held{i}')
-    for n in ('leute','leute2','leute3'):
-        im=auf(n);B=Image.new('RGBA',(128,96))
-        for p in range(4):
-            for s in range(3):B.paste(pf.person([zelle(im,4,p,s)],s)[0],(p*32,s*32))
-        ab(B,n)
+    for n in [*pf.HELD,*pf.REIHE]:ab(pf.blatt(n),n)
     im=auf('sparkball');ab(bogen(im,4,1,40,50,32),'sparkball')
     from pixelkarte import karte;ab(karte(V+'region.webp'),'region')
     teile();boden()

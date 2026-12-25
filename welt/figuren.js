@@ -1,4 +1,4 @@
-// Personen aus gemalten Bildern. Seitenansichten schauen nach links und werden für rechts gespiegelt.
+// Personen, gezeichnet in werkzeug/pixelfigur.py. Seitenansichten schauen nach links und werden für rechts gespiegelt.
 // Helden: Spalten vorne, hinten, Seite; Zeilen stehen, linker Schritt, rechter Schritt.
 // Leute (leute.webp Lichtenau, leute2.webp Goldhain und Wald, leute3.webp Perlhafen und Schnee): eine Spalte je Person; Zeilen vorne, hinten, Seite.
 {
