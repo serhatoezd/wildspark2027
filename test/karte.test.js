@@ -51,14 +51,14 @@ test('jedes Ding ist erreichbar und überlappt nichts', () => {
 
 test('Weltkarte: jede Reihe hat einen Ort und einen Platz auf der Insel, der Weg macht keine Sprünge', () => {
   for (const g of GEBIETE) { let vorher = null; for (let y = g.von; y < g.bis; y++) {
-    const o = inselOrt(y), [x, z] = inselPunkt(15, y); assert.ok(o, 'Reihe ' + y); assert.ok(x > 100 && x < 620 && z > 100 && z < 1180, `Reihe ${y}: ${x},${z}`);
+    const o = inselOrt(y), [x, z] = inselPunkt(15, y); assert.ok(o, 'Reihe ' + y); assert.ok(x > 100 && x < 1400 && z > 100 && z < 950, `Reihe ${y}: ${x},${z}`);
     if (vorher) assert.ok(Math.hypot(x - vorher[0], z - vorher[1]) < 40, 'Sprung bei Reihe ' + y); vorher = [x, z];
   } }
-  // Auch durch die Tore geht es auf der Insel ohne großen Sprung weiter. Route 4 zweigt kurz vor Perlhafen von Route 3 ab.
+  // Auch durch die Tore geht es auf der Insel ohne großen Sprung weiter. Route 4 zweigt vor Perlhafen von Route 3 ab.
   for (const [a, b, weit] of [['gruen', 'weite', 30], ['weite', 'see', 30], ['see', 'schnee', 200]]) { const p = inselPunkt(15, GEBIETE.find(g => g.id === a).von), q = inselPunkt(15, GEBIETE.find(g => g.id === b).bis - 1); assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < weit, `${a} → ${b}`); }
-  for (const o of INSEL.orte) assert.ok(o.info || o.wild, o.name);
+  for (const o of INSEL.orte) assert.ok(o.info || o.wild || o.bald, o.name);
 });
 test('vier Routen verbinden die Städte, Karte und Ortsnamen im Spiel stimmen überein', () => {
-  assert.deepEqual(INSEL.orte.filter(o => o.route).map(o => o.route), [1, 2, 3, 4]);
+  assert.deepEqual(INSEL.orte.filter(o => o.route && !o.bald).map(o => o.route), [1, 2, 3, 4]);
   for (let y = 0; y < KH; y++) assert.equal(ortVon(y).route, inselOrt(y).route, 'Reihe ' + y);
 });

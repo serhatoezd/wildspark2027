@@ -218,23 +218,32 @@ function wasIst(x, y) {
   if (KARTE[y]?.[x] === '~') return { text: [gebietVon(y).id !== 'schnee' ? 'Das Wasser ist klar und kalt.' : 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.'] };
 }
 const ortVon = y => ORTE.find(o => y <= o.bis);
-// Die gemalte Insel (bilder/insel.webp) für die Weltkarte. Städte sind rote Felder, dazwischen liegen die Routen als gelbe Linien.
-// schild = Platz des Namens, von/bis = Reihen in KARTE, wild = Reihen, deren Level gilt, linie = Weg auf dem Bild von Süden nach Norden, punkt = Feld einer Stadt
+// Die Weltkarte (bilder/region.webp, gemalt mit werkzeug/region.js): Städte sind Felder, dazwischen liegen die Routen, runde Punkte sind besondere Orte.
+// von/bis = Reihen in KARTE, wild = Reihen, deren Level gilt, linie = Weg auf dem Bild, see = Stück davon übers Wasser, punkt = Feld oder Punkt, schild = Platz des Namens.
+// bald: Den Ort gibt es im Spiel noch nicht.
 const INSEL = {
-  breite: 720, hoehe: 1280,
+  breite: 1500, hoehe: 1050,
   orte: [
-    { name: 'Dorf Lichtenau', stadt: true, von: 23, bis: NORD - 1, schild: [362, 1106], punkt: [362, 1046], linie: [[372, 1066], [350, 1030]], info: 'Hier hat deine Reise angefangen. Mit Heilhaus und Labor' },
-    { name: 'Raschelwiese', route: 1, von: 0, bis: 22, wild: [15, 4], schild: [150, 858], linie: [[350, 1030], [325, 985], [309, 939], [272, 912], [232, 890], [234, 868], [256, 846], [300, 830], [352, 821], [400, 803], [422, 780], [412, 748]] },
-    { name: 'Flüsterwald', route: 2, von: WEITE + 24, bis: SEE - 1, wild: [WEITE + 39], schild: [140, 640], linie: [[412, 748], [370, 726], [320, 709], [262, 690], [226, 656], [236, 622], [266, 592], [310, 590], [360, 606], [410, 640], [455, 678], [505, 690]] },
-    { name: 'Goldhain', stadt: true, von: WEITE, bis: WEITE + 23, schild: [560, 746], punkt: [520, 690], linie: [[505, 690], [532, 688]], info: 'Stadt mit Heilhaus und Sparkball-Werkstatt' },
-    { name: 'Uferweg', route: 3, von: SEE + 22, bis: KH - 1, wild: [SEE + 43], schild: [278, 446], linie: [[532, 688], [512, 660], [494, 636], [452, 604], [437, 581], [452, 552], [464, 523], [440, 494], [396, 466], [373, 437], [382, 404], [421, 366], [390, 352], [340, 340], [262, 312]] },
-    { name: 'Perlhafen', stadt: true, von: SEE, bis: SEE + 21, schild: [180, 376], punkt: [250, 306], linie: [[262, 312], [240, 300]], info: 'Hafenstadt mit Heilhaus und Ballstube' },
-    { name: 'Frostgipfel', route: 4, von: NORD + 10, bis: WEITE - 1, wild: [NORD + 32], schild: [596, 262], linie: [[421, 366], [448, 342], [486, 320], [502, 296], [484, 272], [448, 254], [437, 236], [456, 214], [478, 196], [474, 174], [442, 160], [440, 146], [470, 128]] },
-    { name: 'Kristallhöhle', hoehle: true, von: NORD, bis: NORD + 9, schild: [607, 112], punkt: [480, 112], linie: [[470, 128], [482, 112]], info: 'Dicke Eiszapfen versperren den Eingang' },
+    { name: 'Dorf Lichtenau', stadt: true, von: 23, bis: NORD - 1, schild: [275, 874], punkt: [275, 825], linie: [[275, 835], [275, 825]], info: 'Hier hat deine Reise angefangen. Mit Heilhaus und Labor' },
+    { name: 'Raschelwiese', route: 1, von: 0, bis: 22, wild: [15, 4], schild: [340, 704], linie: [[275, 825], [275, 650]] },
+    { name: 'Flüsterwald', route: 2, von: WEITE + 24, bis: SEE - 1, wild: [WEITE + 39], schild: [413, 493], linie: [[275, 650], [275, 450], [575, 450]] },
+    { name: 'Goldhain', stadt: true, von: WEITE, bis: WEITE + 23, schild: [575, 499], punkt: [575, 450], linie: [[575, 450], [590, 450]], info: 'Stadt mit Heilhaus und Sparkball-Werkstatt' },
+    { name: 'Uferweg', route: 3, von: SEE + 22, bis: KH - 1, wild: [SEE + 43], schild: [750, 493], linie: [[575, 450], [900, 450], [900, 625]] },
+    { name: 'Perlhafen', stadt: true, von: SEE, bis: SEE + 21, schild: [900, 674], punkt: [900, 625], linie: [[900, 625], [900, 615]], info: 'Hafenstadt mit Heilhaus und Ballstube' },
+    { name: 'Frostgipfel', route: 4, von: NORD + 10, bis: WEITE - 1, wild: [NORD + 32], schild: [1155, 313], linie: [[900, 450], [1100, 450], [1100, 175]] },
+    { name: 'Kristallhöhle', von: NORD, bis: NORD + 9, schild: [1100, 215], punkt: [1100, 175], linie: [[1100, 180], [1100, 170]], info: 'Dicke Eiszapfen versperren den Eingang' },
+    { name: 'Waldtor', schild: [354, 640], punkt: [275, 650], info: 'Das Tor zwischen Route 1 und Route 2' },
+    { name: 'Blütental', stadt: true, bald: true, schild: [275, 274], punkt: [275, 225] }, { name: 'Winterquell', stadt: true, bald: true, schild: [725, 224], punkt: [725, 175] },
+    { name: 'Glutstein', stadt: true, bald: true, schild: [1300, 499], punkt: [1300, 450] }, { name: 'Sonnenbucht', stadt: true, bald: true, schild: [1100, 924], punkt: [1100, 875] },
+    { name: 'Route 5', route: 5, bald: true, schild: [220, 350], linie: [[275, 450], [275, 225]] }, { name: 'Route 6', route: 6, bald: true, schild: [547, 135], linie: [[275, 225], [550, 225], [550, 175], [725, 175]] },
+    { name: 'Route 7', route: 7, bald: true, schild: [912, 130], linie: [[725, 175], [1100, 175]] }, { name: 'Route 8', route: 8, bald: true, schild: [1158, 493], linie: [[1100, 450], [1300, 450]] },
+    { name: 'Route 9', route: 9, bald: true, schild: [1168, 706], linie: [[1300, 450], [1300, 750], [1100, 750], [1100, 875]] },
+    { name: 'Route 10', route: 10, bald: true, schild: [537, 882], linie: [[1100, 875], [925, 875], [925, 925], [430, 925], [275, 925], [275, 825]], see: 3 },
+    { name: 'Blumenhain', bald: true, schild: [450, 265], punkt: [450, 225] }, { name: 'Alte Mine', bald: true, schild: [1310, 722], punkt: [1300, 675] }, { name: 'Muschelinsel', bald: true, schild: [675, 965], punkt: [675, 925] },
   ],
 };
 const inselOrt = y => INSEL.orte.find(o => y >= o.von && y <= o.bis);
-const mitRoute = o => o.route ? `Route ${o.route} · ${o.name}` : o.name;
+const mitRoute = o => o.route && !o.bald ? `Route ${o.route} · ${o.name}` : o.name;
 // Wo der Held auf der Insel steht: Er wandert gleichmäßig die Linie seines Ortes entlang
 function inselPunkt(x, y) {
   const { linie: l, von, bis } = inselOrt(y), lang = l.slice(1).map((p, i) => Math.hypot(p[0] - l[i][0], p[1] - l[i][1]));
