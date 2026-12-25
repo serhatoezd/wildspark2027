@@ -1,11 +1,11 @@
 const test = require('node:test'), assert = require('node:assert');
-const { GEBIETE, NORD, ANKUNFT, gebietVon, KARTE, KW, KH, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst } = require('../welt/karte.js');
+const { GEBIETE, NORD, WEITE, WEGE, gebietVon, KARTE, KW, KH, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon } = require('../welt/karte.js');
 const laufe = (...von) => {
   const da = new Set(von.map(p => p.x + ',' + p.y)), offen = [...von];
   while (offen.length) { const p = offen.pop(); for (const [a, b] of Object.values(DIR)) { const x = p.x + a, y = p.y + b, s = x + ',' + y; if (frei(x, y) && !da.has(s)) { da.add(s); offen.push({ x, y }); } } }
   return da;
 };
-const tal = laufe(START), schnee = laufe(ANKUNFT.schnee), erreicht = new Set([...tal, ...schnee]);
+const tal = laufe(START), schnee = laufe(WEGE.weite.G), weite = laufe(WEGE.gruen.G), erreicht = new Set([...tal, ...schnee, ...weite]);
 const daneben = o => Object.values(DIR).some(([a, b]) => erreicht.has((o.x + a) + ',' + (o.y + b)));
 test('Karte hat überall die richtige Größe', () => { assert.equal(KARTE.length, KH); assert.ok(KARTE.every(r => r.length === KW)); });
 test('Start ist begehbar', () => assert.ok(frei(START.x, START.y)));
@@ -29,12 +29,16 @@ test('sechs Spielfiguren mit eigenem Bild und Namen', () => {
   for (const h of HELDEN) { assert.ok(h.info); assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', h.id + '.webp')), h.id); }
 });
 
-test('Tal und Schnee sind zu Fuß getrennt, jedes Gebiet bleibt für sich', () => {
-  for (const [weg, id] of [[tal, 'gruen'], [schnee, 'schnee']]) for (const s of weg) assert.equal(gebietVon(+s.split(',')[1]).id, id, s);
-  assert.equal(GEBIETE[0].bis, NORD); assert.equal(GEBIETE[1].bis, KH);
+const WELT = [['gruen', tal], ['schnee', schnee], ['weite', weite]];
+test('die Gebiete sind zu Fuß getrennt und liegen lückenlos untereinander', () => {
+  for (const [id, weg] of WELT) for (const s of weg) assert.equal(gebietVon(+s.split(',')[1]).id, id, s);
+  GEBIETE.forEach((g, i) => assert.equal(g.von, i ? GEBIETE[i - 1].bis : 0)); assert.equal(GEBIETE.at(-1).bis, KH); assert.equal(GEBIETE[1].von, NORD); assert.equal(GEBIETE[2].von, WEITE);
 });
-test('beide Ankunftsplätze sind frei und der Ausgang im Schnee ist erreichbar', () => {
-  for (const a of Object.values(ANKUNFT)) assert.ok(frei(a.x, a.y)); assert.ok(tal.has(ANKUNFT.gruen.x + ',' + ANKUNFT.gruen.y));
-  assert.ok([...schnee].some(s => { const [x, y] = s.split(',').map(Number); return KARTE[y][x] === 'A'; }));
+test('Reihenfolge: Tal, Flüsterwald, Goldhain, dann erst Schnee', () => {
+  assert.equal(gebietVon(WEGE.gruen.G.y).id, 'weite'); assert.equal(gebietVon(WEGE.weite.G.y).id, 'schnee'); assert.equal(gebietVon(WEGE.weite.A.y).id, 'gruen'); assert.equal(gebietVon(WEGE.schnee.A.y).id, 'weite');
+  assert.equal(ortVon(WEGE.gruen.G.y).name, 'Flüsterwald'); assert.equal(ortVon(WEGE.schnee.A.y).name, 'Goldhain');
 });
-test('jedes Gebiet hat ein Heilhaus', () => { for (const g of GEBIETE) { const h = HAEUSER.filter(h => h.heil && gebietVon(h.y) === g); assert.equal(h.length, 1); assert.ok(frei(tuer(h[0]).x, tuer(h[0]).y + 1)); } });
+test('jedes Tor und jeder Ausgang ist erreichbar, jede Ankunft frei', () => {
+  for (const [id, weg] of WELT) for (const [feld, a] of Object.entries(WEGE[id])) { assert.ok(frei(a.x, a.y)); assert.ok([...weg].some(s => { const [x, y] = s.split(',').map(Number); return KARTE[y][x] === feld || KARTE[y - 1]?.[x] === feld; }), id + feld); }
+});
+test('jedes Gebiet hat ein Heilhaus mit freiem Platz davor', () => { for (const g of GEBIETE) { const h = HAEUSER.filter(h => h.heil && gebietVon(h.y) === g); assert.equal(h.length, 1); assert.ok(frei(tuer(h[0]).x, tuer(h[0]).y + 1)); } });

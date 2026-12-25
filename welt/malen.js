@@ -42,8 +42,8 @@ const maleTeil = (st, n, w, s = 100, spiegel) => { const [x, y, a, b] = st.teile
 // Grasbüschel laufen unten weich aus, damit keine Streifen entstehen
 const maleGras = (st, spiegel) => { const b = maleTeil(st, 'gras', 1.5, 100, spiegel), g = b.c.getContext('2d'), v = g.createLinearGradient(0, b.h * .55, 0, b.h); v.addColorStop(0, '#0000'); v.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = v; g.fillRect(0, 0, b.w, b.h); return b; };
 const zufallBei = (x, y) => { const s = Math.sin(x * 91.7 + y * 47.3) * 9871.3; return s - Math.floor(s); };
-function maleBoden(s, { id, von, bis }) {
-  const st = STIL[id], KH = bis - von, bodenBild = st.boden;
+function maleBoden(s, { id, stil, von, bis }) {
+  const st = STIL[stil], KH = bis - von, bodenBild = st.boden;
   return blatt(KW, KH, s, g => {
     g.translate(0, -von);
     const ist = c => (x, y) => c.includes(KARTE[Math.max(von, Math.min(bis - 1, y))][Math.max(0, Math.min(KW - 1, x))]);
@@ -66,13 +66,13 @@ function maleBoden(s, { id, von, bis }) {
     g.fillStyle = nass; g.fill(w); g.save(); g.clip(w); farbflecken(g, 0, von, KW, KH, 200, st.nass, 1.8, 31); const land = flaeche((x, y) => !istNass(x, y), von, bis); g.strokeStyle = st.tief; g.lineWidth = .6; g.stroke(land); g.strokeStyle = st.gischt; g.lineWidth = .16; g.stroke(land); g.restore();
     const steine = []; kanten(istNass, (x, y, a, b) => { if (ist('B')(x, y) || ist('#')(x + a, y + b)) return; for (const t of [.22, .72]) if (z() > .3) steine.push([a ? x + (a > 0 ? 1.04 : -.04) : x + t + z() * .15, (b ? y + (b > 0 ? 1.1 : .02) : y + t) + .2, .42 + z() * .26, z() > .5]); });
     steine.sort((a, b) => a[1] - b[1]); for (const q of steine) teil('stein', ...q);
-    if (id === 'gruen') for (let y = 1; y < KH - 1; y++) for (let x = 1; x < KW - 1; x++) if (KARTE[y][x] === '~' && KARTE[y][x + 1] === '~' && KARTE[y - 1][x] === '~' && zufallBei(x + 3, y) > .72) teil('rose', x + .6, y + .75, .8, z() > .5);
+    if (stil === 'gruen') for (let y = von + 1; y < bis - 1; y++) for (let x = 1; x < KW - 1; x++) if (KARTE[y][x] === '~' && KARTE[y][x + 1] === '~' && KARTE[y - 1][x] === '~' && zufallBei(x + 3, y) > .72) teil('rose', x + .6, y + .75, .8, z() > .5);
     // Boden unter dem hohen Gras
     g.save(); g.fillStyle = st.unterGras; g.globalAlpha = .85; g.fill(flaeche(ist('w'), von, bis)); g.restore();
     // Blumen
     for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === '*') { const r = zufallBei(x, y + 9); teil(r > (id === 'schnee' ? .25 : .45) ? 'weiss' : 'gelb', x + .4 + z() * .2, y + .72 + z() * .2, .62 + z() * .14, z() > .5); }
     // Brücke
-    for (const [x0, y0, b, h] of id === 'gruen' ? [[12, 8.86, 2, 2.28]] : []) {
+    for (const [x0, y0, b, h] of { gruen: [[12, 8.86, 2, 2.28]], weite: [[6, von + 34.86, 2, 2.28]] }[id] || []) {
       g.fillStyle = '#0f4a6a50'; g.fillRect(x0 - .1, y0 + .2, b + .32, h); const n = 9;
       for (let i = 0; i < n; i++) { rund(g, x0 - .06, y0 + i * h / n, b + .12, h / n, .05); malt(g, ['#c98d4c', '#bd8143', '#d49a58'][i % 3], '#3d2618', .035); g.beginPath(); g.moveTo(x0 + .2 + z(), y0 + (i + .45) * h / n); g.lineTo(x0 + .7 + z(), y0 + (i + .45) * h / n); malt(g, null, '#8f5c2e', .02); }
       for (const x of [x0 - .04, x0 + b + .04]) { rund(g, x - .07, y0 - .16, .14, h + .1, .05); malt(g, '#a9703a', '#3d2618', .035); for (const y of [y0 - .1, y0 + h / 2, y0 + h - .1]) { rund(g, x - .14, y - .34, .28, .5, .06); malt(g, '#b87a40', '#3d2618', .035); ell(g, x, y - .33, .14, .07); malt(g, '#e2b06c', '#3d2618', .03); } }
@@ -82,5 +82,11 @@ function maleBoden(s, { id, von, bis }) {
     for (const h of HAEUSER) if (gebietVon(h.y).id === id) { rund(g, h.x + .1, h.y + h.h - .4, h.w + (id === 'schnee' ? -.2 : .15), .58, .2); g.fill(); }
   });
 }
+// Rote Dächer umfärben, damit in der Stadt nicht jedes Haus gleich aussieht
+function faerbeDach(b, dach) {
+  const g = b.c.getContext('2d'), d = g.getImageData(0, 0, b.c.width, Math.floor(b.c.height * .62)), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const [r, q, u] = [p[i], p[i + 1], p[i + 2]]; if (r > q * 1.7 && r > u * 1.5) [p[i], p[i + 1], p[i + 2]] = dach === 'lila' ? [r * .62, q * .95, r * .88] : [q * .75, r * .72, u * 1.5]; }
+  g.putImageData(d, 0, 0); return b;
+}
 // Häuser: Tür steht genau auf dem Türfeld
-const maleHaus = (st, s, h) => { const w = h.w > 5 ? 6.3 : 5.5, b = maleTeil(st, h.teil || h.id, w, s); return { ...b, x: tuer(h).x + .5 - w / 2, y: h.y + h.h - b.h + .06 }; };
+const maleHaus = (st, s, h) => { const w = h.w > 5 ? 6.3 : 5.5, b = maleTeil(st, h.teil || h.id, w, s); if (['lila', 'gruen'].includes(h.dach)) faerbeDach(b, h.dach); return { ...b, x: tuer(h).x + .5 - w / 2, y: h.y + h.h - b.h + .06 }; };

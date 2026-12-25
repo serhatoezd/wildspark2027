@@ -2,7 +2,7 @@
 bilderBereit.then(() => {
   let zeit = 0;
   const $ = s => document.querySelector(s), cv = $('#welt'), g = cv.getContext('2d'), SPEICHER = 'wildspark-welt';
-  // Testmodus (Adresse mit #test): alle Sparks und alle Entwicklungen sind im Team, man startet vor dem Bergtor. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
+  // Testmodus (Adresse mit #test): alle Sparks und alle Entwicklungen sind im Team, man startet vor dem Waldtor. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
   const istTest = () => location.hash === '#test', test = istTest(); addEventListener('hashchange', () => { if (istTest() !== test) location.reload(); });
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   setzePartner(ich.partner);
@@ -16,12 +16,12 @@ bilderBereit.then(() => {
     return { x: 20, y: 3, dir: 'up', held: s.held || HELDEN[0].id, partner, folgt: team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999 }])) };
   }
   function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
-  function ladeEcht() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, gewesen: s.gewesen, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
+  function ladeEcht() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, gewesen: s.gewesen, gesehen: s.gesehen, heim: s.heim, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
   // Level, Erfahrung und KP merkt sich jeder Starter einzeln
   const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])])), team = test ? ich.team : heilesTeam(ich.team, partnerId);
   for (const id of team) stand[id] = heilerStand(artVon(id), ich.stand?.[id]);
   if (team.length && !team.some(id => stand[id].kp > 0)) stand[team[0]].kp = 1;
-  let gewesen = ich.gewesen === true;
+  let gesehen = Array.isArray(ich.gesehen) ? ich.gesehen.filter(x => GEBIETE.some(g => g.id === x)) : ich.gewesen ? ['schnee'] : [], heim = HAEUSER.some(h => h.heil && h.id === ich.heim) ? ich.heim : 'heilhaus';
   let baelle = Number.isInteger(ich.baelle) ? Math.max(0, Math.min(MAX_BAELLE, ich.baelle)) : MAX_BAELLE;
   // Wer mitläuft, darf jeder Spark aus dem Team sein. partnerId bleibt der Starter.
   let folgt = team.includes(ich.folgt) ? ich.folgt : partnerId;
@@ -33,7 +33,7 @@ bilderBereit.then(() => {
     er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
-  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, gewesen })); } catch {} };
+  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, gesehen, heim })); } catch {} };
 
   // Bilder des Gebiets vormalen. Nur das aktuelle bleibt im Speicher, sonst wird es fürs Handy zu viel.
   let gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, grasReihen;
@@ -43,9 +43,9 @@ bilderBereit.then(() => {
   const malHalm = (g, x, { b, u, dx, h }) => g.drawImage(b.c, x + .5 - b.w / 2 + dx, u - h, b.w, h + .06);
   // Ganze Reihen vormalen, sonst müsste das Handy in jedem Bild über 100 Halme einzeln malen
   function ladeGebiet() {
-    if (gebiet === gebietVon(ich.y)) return; if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.id];
+    if (gebiet === gebietVon(ich.y)) return; if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
     const teil = (n, w) => maleTeil(stil, n, w), schnee = gebiet.id === 'schnee'; boden = maleBoden(88, gebiet); baeume = [teil(schnee ? 'tanne' : 'baum', 2.2), teil(schnee ? 'baum' : 'apfel', 2.2), teil('tanne', 2.1)]; if (schnee) baeume.push(teil('apfel', 2.2));
-    stein = teil('stein', 1.08); busch = teil('busch', 1.35); zaun = teil('zaun', 2.1); schild = { schild: teil('schild', .84) }; if (schnee) Object.assign(schild, { schneemann: teil('schneemann', 1.25), laterne: teil('laterne', .86) }); tor = schnee ? null : teil('tor', 3.3);
+    stein = teil('stein', 1.08); busch = teil('busch', 1.35); zaun = teil('zaun', 2.1); schild = { schild: teil('schild', .84) }; if (schnee) Object.assign(schild, { schneemann: teil('schneemann', 1.25), laterne: teil('laterne', .86) }); tor = gebiet.tor ? teil('tor', 3.3) : null;
     gras = [maleGras(stil, false), maleGras(stil, true)]; haus = HAEUSER.filter(h => gebietVon(h.y) === gebiet).map(h => ({ ...maleHaus(stil, 90, h), u: h.y + h.h })); grasReihen = maleReihen();
   }
   const GS = 88; function maleReihen() { const grasReihen = []; for (let y = gebiet.von; y < gebiet.bis; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === 'w') {
@@ -135,19 +135,21 @@ bilderBereit.then(() => {
     const [a, b] = DIR[ich.dir], o = wasDa(ich.x + a, ich.y + b); if (!o) return;
     if (o.partner) { er.jubel = zeit; er.dir = zuMir(); }
     if (o.id === 'linde') lindeSpricht(o);
-    else if (o.tor) reise('schnee');
+    else if (o.tor) reise('G');
     else if (o.heil && partnerId) sprich({ name: o.id === 'berghaus' ? 'Berg-Heilhaus' : 'Heilhaus', text: [team.length > 1 ? 'Willkommen! Wir kümmern uns um dein Team.' : `Willkommen! Wir kümmern uns um ${wer().name}.`, `Alle wieder topfit! Und du hast wieder ${MAX_BAELLE} Sparkbälle.`] }, heilen);
     else if (o.id === 'zuhause') sprich(o, ja => ja && oeffneHeld());
     else if (STARTER.includes(o) && !partnerId) sprich({ name: o.name, text: [...o.text, 'Dr. Linde vor dem Labor kann dir mehr erzählen.'] });
     else sprich(o);
     const l = leute.find(l => l.id === o.id); if (l) { l.blick = { up: 'down', down: 'up', left: 'right', right: 'left' }[ich.dir]; l.bis = Infinity; rede.l = l; }
   }
-  // Durch das Bergtor in den Schnee und zurück
-  async function reise(id) {
+  // Durch ein Tor (G) oder einen Ausgang (A) ins nächste Gebiet
+  async function reise(feld) {
     if (kampfAn) return; kampfAn = true; loslassen(); const bl = $('#blende'), pause = ms => new Promise(ja => setTimeout(ja, ms));
     if (!ruhig) { bl.classList.add('reise'); await pause(420); }
-    Object.assign(ich, ANKUNFT[id], { t: 1 }); ich.vx = ich.x; ich.vy = ich.y; ladeGebiet(); groesse(); stellePartner(); ruheSchritte = 5; sichern(); await pause(60); bl.classList.remove('reise'); kampfAn = false; ortPruefen();
-    if (id === 'schnee' && !gewesen) { gewesen = true; sichern(); sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
+    Object.assign(ich, WEGE[gebiet.id][feld], { t: 1 }); ich.vx = ich.x; ich.vy = ich.y; ladeGebiet(); groesse(); stellePartner(); ruheSchritte = 5; sichern(); await pause(60); bl.classList.remove('reise'); kampfAn = false; ortPruefen();
+    const id = gebiet.id, neu = id !== 'gruen' && !gesehen.includes(id); if (neu) { gesehen.push(id); sichern(); }
+    if (neu && id === 'weite') sprich({ text: ['Hinter dem Waldtor rauschen überall die Bäume.', 'Das ist der Flüsterwald! Folge dem Weg nach Norden, dann kommst du in die Stadt Goldhain.'] });
+    if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
   }
   function lindeSpricht(o) {
     if (!partnerId) return sprich(o, oeffneWahl);
@@ -234,7 +236,7 @@ bilderBereit.then(() => {
 
   // Ortsname einblenden
   const ortEl = $('#ort'); let ort = '', ortUhr;
-  function ortPruefen() { const o = ortVon(ich.y); if (o === ort) return; ort = o; ortEl.textContent = o; ortEl.classList.add('da'); clearTimeout(ortUhr); ortUhr = setTimeout(() => ortEl.classList.remove('da'), 2400); }
+  function ortPruefen() { const { name: o, heil } = ortVon(ich.y); if (o === ort) return; if (heil && heil !== heim) { heim = heil; sichern(); } ort = o; ortEl.textContent = o; ortEl.classList.add('da'); clearTimeout(ortUhr); ortUhr = setTimeout(() => ortEl.classList.remove('da'), 2400); }
 
   // Kämpfe im hohen Gras
   let kampfAn = false, ruheSchritte = 4;
@@ -243,7 +245,7 @@ bilderBereit.then(() => {
     kampfAn = true; loslassen(); const s = wer(), bl = $('#blende');
     if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
     const lage = { team, stand, baelle, x: ich.x, y: ich.y, trainer: t }, e = await kaempfe(lage); baelle = lage.baelle; kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
-    if (e === 'niederlage') { const h = HAEUSER.find(h => h.heil && gebietVon(h.y) === gebiet), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser. Alle acht Typen findest du in deinem Team-Bild.'] }); }
+    if (e === 'niederlage') { const h = HAEUSER.find(h => h.id === heim), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; ladeGebiet(); groesse(); stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser. Alle acht Typen findest du in deinem Team-Bild.'] }); }
     if (e === 'gefangen') { const n = team.length - 1; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle wilden Sparks gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} wilden Sparks. Tippe oben links, um dein Team zu sehen. Dort suchst du auch aus, wer mit dir läuft.`] }); }
     sichern(); zeigeAbzeichen(); if (e !== 'niederlage') pruefeEntwicklung(); return e;
   }
@@ -267,7 +269,7 @@ bilderBereit.then(() => {
   const sterne = [];
   function funken(x, y) { if (!ruhig) for (let i = 0; i < 18; i++) { const w = i / 18 * 6.28; sterne.push({ x, y, a: Math.cos(w) * (1.2 + Math.random()), b: Math.sin(w) * (1.2 + Math.random()), t: 0 }); } }
   function betritt() {
-    sichern(); ortPruefen(); if (KARTE[ich.y][ich.x] === 'A') { reise('gruen'); return; }
+    sichern(); ortPruefen(); if (KARTE[ich.y][ich.x] === 'A') { reise('A'); return; }
     if (KARTE[ich.y][ich.x] === 'w') { wackeln.set(ich.x + ',' + ich.y, zeit); if (!ruhig) for (let i = 0; i < 5; i++) blaetter.push({ x: ich.x + .5, y: ich.y + .5, a: (Math.random() - .5) * 2.4, b: -1.4 - Math.random(), t: 0, r: Math.random() * 6 }); if (partnerId && --ruheSchritte < 0 && Math.random() < .13) begegnung(); }
   }
   let gedreht = 0;
@@ -284,7 +286,7 @@ bilderBereit.then(() => {
       if (!d) { if (ziel && !rede) { const z = ziel; halt(); if (z.dir) { ich.dir = z.dir; aktion(); } } return; }
       { const [a, b] = DIR[d], n = d === daumen && neben && DIR[neben]; if (n && !frei(ich.x + a, ich.y + b) && !wasIst(ich.x + a, ich.y + b) && frei(ich.x + n[0], ich.y + n[1])) d = neben; } // an Ecken entlang rutschen
       if (d !== ich.dir) { ich.dir = d; gedreht = zeit; }
-      const [a, b] = DIR[d]; if (!frei(ich.x + a, ich.y + b)) { halt(); if (KARTE[ich.y + b]?.[ich.x + a] === 'G') reise('schnee'); return; }
+      const [a, b] = DIR[d]; if (!frei(ich.x + a, ich.y + b)) { halt(); if (KARTE[ich.y + b]?.[ich.x + a] === 'G') reise('G'); return; }
       if (gesperrt(ich.x + a, ich.y + b) && ich.y > ich.y + b) { loslassen(); sprich({ name: 'Dr. Linde', text: ['Warte! Ohne Partner ist es im hohen Gras zu gefährlich.', 'Komm zuerst zu mir vor das Labor im Dorf.'] }); return; }
       if (ich.steht && !route.length && zeit - gedreht < 90) return; // kurzer Tipp dreht nur um
       er.ax = er.x; er.ay = er.y; er.x = ich.x; er.y = ich.y; er.schritt++; { const x = er.x - er.ax, y = er.y - er.ay; if (x || y) er.dir = x ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; }
@@ -310,7 +312,7 @@ bilderBereit.then(() => {
     }
     for (const f of grasReihen) if (f.reihe >= y0 && f.reihe <= y1 && f.x < x1 + 1 && f.x + f.w > x0) { const k = ruhig ? 0 : Math.sin(zeit / 900 + f.reihe * .9) * .035; dinge.push([f.u, () => { g.save(); g.transform(1, 0, -k, 1, k * f.fuss, 0); g.drawImage(f.c, f.x, f.y, f.w, 1.35); g.restore(); }]); }
     for (const h of haus) dinge.push([h.u, () => g.drawImage(h.c, h.x, h.y, h.w, h.h)]);
-    if (tor) dinge.push([1.99, () => g.drawImage(tor.c, 21 - tor.w / 2, 2.05 - tor.h, tor.w, tor.h)]);
+    if (tor) dinge.push([gebiet.von + 1.99, () => g.drawImage(tor.c, gebiet.tor + 1 - tor.w / 2, gebiet.von + 2.05 - tor.h, tor.w, tor.h)]);
     for (const s of SCHILDER) if (s.y >= y0 && s.y <= y1) { const b = schild[s.teil || 'schild']; dinge.push([s.y + .95, () => g.drawImage(b.c, s.x + .5 - b.w / 2, s.y + .97 - b.h, b.w, b.h)]); }
     for (const [i, s] of STARTER.entries()) if (s.id !== partnerId) {
       const n = Math.floor(zeit / 2600 + i * 1.7), blick = ruhig ? 'down' : ['down', 'left', 'down', 'right', 'down'][(n * 3 + i) % 5];

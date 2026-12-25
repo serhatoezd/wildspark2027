@@ -1,8 +1,10 @@
 // Kampfplätze passend zum Ort: 'dorf', 'wiese', 'wald', 'bach' oder 'tor', dazu Tag, Abend oder Nacht. Alles aus den gemalten Teilen des Gebiets (STIL), im Schnee also verschneit.
 const ortFuer = (x, y) => {
-  if (y < 9 || (y >= NORD && y < NORD + 8)) return 'tor'; // im Schnee steht dort die Kristallhöhle
+  const { id, von } = gebietVon(y);
+  if (id === 'weite' && y < von + 25) return 'dorf';
+  if (y < 9 || (id === 'schnee' && y >= NORD && y < NORD + 8)) return 'tor'; // im Schnee steht dort die Kristallhöhle
   if ([-3, -2, -1, 1, 2, 3].some(i => KARTE[y + i]?.[x] === '~')) return 'bach';
-  if (y >= NORD ? y >= NORD + 23 && y < NORD + 32 : y >= 17) return 'dorf';
+  if (id === 'schnee' ? y >= NORD + 23 && y < NORD + 32 : id === 'gruen' && y >= 17) return 'dorf';
   let b = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (KARTE[y + j]?.[x + i] === 'T') b++;
   return b >= 3 ? 'wald' : 'wiese';
 };

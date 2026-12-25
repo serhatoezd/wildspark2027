@@ -3,11 +3,11 @@
 Monster-Abenteuer für den Browser (im Aufbau): Dorf Lichtenau, Raschelwiese, Silberbach.
 
 - **Spielen:** https://serhatoezd.github.io/wildspark2027/welt/
-- **Testmodus:** https://serhatoezd.github.io/wildspark2027/welt/#test (alle Sparks und Entwicklungen, Start vor dem Bergtor, speichert nichts)
+- **Testmodus:** https://serhatoezd.github.io/wildspark2027/welt/#test (alle Sparks und Entwicklungen, Start vor dem Waldtor, speichert nichts)
 - **Tests:** `node --test`
 - `welt/karte.js` Karte, Leute und Texte, `welt/malen.js` Landschaft aus gemalten Teilen, `welt/figuren.js` Personen, `welt/partner.js` Spark, der mitläuft, `welt/regeln.js` Kampfregeln, `welt/kampf.js` Kampfbildschirm, `welt/szenen.js` Kampfplätze, `welt/effekte.js` Animationen der Attacken, `welt/welt.js` Ablauf
 - Steuerung: Pfeiltasten oder WASD, Umschalt zum Rennen, Leertaste zum Reden, am Handy antippen, irgendwo ziehen oder Steuerkreuz
 
-Reihenfolge: 1. Monsterbilder (fertig), 2. Welt (fertig), 3. Starter und Spielfigur wählen (fertig), 4. Kämpfe (fertig), 5. Fangen und Team (fertig), 6. Bergtor (fertig), 7. Entwicklungen (fertig), 8. 42 Sparks mit acht Typen und Stufen, jede Reihe hat drei Formen (fertig), 9. Neues Gebiet Frostgipfel hinter dem Bergtor: Karte (fertig), Eis-Sparks folgen
+Reihenfolge: 1. Monsterbilder (fertig), 2. Welt (fertig), 3. Starter und Spielfigur wählen (fertig), 4. Kämpfe (fertig), 5. Fangen und Team (fertig), 6. Tore zwischen den Gebieten (fertig), 7. Entwicklungen (fertig), 8. 42 Sparks mit acht Typen und Stufen, jede Reihe hat drei Formen (fertig), 9. Flüsterwald und Stadt Goldhain (Karte fertig), 10. Frostgipfel hinter Goldhain (Karte fertig), Eis-Sparks folgen
 
 Bilder: `welt/bilder/` sind die fertigen Spielbilder, `monster/` die gemalten Originale dazu.

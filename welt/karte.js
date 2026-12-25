@@ -1,8 +1,9 @@
-// Karte beider Gebiete, ohne Anzeige. Läuft im Browser und in Node (Tests).
-// Die Gebiete liegen in KARTE untereinander. Zu Fuß sind sie getrennt, durch das Bergtor geht es hin und zurück.
-const KW = 30, KH = 82;
-const GEBIETE = [{ id: 'gruen', von: 0, bis: 44 }, { id: 'schnee', von: 44, bis: 82 }], NORD = GEBIETE[1].von;
-const gebietVon = y => y < NORD ? GEBIETE[0] : GEBIETE[1];
+// Karte aller Gebiete, ohne Anzeige. Läuft im Browser und in Node (Tests).
+// Die Gebiete liegen in KARTE untereinander. Zu Fuß sind sie getrennt, durch die Tore geht es weiter: Tal, Flüsterwald mit Goldhain, Frostgipfel.
+const KW = 30, KH = 134;
+// tor: linkes Feld des Tors ganz oben, stil: Bilder und Farben
+const GEBIETE = [{ id: 'gruen', stil: 'gruen', von: 0, bis: 44, tor: 20 }, { id: 'schnee', stil: 'schnee', von: 44, bis: 82 }, { id: 'weite', stil: 'gruen', von: 82, bis: 134, tor: 14 }], NORD = GEBIETE[1].von, WEITE = GEBIETE[2].von;
+const gebietVon = y => GEBIETE.find(g => y < g.bis);
 const HAEUSER = [
   { id: 'zuhause', x: 5, y: 26, w: 5, h: 4, dach: '#d9705c', wand: '#f6e6c8', text: ['Dein Zuhause. Es riecht nach frischem Kuchen.', 'Möchtest du dich umziehen und jemand anderes sein?'], frage: ['Ja, umziehen', 'Nein, passt so'] },
   { id: 'labor', x: 20, y: 25, w: 6, h: 5, dach: '#5b86b8', wand: '#eef0e6', text: ['Das Labor von Dr. Linde. Drinnen summt und blubbert es.', 'Die Tür ist noch zu.'] },
@@ -10,6 +11,10 @@ const HAEUSER = [
   { id: 'huette', teil: 'zuhause', x: 6, y: NORD + 25, w: 5, h: 4, text: ['Eine gemütliche Hütte. Drinnen knistert ein Kaminfeuer.', 'Auf einem Zettel steht: „Bin Holz holen. Bitte den Schneemann grüßen!“'] },
   { id: 'berghaus', teil: 'heilhaus', heil: true, x: 19, y: NORD + 25, w: 5, h: 4, text: ['Das Berg-Heilhaus. Es duftet nach heißem Kakao.'] },
   { id: 'hoehle', teil: 'hoehle', x: 19, y: NORD + 2, w: 6, h: 5, text: ['Eiskalte Luft weht aus der Höhle.', 'Dicke Eiszapfen versperren den Weg. Tief drinnen schimmert etwas in bunten Farben ...'] },
+  { id: 'lilahaus', teil: 'zuhause', dach: 'lila', x: 5, y: WEITE + 6, w: 5, h: 4, text: ['Aus dem Fenster duftet es nach Apfelkuchen.', 'Jemand ruft: „Einen Moment, der Kuchen ist noch heiß!“'] },
+  { id: 'gruenhaus', teil: 'zuhause', dach: 'gruen', x: 19, y: WEITE + 6, w: 5, h: 4, text: ['An der Tür hängt eine Karte vom Flüsterwald.', 'Jemand hat daneben geschrieben: „Im hohen Gras immer leise sein!“'] },
+  { id: 'werkstatt', teil: 'labor', x: 4, y: WEITE + 16, w: 6, h: 5, text: ['Die Sparkball-Werkstatt von Goldhain.', 'Drinnen rattern Maschinen. Hier werden die Sparkbälle gebaut.'] },
+  { id: 'stadthaus', teil: 'heilhaus', heil: true, x: 19, y: WEITE + 17, w: 5, h: 4, text: ['Das Heilhaus von Goldhain.'] },
 ];
 const tuer = h => ({ x: h.x + (h.w >> 1), y: h.y + h.h - 1 });
 // Spielfiguren zur Auswahl. Bilder: bilder/<id>.webp
@@ -25,17 +30,21 @@ const LEUTE = [
   { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Sparks.', 'Tidrake, Lavimp und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },
   { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden liegt die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
   { id: 'bruno', name: 'Bruno', x: 8, y: 11, dir: 'up', text: ['Pssst! Du verscheuchst mir die Fische.', 'Im Silberbach glitzert es manchmal blau. Ob das ein Wasser-Spark ist?'] },
-  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Hinter dem Bergtor führt ein Pfad hinauf in den Schnee, zu den Frostgipfeln.', 'Die wilden Sparks dort haben Level 10 bis 12. Trainiere vorher gut im hohen Gras!', 'Wenn du so weit bist, lauf einfach in das Tor hinein.'] },
+  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Hinter dem Waldtor beginnt der Flüsterwald. Dort wohnt niemand, es ist richtige Wildnis!', 'Die wilden Sparks dort haben Level 8 bis 10. Auf der anderen Seite liegt die Stadt Goldhain.', 'Wenn du so weit bist, lauf einfach in das Tor hinein.'] },
 ];
 const SCHILDER = [
   { x: 13, y: 24, text: ['Norden: Raschelwiese und Silberbach', 'Süden: Dorf Lichtenau'] },
   { x: 18, y: 31 - 1, text: ['Labor von Dr. Linde'] },
   { x: 11, y: 12, text: ['Silberbach. Bitte nicht vom Steg springen!'] },
-  { x: 17, y: NORD + 32, text: ['Willkommen auf den Frostgipfeln!', 'Norden: Spiegelsee und Kristallhöhle', 'Süden: zurück zum Bergtor'] },
+  { x: 17, y: NORD + 32, text: ['Willkommen auf den Frostgipfeln!', 'Norden: Spiegelsee und Kristallhöhle', 'Süden: zurück nach Goldhain'] },
   { x: 13, y: NORD + 17, text: ['Spiegelsee. Das Eis ist dünn, bitte nicht betreten!'] },
   { x: 20, y: NORD + 9, text: ['Kristallhöhle. Achtung, Eiszapfen!'] },
   { x: 12, y: NORD + 27, teil: 'schneemann', text: ['Der Schneemann lächelt dich an.', 'War seine Nase vorhin nicht auf der anderen Seite?'] },
   ...[[13, 31], [16, 28], [23, 8]].map(([x, y]) => ({ x, y: NORD + y, teil: 'laterne', text: ['Die Laterne leuchtet warm.'] })),
+  { x: 17, y: WEITE + 48, text: ['Flüsterwald. Achtung, Wildnis!', 'Norden: Goldhain', 'Süden: Raschelwiese und Dorf Lichtenau'] },
+  { x: 9, y: WEITE + 38, text: ['Der Wilde Bach. Über die Brücke geht es nach Goldhain.'] },
+  { x: 17, y: WEITE + 23, text: ['Willkommen in Goldhain!', 'Links die Sparkball-Werkstatt, rechts das Heilhaus.'] },
+  { x: 17, y: WEITE + 4, text: ['Das Bergtor. Dahinter liegt Schnee, so weit das Auge reicht.', 'Die Sparks oben sind stark, Level 12 bis 14!'] },
 ];
 const STARTER = [
   { id: 'tidrake', name: 'Tidrake', el: 'wasser', typ: 'Wasser', x: 11, y: 25, info: 'Ein fröhlicher kleiner Drache. Seine Flügel sind zwei Wellen, die nie ganz trocken werden.', werte: { Kraft: 3, Angriff: 3, Tempo: 4 },
@@ -46,8 +55,10 @@ const STARTER = [
     text: ['Chompetal gähnt. Seine Schnappblüte schnappt nach einer Mücke.'], partner: ['Chompetal streckt sich gemütlich in der Sonne.', 'Die Schnappblüte zupft an deinem Rucksack. Riecht es da nach Kuchen?', 'Chompetal schnuppert an einer Blume.'] },
 ];
 const ORTE = [
-  { bis: 7, name: 'Vor dem Bergtor' }, { bis: 11, name: 'Silberbach' }, { bis: 22, name: 'Raschelwiese' }, { bis: NORD - 1, name: 'Dorf Lichtenau' },
-  { bis: NORD + 9, name: 'Kristallhöhle' }, { bis: NORD + 22, name: 'Spiegelsee' }, { bis: 999, name: 'Frostgipfel' },
+  // heil: Heilhaus, in dem man nach einer Niederlage aufwacht. Wo keins steht, gilt das letzte.
+  { bis: 7, name: 'Vor dem Waldtor' }, { bis: 11, name: 'Silberbach' }, { bis: 22, name: 'Raschelwiese' }, { bis: NORD - 1, name: 'Dorf Lichtenau', heil: 'heilhaus' },
+  { bis: NORD + 9, name: 'Kristallhöhle', heil: 'berghaus' }, { bis: NORD + 22, name: 'Spiegelsee', heil: 'berghaus' }, { bis: WEITE - 1, name: 'Frostgipfel', heil: 'berghaus' },
+  { bis: WEITE + 23, name: 'Goldhain', heil: 'stadthaus' }, { bis: 999, name: 'Flüsterwald' },
 ];
 
 // Felder: . Wiese, # Weg, ~ Wasser, B Brücke, w hohes Gras, * Blumen, T Baum, S Stein, Z Zaun, H Haus, G Tor, A Ausgang zurück zum Tor
@@ -90,11 +101,41 @@ function baueSchnee() {
   for (let y = 2; y < KH - 2; y++) for (let x = 2; x < KW - 2; x++) if (k[y][x] === '.' && zufall(x + 40, y) > .9) k[y][x] = '*';
   return k;
 }
-const KARTE = [...baueGruen(), ...baueSchnee()];
+// Oben die Stadt Goldhain, unten der Flüsterwald
+function baueWeite() {
+  const KH = GEBIETE[2].bis - WEITE, k = Array.from({ length: KH }, () => Array(KW).fill('.'));
+  const feld = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) k[j][i] = c; };
+  const zufall = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return s - Math.floor(s); };
+  feld(0, 35, KW, 2, '~'); feld(20, 34, 10, 1, '~'); feld(12, 37, 8, 1, '~');
+  // Wege: Stadt
+  feld(14, 2, 2, 28, '#'); feld(6, 12, 17, 2, '#'); feld(7, 10, 1, 2, '#'); feld(21, 10, 1, 2, '#'); feld(6, 21, 17, 2, '#');
+  // Weg durch die Wildnis
+  feld(6, 28, 10, 2, '#'); feld(6, 28, 2, 14, '#'); feld(6, 40, 17, 2, '#'); feld(21, 40, 2, 7, '#'); feld(14, 45, 9, 2, '#'); feld(14, 45, 2, 5, '#');
+  feld(6, 35, 2, 2, 'B');
+  // Hohes Gras, an zwei Stellen wächst es über den Weg
+  feld(10, 31, 8, 3, 'w'); feld(20, 26, 7, 6, 'w'); feld(9, 28, 4, 2, 'w'); feld(11, 38, 8, 4, 'w'); feld(4, 43, 8, 5, 'w'); feld(24, 39, 3, 8, 'w'); feld(3, 31, 2, 3, 'w');
+  for (let x = 0; x < KW; x++) for (const y of [0, 1, KH - 2, KH - 1]) k[y][x] = 'T';
+  for (let y = 0; y < KH; y++) for (const x of [0, 1, KW - 2, KW - 1]) if (k[y][x] !== '~') k[y][x] = 'T';
+  for (let y = 2; y < KH - 2; y++) { if (k[y][2] === '.' && zufall(3, y) > .4) k[y][2] = 'T'; if (k[y][KW - 3] === '.' && zufall(7, y) > .4) k[y][KW - 3] = 'T'; }
+  feld(14, 1, 2, 1, 'G'); feld(14, KH - 2, 2, 2, 'A');
+  for (let x = 2; x < KW - 2; x++) if (x < 13 || x > 16) k[24][x] = 'T';
+  for (const x of [12, 13, 16, 17]) k[25][x] = 'Z';
+  for (const [x, y] of [[4, 4], [11, 4], [18, 3], [25, 4], [26, 9], [4, 11], [26, 15], [12, 17], [17, 18], [3, 21]]) k[y][x] = 'T';
+  for (const [x, y] of [[12, 7], [17, 10], [25, 11], [11, 15], [18, 15], [25, 22]]) k[y][x] = 'S';
+  // Im Flüsterwald stehen viele Bäume, aber keiner verdeckt Weg oder Gras
+  for (let y = 26; y < KH - 2; y++) for (let x = 3; x < KW - 3; x++) if (k[y][x] === '.' && ![0, 1, 2].some(j => [-1, 0, 1].some(i => '#w~BZ'.includes(k[y - j][x + i])))) { const z = zufall(x + 11, y); if (z > .55) k[y][x] = 'T'; else if (z > .45) k[y][x] = 'S'; }
+  for (let y = 2; y < KH - 2; y++) for (let x = 2; x < KW - 2; x++) if (k[y][x] === '.' && zufall(x + 40, y) > (y < 23 ? .78 : .9)) k[y][x] = '*';
+  return k;
+}
+const KARTE = [...baueGruen(), ...baueSchnee(), ...baueWeite()];
 for (const h of HAEUSER) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) KARTE[y][x] = 'H';
 const START = { x: 7, y: 31, dir: 'down' };
-// Wo man nach dem Weg durch das Tor steht
-const ANKUNFT = { schnee: { x: 14, y: NORD + 32, dir: 'up' }, gruen: { x: 20, y: 3, dir: 'down' } };
+// Wohin Tor (G) und Ausgang (A) eines Gebiets führen
+const WEGE = {
+  gruen: { G: { x: 14, y: WEITE + 47, dir: 'up' } },
+  weite: { A: { x: 20, y: 3, dir: 'down' }, G: { x: 14, y: NORD + 32, dir: 'up' } },
+  schnee: { A: { x: 14, y: WEITE + 3, dir: 'down' } },
+};
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 // Der gewählte Starter steht nicht mehr auf der Wiese, sondern läuft mit
 let partnerId = null;
@@ -111,7 +152,7 @@ function wasIst(x, y) {
   const h = HAEUSER.find(h => tuer(h).x === x && tuer(h).y === y);
   if (h) return h;
   if (KARTE[y]?.[x] === 'G') return { tor: true, text: ['Das Tor ist fest verschlossen.'] };
-  if (KARTE[y]?.[x] === '~') return { text: [y < NORD ? 'Das Wasser ist klar und kalt.' : 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.'] };
+  if (KARTE[y]?.[x] === '~') return { text: [gebietVon(y).id !== 'schnee' ? 'Das Wasser ist klar und kalt.' : 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.'] };
 }
-const ortVon = y => ORTE.find(o => y <= o.bis).name;
-if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, ANKUNFT, gebietVon, HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
+const ortVon = y => ORTE.find(o => y <= o.bis);
+if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, WEGE, gebietVon, HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
