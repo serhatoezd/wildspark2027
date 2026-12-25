@@ -125,9 +125,9 @@ function maleBoden({ id, stil, von, bis }) {
 // Häuser: Die Tür steht genau auf dem Türfeld
 const maleHaus = (st, h) => { const n = h.heil ? st === STIL.schnee ? 'heilSchnee' : 'heil' : h.laden ? 'ball' : h.teil || h.id, b = maleTeil(st, n === 'zuhause' && st === STIL.schnee ? 'huette' : n); return { ...b, rand: 0, haus: b.h, x: Math.round((tuer(h).x + .5 - b.w / 2) * FELD) / FELD, y: h.y + h.h - b.h + 1 / FELD }; };
 
-// Namensschilder und Wegweiser an den Häusern (in Bildpunkten). Rot heilt, blau gibt Sparkbälle, grün ist das eigene Zuhause, hell sind alle anderen.
+// Wegweiser zu den Häusern (in Bildpunkten). Rot heilt, blau gibt Sparkbälle, grün ist das eigene Zuhause.
 const hausArt = h => h.heil ? 'heil' : h.laden ? 'ball' : h.id === 'zuhause' ? 'heim' : '';
-const SCHILDFARBE = { heil: ['#d9303e', '#ffffff'], ball: ['#1f5fe0', '#ffffff'], heim: ['#a9dc7f', INK], '': ['#fffaf0', INK] };
+const SCHILDFARBE = { heil: ['#d9303e', '#ffffff'], ball: ['#1f5fe0', '#ffffff'], heim: ['#a9dc7f', INK] };
 const ballBild = new Image(); ballBild.src = 'pixel/sparkball.webp';
 function herz(g, x, y, r) { g.beginPath(); g.moveTo(x, y + r * .95); g.bezierCurveTo(x - r * 1.7, y - r * .15, x - r * .95, y - r * 1.35, x, y - r * .42); g.bezierCurveTo(x + r * .95, y - r * 1.35, x + r * 1.7, y - r * .15, x, y + r * .95); g.closePath(); }
 function hausZeichen(g, art, x, y, r) {
@@ -135,20 +135,6 @@ function hausZeichen(g, art, x, y, r) {
   else if (art === 'ball' && ballBild.naturalWidth) { if (r > 1) { ell(g, x, y, r * 1.32, r * 1.32); malt(g, '#ffffff', null); } const s = ballBild.naturalWidth / 4 / 1.094; g.imageSmoothingEnabled = false; g.drawImage(ballBild, s * .047, ballBild.naturalHeight - s * 1.023, s, s, x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); }
   else if (art === 'ball') { ell(g, x, y, r, r); malt(g, '#2f7fe0', INK, 2); g.beginPath(); g.moveTo(x + r * .25, y - r * .75); g.lineTo(x - r * .4, y + r * .12); g.lineTo(x + r * .02, y + r * .12); g.lineTo(x - r * .25, y + r * .75); g.lineTo(x + r * .42, y - r * .12); g.lineTo(x, y - r * .12); g.closePath(); malt(g, '#ffe28a', null); }
   else if (art === 'heim') { g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x + r * .7, y); g.lineTo(x + r * .7, y + r * .85); g.lineTo(x - r * .7, y + r * .85); g.lineTo(x - r * .7, y); g.closePath(); malt(g, '#d9705c', INK, 2); }
-}
-// Schild mit Mitte x und Unterkante y. puls: 0 bis 1. Es bleibt ganz im Bild (Breite B) und weicht Teamfeld und Kartenknopf oben links aus.
-function maleHausSchild(g, h, x, y, puls, B) {
-  const art = hausArt(h), heil = art === 'heil' || art === 'ball', gr = heil ? 18 : 14, hoch = heil ? 36 : 27, r = heil ? 11 : 8, [f, s] = SCHILDFARBE[art];
-  g.font = `600 ${gr}px Pixelschrift, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  const zeichen = art ? r * 2 + 7 : 0, b = g.measureText(h.name).width + zeichen + 22; x = Math.max(b / 2 + 10, Math.min(B - b / 2 - 10, x));
-  if (x - b / 2 < 192 && y - hoch < 80) y = 82 + hoch;
-  if (x - b / 2 < 78 && y - hoch < 140 && y > 72) x = 78 + b / 2;
-  const l = x - b / 2, o = y - hoch;
-  if (heil) { rund(g, l - 4 - puls * 3, o - 4 - puls * 3, b + 8 + puls * 6, hoch + 8 + puls * 6, 6); malt(g, '#ffffffd0', null); }
-  rund(g, l, o, b, hoch, 4); malt(g, f, INK, 3);
-  if (art) hausZeichen(g, art, l + 11 + r, y - hoch / 2, r * (1 + (heil ? puls * .14 : 0)));
-  g.fillStyle = s; g.fillText(h.name, l + 11 + zeichen, y - hoch / 2 + 1);
-  return { l, o, r: l + b, u: y };
 }
 // Runder Wegweiser am Bildrand, der Pfeil zeigt zum Haus
 function maleWegweiser(g, h, x, y, winkel, puls) {

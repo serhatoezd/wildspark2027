@@ -307,19 +307,17 @@ bilderBereit.then(() => {
     if (ruhig) return; const x = tuer(h).x + .5, y = tuer(h).y + 1.12;
     for (let i = 0; i < 3; i++) { const t = (zeit / 2600 + i / 3) % 1; if (t < .85) maleZeichen(g, h.heil ? 'herz' : 'stern', x + [-1.05, .95, -.8][i] + Math.round(Math.sin(t * 6 + i) * 2) / FELD, y - t * 1.6); }
   }
-  // Namensschilder über den Häusern und Wegweiser am Bildrand zu den wichtigen Häusern im selben Ort
-  function zeichneSchilder(kx, ky) {
-    go.setTransform(dpr, 0, 0, dpr, 0, 0); go.clearRect(0, 0, B, H); const puls = ruhig ? .3 : .5 + Math.sin(zeit / 420) * .5, rand = [], belegt = [];
+  // Wegweiser am Bildrand zu den wichtigen Häusern im selben Ort
+  function zeichneWegweiser(kx, ky) {
+    go.setTransform(dpr, 0, 0, dpr, 0, 0); go.clearRect(0, 0, B, H); const puls = ruhig ? .3 : .5 + Math.sin(zeit / 420) * .5, rand = [];
     for (const { o: h, x, y, w, rand: saum = 0 } of haus) {
       const sx = (x + w / 2 - kx) * F, oben = (y + saum - ky) * F, tx = (tuer(h).x + .5 - kx) * F, ty = (tuer(h).y - ky) * F;
       const sy = Math.min(Math.max(oben + 8, 46), ty - .75 * F), da = sx + w * F / 2 > 60 && sx - w * F / 2 < B - 60 && sy > 40 && oben < H;
-      if (da) belegt.push(maleHausSchild(go, h, sx, sy, puls, B));
       if (!hausArt(h) || rede || (da && sy < H - 20) || ortVon(tuer(h).y).name !== ortVon(ich.y).name || (tx > 24 && tx < B - 24 && ty > 0 && ty < H - 20)) continue;
       const rechts = tx > B / 2; rand.push({ h, rechts, tx, ty, x: rechts ? B - 38 : 38, y: Math.max(172, Math.min(H * .56, ty)) });
     }
-    for (const l of leute) { const lx = (l.x + .5 - kx) * F, ly = (l.y - .85 - ky) * F; if (l.heilt && !rede && lx > 0 && lx < B && ly > -F && ly < H) maleHausSchild(go, { name: 'Heilung', heil: true }, lx, ly, puls, B); }
     rand.sort((a, b) => a.y - b.y);
-    for (const seite of [false, true]) { let zuletzt = -99; for (const r of rand) if (r.rechts === seite) { r.y = Math.max(r.y, zuletzt + 60); for (const s of belegt) if (r.x > s.l - 34 && r.x < s.r + 34 && r.y > s.o - 34 && r.y < s.u + 34) r.y = s.o - 40 > 172 && s.o - 40 > zuletzt + 60 ? s.o - 40 : s.u + 40; zuletzt = r.y; maleWegweiser(go, r.h, r.x, r.y, Math.atan2(r.ty - r.y, r.tx - r.x), puls); } }
+    for (const seite of [false, true]) { let zuletzt = -99; for (const r of rand) if (r.rechts === seite) { r.y = Math.max(r.y, zuletzt + 60); zuletzt = r.y; maleWegweiser(go, r.h, r.x, r.y, Math.atan2(r.ty - r.y, r.tx - r.x), puls); } }
   }
   let imGrasPartner; function zeichne() {
     const px = ich.vx + .5, py = ich.vy + .5, bw = cv.width / FELD, bh = cv.height / FELD;
@@ -369,7 +367,7 @@ bilderBereit.then(() => {
     for (const b of sterne) maleZeichen(g, 'stern', b.x + b.a * b.t, b.y + b.b * b.t);
     if (gebiet.id === 'schnee' && !ruhig) for (let i = 0; i < 60; i++) { const a = zufallBei(i, 3), v = .5 + a * .7, h = bh + 1, w = bw + 1, y = ((zufallBei(i, 7) * h + zeit / 1000 * v - oy) % h + h) % h, x = ((zufallBei(i, 11) * w + Math.sin(zeit / 1700 + i) * .35 - ox) % w + w) % w, n = a > .5 ? 3 : 2; tupf(ox + x - .5, oy + y - .5 + P, n, n, '#7fa6cf'); tupf(ox + x - .5, oy + y - .5, n, n, '#ffffff'); }
     if (!partnerId && !rede) { const l = LEUTE[0]; maleZeichen(g, 'ausruf', l.x + .5, l.y - .72 + (ruhig ? 0 : Math.sin(zeit / 220) * .07)); }
-    zeichneSchilder(ox, oy); g.setTransform(q, 0, 0, q, -ox * q, -oy * q);
+    zeichneWegweiser(ox, oy); g.setTransform(q, 0, 0, q, -ox * q, -oy * q);
     // Hinweis über ansprechbaren Dingen
     if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .95 : o.teil === 'schneemann' || o.teil === 'laterne' ? .75 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); maleZeichen(g, 'punkte', x, y); } } else $('#aktion').classList.toggle('an', !!rede);
   }
