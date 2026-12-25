@@ -9,6 +9,7 @@
   feld.addEventListener('click', e => { if (!e.target.closest('button')) weiterJa?.(); });
 
   // Figuren passend zur Bildschirmgröße aufstellen, dann den Kampfplatz malen
+  const KLEIN = .75; // so groß sind die Sparks im Kampf, 1 würde das Feld fast füllen
   let platz = null;
   function stelleAuf() {
     const w = feld.clientWidth, h = feld.clientHeight, unten = $('#kunten').offsetHeight, hf = h - unten - 10, breit = Math.min(w, 1250), l = (w - breit) / 2, quer = h <= 480;
@@ -21,7 +22,7 @@
       if (schild && rechts - br < schild.x && q.y - ho < schild.y) { const neben = Math.min(br, rechts - schild.x), darunter = Math.min(br, (q.y - schild.y) * f); br = Math.max(neben, darunter); ho = br / f; if (neben >= darunter) links = Math.max(links, schild.x); }
       q.x = Math.max(links + br / 2, Math.min(rechts - br / 2, q.x)); q.br = br; e.style.width = Math.round(br) + 'px'; e.style.height = Math.round(ho) + 'px'; e.style.left = Math.round(q.x - br / 2) + 'px'; e.style.top = Math.round(q.y - ho) + 'px';
     }, tw = $('#twild'), hochkant = w < 600 && !quer;
-    setze($('#kwild'), wild, Math.round(m * (.42 + groesseVon(platz.wild) * .44)), w * .56, 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (.5 + groesseVon(platz.ich) * .3)), w * (hochkant ? .64 : .56), 4, w - 4, null, hochkant && h - unten - 22 - $('#tich').offsetHeight); $('#tich').style.bottom = unten + 22 + 'px';
+    setze($('#kwild'), wild, Math.round(m * (.42 + groesseVon(platz.wild) * .44) * KLEIN), w * .56 * KLEIN, 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (.5 + groesseVon(platz.ich) * .3) * KLEIN), w * (hochkant ? .64 : .56) * KLEIN, 4, w - 4, null, hochkant && h - unten - 22 - $('#tich').offsetHeight); $('#tich').style.bottom = unten + 22 + 'px';
     maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat });
     const d = Math.min(devicePixelRatio || 1, 2); fx.width = w * d; fx.height = h * d;
   }
