@@ -50,7 +50,7 @@ bilderBereit.then(() => {
     waldKram = waldBaeume && [teil('stumpf', 1.4), teil('pilze', 1.15)];
     dingBild = DINGE.filter(d => gebietVon(d.y) === gebiet).map(d => ({ d, b: teil(d.teil, d.b) }));
     stein = teil('stein', 1.08); busch = teil('busch', 1.35); zaun = teil('zaun', 2.1); schild = { schild: teil('schild', .84) }; if (schnee) Object.assign(schild, { schneemann: teil('schneemann', 1.25), laterne: teil('laterne', .86) }); tor = gebiet.tor ? teil('tor', 3.3) : null;
-    gras = [maleGras(stil, false), maleGras(stil, true)]; haus = HAEUSER.filter(h => gebietVon(h.y) === gebiet).map(h => ({ ...maleHaus(stil, 90, h), u: h.y + h.h })); grasReihen = maleReihen();
+    gras = [maleGras(stil, false), maleGras(stil, true)]; haus = HAEUSER.filter(h => gebietVon(h.y) === gebiet).map(h => ({ ...maleHaus(stil, 90, h), u: h.y + h.h, o: h })); grasReihen = maleReihen();
   }
   const GS = 88; function maleReihen() { const grasReihen = []; for (let y = gebiet.von; y < gebiet.bis; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === 'w') {
     const a = x; while (KARTE[y][x + 1] === 'w') x++; const n = x - a + 1, alle = Array.from({ length: n }, (_, i) => halme(a + i, y).map(k => [a + i, k]));
@@ -158,7 +158,7 @@ bilderBereit.then(() => {
     const id = gebiet.id, neu = id !== 'gruen' && !gesehen.includes(id); if (neu) { gesehen.push(id); sichern(); }
     if (neu && id === 'weite') sprich({ text: ['Hinter dem Waldtor rauschen überall die Bäume.', 'Das ist der Flüsterwald! Folge dem Weg nach Norden, dann kommst du in die Stadt Goldhain.'] });
     if (neu && id === 'see') sprich({ text: ['Vor dir glitzert ein großer See. Das ist der Uferweg!', 'Er führt nach Norden in die Hafenstadt Perlhafen. Die wilden Sparks hier haben Level 10 bis 12.'] });
-    if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
+    if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das rote Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
   }
   function lindeSpricht(o) {
     if (!partnerId) return sprich(o, oeffneWahl);
@@ -307,6 +307,28 @@ bilderBereit.then(() => {
       ich.x += a; ich.y += hopp ? 2 : b; ich.sprung = hopp; ich.t = 0; route.shift();
     }
   }
+  // Leuchten vor der Tür: rot mit Herzen beim Heilhaus, blau mit kleinen Sparkbällen beim Ballladen
+  function tuerLicht(h) {
+    const ton = h.heil ? '255,96,120' : '70,150,255';
+    const x = tuer(h).x + .5, y = tuer(h).y + 1.12, p = ruhig ? .5 : .5 + Math.sin(zeit / 420) * .5, v = g.createRadialGradient(x, y, .1, x, y, 1.5);
+    v.addColorStop(0, `rgba(${ton},${.6 + p * .3})`); v.addColorStop(1, `rgba(${ton},0)`);
+    g.save(); g.translate(0, y * .55); g.scale(1, .45); g.fillStyle = v; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); g.restore();
+    if (!ruhig) for (let i = 0; i < 4; i++) { const t = (zeit / 2600 + i / 4) % 1; g.globalAlpha = Math.min(1, t * 5, (1 - t) * 2.5); const a = x + [-1.05, .95, -.8, 1.15][i] + Math.sin(t * 6 + i) * .08, b = y - t * 1.7; if (h.heil) { herz(g, a, b, .15); malt(g, '#ff5a72', '#ffffff', .04); } else hausZeichen(g, 'ball', a, b, .15); g.globalAlpha = 1; }
+  }
+  // Namensschilder über den Häusern und Wegweiser am Bildrand zu den wichtigen Häusern im selben Ort
+  function zeichneSchilder(kx, ky) {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); const puls = ruhig ? .3 : .5 + Math.sin(zeit / 420) * .5, rand = [], belegt = [];
+    for (const { o: h, x, y, w, rand: saum = 0 } of haus) {
+      const sx = (x + w / 2 - kx) * F, oben = (y + saum - ky) * F, tx = (tuer(h).x + .5 - kx) * F, ty = (tuer(h).y - ky) * F;
+      const sy = Math.min(Math.max(oben + 8, 46), ty - .75 * F), da = sx + w * F / 2 > 60 && sx - w * F / 2 < B - 60 && sy > 40 && oben < H;
+      if (da) belegt.push(maleHausSchild(g, h, sx, sy, puls, B));
+      if (!hausArt(h) || rede || (da && sy < H - 20) || ortVon(tuer(h).y).name !== ortVon(ich.y).name || (tx > 24 && tx < B - 24 && ty > 0 && ty < H - 20)) continue;
+      const rechts = tx > B / 2; rand.push({ h, rechts, tx, ty, x: rechts ? B - 38 : 38, y: Math.max(172, Math.min(H * .56, ty)) });
+    }
+    for (const l of leute) { const lx = (l.x + .5 - kx) * F, ly = (l.y - .85 - ky) * F; if (l.heilt && !rede && lx > 0 && lx < B && ly > -F && ly < H) maleHausSchild(g, { name: 'Heilung', heil: true }, lx, ly, puls, B); }
+    rand.sort((a, b) => a.y - b.y);
+    for (const seite of [false, true]) { let zuletzt = -99; for (const r of rand) if (r.rechts === seite) { r.y = Math.max(r.y, zuletzt + 60); for (const s of belegt) if (r.x > s.l - 34 && r.x < s.r + 34 && r.y > s.o - 34 && r.y < s.u + 34) r.y = s.o - 40 > 172 && s.o - 40 > zuletzt + 60 ? s.o - 40 : s.u + 40; zuletzt = r.y; maleWegweiser(g, r.h, r.x, r.y, Math.atan2(r.ty - r.y, r.tx - r.x), puls); } }
+  }
   function zeichne() {
     const px = ich.vx + .5, py = ich.vy + .5, bw = B / F, bh = H / F;
     const kx = Math.max(0, Math.min(KW - bw, px - bw / 2)), ky = Math.max(gebiet.von, Math.min(gebiet.bis - bh, py - bh / 2 + .2));
@@ -325,7 +347,10 @@ bilderBereit.then(() => {
       else if (c === 'w') { const seit = zeit - (wackeln.get(x + ',' + y) ?? -1e9); if (!ruhig && seit < 600) { const k = Math.sin(seit / 45) * .16 * (1 - seit / 600); for (const f of halme(x, y)) dinge.push([f.u + .001, () => { g.save(); g.transform(1, 0, -k, 1, k * f.u, 0); malHalm(g, x, f); g.restore(); }]); } }
     }
     for (const f of grasReihen) if (f.reihe >= y0 && f.reihe <= y1 && f.x < x1 + 1 && f.x + f.w > x0) { const k = ruhig ? 0 : Math.sin(zeit / 900 + f.reihe * .9) * .035; dinge.push([f.u, () => { g.save(); g.transform(1, 0, -k, 1, k * f.fuss, 0); g.drawImage(f.c, f.x, f.y, f.w, 1.35); g.restore(); }]); }
-    for (const h of haus) dinge.push([h.u, () => g.drawImage(h.c, h.x, h.y, h.w, h.h)]);
+    for (const h of haus) {
+      dinge.push([h.u, () => g.drawImage(h.c, h.x, h.y, h.w, h.h)]);
+      if (h.o.heil || h.o.laden) dinge.push([h.u + .001, () => tuerLicht(h.o)]);
+    }
     for (const { d, b } of dingBild) { const u = d.y + d.h, wipp = d.teil === 'boot' && !ruhig ? Math.sin(zeit / 700 + d.x) * .04 : 0; dinge.push([u - .06, () => g.drawImage(b.c, d.x + d.w / 2 - b.w / 2, u - .02 - b.h + wipp, b.w, b.h)]); }
     if (tor) dinge.push([gebiet.von + 1.99, () => g.drawImage(tor.c, gebiet.tor + 1 - tor.w / 2, gebiet.von + 2.05 - tor.h, tor.w, tor.h)]);
     for (const s of SCHILDER) if (s.y >= y0 && s.y <= y1) { const b = schild[s.teil || 'schild']; dinge.push([s.y + .95, () => g.drawImage(b.c, s.x + .5 - b.w / 2, s.y + .97 - b.h, b.w, b.h)]); }
@@ -347,6 +372,7 @@ bilderBereit.then(() => {
     for (const b of sterne) { ell(g, b.x + b.a * b.t, b.y + b.b * b.t, .07 * (1 - b.t), .07 * (1 - b.t)); malt(g, '#ffe28a', INK, .015); }
     if (gebiet.id === 'schnee' && !ruhig) { g.fillStyle = '#fff'; g.strokeStyle = '#7fa6cf90'; g.lineWidth = .012; for (let i = 0; i < 60; i++) { const a = zufallBei(i, 3), r = .03 + a * .04, v = .5 + a * .7, h = bh + 1, w = bw + 1, y = ((zufallBei(i, 7) * h + zeit / 1000 * v - oy) % h + h) % h, x = ((zufallBei(i, 11) * w + Math.sin(zeit / 1700 + i) * .35 - ox) % w + w) % w; ell(g, ox + x - .5, oy + y - .5, r, r); g.fill(); g.stroke(); } }
     if (!partnerId && !rede) { const l = LEUTE[0], x = l.x + .5, y = l.y - .78 + (ruhig ? 0 : Math.sin(zeit / 220) * .07); rund(g, x - .16, y - .42, .32, .5, .1); malt(g, '#f2c14e', INK, .035); g.beginPath(); g.moveTo(x, y - .32); g.lineTo(x, y - .14); malt(g, null, INK, .07); ell(g, x, y - .02, .038, .038); malt(g, INK, null); }
+    zeichneSchilder(ox, oy); g.setTransform(q, 0, 0, q, -ox * q, -oy * q);
     // Hinweis über ansprechbaren Dingen
     if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .95 : o.teil === 'schneemann' || o.teil === 'laterne' ? .75 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); rund(g, x - .24, y - .34, .48, .36, .12); malt(g, '#fffaf0', INK, .03); for (const k of [-.11, 0, .11]) { ell(g, x + k, y - .16, .032, .032); malt(g, INK, null); } } } else $('#aktion').classList.toggle('an', !!rede);
   }

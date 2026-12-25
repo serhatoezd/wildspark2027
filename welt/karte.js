@@ -5,20 +5,20 @@ const KW = 30, KH = 184;
 const GEBIETE = [{ id: 'gruen', stil: 'gruen', von: 0, bis: 44, tor: 20 }, { id: 'schnee', stil: 'schnee', von: 44, bis: 82 }, { id: 'weite', stil: 'gruen', von: 82, bis: 134, tor: 14 }, { id: 'see', stil: 'gruen', von: 134, bis: 184, tor: 14 }], NORD = GEBIETE[1].von, WEITE = GEBIETE[2].von, SEE = GEBIETE[3].von;
 const gebietVon = y => GEBIETE.find(g => y < g.bis);
 const HAEUSER = [
-  { id: 'zuhause', x: 5, y: 26, w: 5, h: 4, dach: '#d9705c', wand: '#f6e6c8', text: ['Dein Zuhause. Es riecht nach frischem Kuchen.', 'Möchtest du dich umziehen und jemand anderes sein?'], frage: ['Ja, umziehen', 'Nein, passt so'] },
-  { id: 'labor', x: 20, y: 25, w: 6, h: 5, dach: '#5b86b8', wand: '#eef0e6', text: ['Das Labor von Dr. Linde. Drinnen summt und blubbert es.', 'Die Tür ist noch zu.'] },
-  { id: 'heilhaus', heil: true, x: 19, y: 34, w: 5, h: 4, dach: '#e2a24a', wand: '#fbeedd', text: ['Das Heilhaus. Hier werden müde Sparks wieder fit.'] },
-  { id: 'huette', teil: 'zuhause', x: 6, y: NORD + 25, w: 5, h: 4, text: ['Eine gemütliche Hütte. Drinnen knistert ein Kaminfeuer.', 'Auf einem Zettel steht: „Bin Holz holen. Bitte den Schneemann grüßen!“'] },
-  { id: 'berghaus', teil: 'heilhaus', heil: true, x: 19, y: NORD + 25, w: 5, h: 4, text: ['Das Berg-Heilhaus. Es duftet nach heißem Kakao.'] },
+  { id: 'zuhause', name: 'Dein Zuhause', x: 5, y: 26, w: 5, h: 4, dach: '#d9705c', wand: '#f6e6c8', text: ['Dein Zuhause. Es riecht nach frischem Kuchen.', 'Möchtest du dich umziehen und jemand anderes sein?'], frage: ['Ja, umziehen', 'Nein, passt so'] },
+  { id: 'labor', name: 'Labor', x: 20, y: 25, w: 6, h: 5, dach: '#5b86b8', wand: '#eef0e6', text: ['Das Labor von Dr. Linde. Drinnen summt und blubbert es.', 'Die Tür ist noch zu.'] },
+  { id: 'heilhaus', name: 'Heilhaus', heil: true, x: 19, y: 34, w: 5, h: 4, dach: '#e2a24a', wand: '#fbeedd', text: ['Das Heilhaus. Hier werden müde Sparks wieder fit.'] },
+  { id: 'huette', name: 'Holzhütte', teil: 'zuhause', x: 6, y: NORD + 25, w: 5, h: 4, text: ['Eine gemütliche Hütte. Drinnen knistert ein Kaminfeuer.', 'Auf einem Zettel steht: „Bin Holz holen. Bitte den Schneemann grüßen!“'] },
+  { id: 'berghaus', name: 'Berg-Heilhaus', teil: 'heilhaus', heil: true, x: 19, y: NORD + 25, w: 5, h: 4, text: ['Das Berg-Heilhaus. Es duftet nach heißem Kakao.'] },
   { id: 'hoehle', teil: 'hoehle', x: 19, y: NORD + 2, w: 6, h: 5, text: ['Eiskalte Luft weht aus der Höhle.', 'Dicke Eiszapfen versperren den Weg. Tief drinnen schimmert etwas in bunten Farben ...'] },
-  { id: 'strohhaus', teil: 'strohhaus', x: 5, y: WEITE + 6, w: 5, h: 4, text: ['Aus dem Fenster duftet es nach Apfelkuchen.', 'Jemand ruft: „Einen Moment, der Kuchen ist noch heiß!“'] },
-  { id: 'muehle', teil: 'muehle', x: 19, y: WEITE + 6, w: 5, h: 4, text: ['Die Mühlenbäckerei von Goldhain. Es riecht nach warmem Brot.', 'An der Tür hängt ein Zettel: „Bin draußen am Marktstand. Korbin“'] },
-  { id: 'werkstatt', teil: 'ballwerkstatt', laden: true, x: 4, y: WEITE + 16, w: 6, h: 5, text: ['Die Sparkball-Werkstatt von Goldhain.', 'Drinnen rattern Maschinen. Hier werden die Sparkbälle gebaut.'] },
-  { id: 'stadthaus', teil: 'heilhaus', heil: true, x: 19, y: WEITE + 17, w: 5, h: 4, text: ['Das Heilhaus von Goldhain.'] },
-  { id: 'fischerhaus', teil: 'fischerhaus', x: 5, y: SEE + 4, w: 5, h: 4, text: ['Vor der Tür trocknen Fischernetze.', 'Jemand ruft: „Heute beißen sie wieder richtig gut!“'] },
-  { id: 'ballstube', teil: 'ballladen', laden: true, x: 19, y: SEE + 3, w: 6, h: 5, text: ['Die Ballstube von Perlhafen.'] },
-  { id: 'leuchtturm', teil: 'leuchtturm', breit: 2.5, x: 11, y: SEE + 13, w: 3, h: 5, text: ['Der Leuchtturm von Perlhafen. Nachts sieht man sein Licht bis nach Goldhain.', 'An der Tür steht: „217 Stufen. Bitte nicht drängeln!“'] },
-  { id: 'hafenhaus', teil: 'heilhaus', heil: true, x: 19, y: SEE + 14, w: 5, h: 4, text: ['Das Heilhaus von Perlhafen. Von hier sieht man den ganzen Hafen.'] },
+  { id: 'strohhaus', name: 'Kuchenhaus', teil: 'strohhaus', x: 5, y: WEITE + 6, w: 5, h: 4, text: ['Aus dem Fenster duftet es nach Apfelkuchen.', 'Jemand ruft: „Einen Moment, der Kuchen ist noch heiß!“'] },
+  { id: 'muehle', name: 'Mühlenbäckerei', teil: 'muehle', x: 19, y: WEITE + 6, w: 5, h: 4, text: ['Die Mühlenbäckerei von Goldhain. Es riecht nach warmem Brot.', 'An der Tür hängt ein Zettel: „Bin draußen am Marktstand. Korbin“'] },
+  { id: 'werkstatt', name: 'Sparkball-Werkstatt', teil: 'ballwerkstatt', laden: true, x: 4, y: WEITE + 16, w: 6, h: 5, text: ['Die Sparkball-Werkstatt von Goldhain.', 'Drinnen rattern Maschinen. Hier werden die Sparkbälle gebaut.'] },
+  { id: 'stadthaus', name: 'Heilhaus', teil: 'heilhaus', heil: true, x: 19, y: WEITE + 17, w: 5, h: 4, text: ['Das Heilhaus von Goldhain.'] },
+  { id: 'fischerhaus', name: 'Fischerhaus', teil: 'fischerhaus', x: 5, y: SEE + 4, w: 5, h: 4, text: ['Vor der Tür trocknen Fischernetze.', 'Jemand ruft: „Heute beißen sie wieder richtig gut!“'] },
+  { id: 'ballstube', name: 'Ballstube', teil: 'ballladen', laden: true, x: 19, y: SEE + 3, w: 6, h: 5, text: ['Die Ballstube von Perlhafen.'] },
+  { id: 'leuchtturm', name: 'Leuchtturm', teil: 'leuchtturm', breit: 2.5, x: 11, y: SEE + 13, w: 3, h: 5, text: ['Der Leuchtturm von Perlhafen. Nachts sieht man sein Licht bis nach Goldhain.', 'An der Tür steht: „217 Stufen. Bitte nicht drängeln!“'] },
+  { id: 'hafenhaus', name: 'Heilhaus', teil: 'heilhaus', heil: true, x: 19, y: SEE + 14, w: 5, h: 4, text: ['Das Heilhaus von Perlhafen. Von hier sieht man den ganzen Hafen.'] },
 ];
 const tuer = h => ({ x: h.x + (h.w >> 1), y: h.y + h.h - 1 });
 // Spielfiguren zur Auswahl. Bilder: bilder/<id>.webp
@@ -72,7 +72,7 @@ const SCHILDER = [
   ...[[13, 31], [16, 28], [23, 8]].map(([x, y]) => ({ x, y: NORD + y, teil: 'laterne', text: ['Die Laterne leuchtet warm.'] })),
   { x: 17, y: WEITE + 48, text: ['Flüsterwald. Achtung, Wildnis!', 'Norden: Goldhain', 'Süden: Raschelwiese und Dorf Lichtenau'] },
   { x: 9, y: WEITE + 38, text: ['Der Wilde Bach. Über die Brücke geht es nach Goldhain.'] },
-  { x: 17, y: WEITE + 23, text: ['Willkommen in Goldhain!', 'Links die Sparkball-Werkstatt, rechts das Heilhaus.'] },
+  { x: 17, y: WEITE + 23, text: ['Willkommen in Goldhain!', 'Links die blaue Sparkball-Werkstatt, rechts das rote Heilhaus.'] },
   { x: 17, y: WEITE + 4, text: ['Das Seetor. Dahinter führt der Uferweg nach Perlhafen.'] },
   { x: 17, y: SEE + 46, text: ['Uferweg. Hier leben Nacrab und Newtide am Wasser.', 'Norden: Perlhafen', 'Süden: Goldhain'] },
   { x: 7, y: SEE + 33, text: ['Tipp: Von einer Kante kannst du nach unten springen. Hinauf musst du außen herum.'] },
