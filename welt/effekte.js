@@ -109,9 +109,9 @@
     else if (art === 'wirr' && da('sterne')) kreisSterne(z, masse(m), 900); else if (art === 'wirr') szene(900, (g, p) => { for (let i = 0; i < 4; i++) { const q = p * 9 + i * 1.57; g.save(); g.globalAlpha = Math.min(1, (1 - p) * 3); g.translate(z.x + Math.cos(q) * m * .3, z.y - m * .4 + Math.sin(q) * m * .08); formen.stern(g, m * .05); g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = 2; g.strokeStyle = INKF; g.stroke(); g.restore(); } });
   };
 
-  // Gemalte Attacken: bilder/fx-NAME.webp hat drei Felder nebeneinander. Geschosse fliegen nach rechts, ihr Kopf liegt bei 82 %.
+  // Gemalte Attacken: pixel/fx-NAME.webp hat drei Felder nebeneinander. Geschosse fliegen nach rechts, ihr Kopf liegt bei 82 %.
   const bogen = {};
-  const hol = n => { if (!bogen[n]) { bogen[n] = new Image(); bogen[n].src = `bilder/fx-${n}.webp`; bogen[n].decode().catch(() => {}); } };
+  const hol = n => { if (!bogen[n]) { bogen[n] = new Image(); bogen[n].src = `pixel/fx-${n}.webp`; bogen[n].decode().catch(() => {}); } };
   const da = n => bogen[n]?.complete && bogen[n].naturalWidth > 0;
   // Zeichnet Feld i. s Höhe, w Drehung, kopf und fuss: welcher Punkt des Feldes bei x, y liegt, flip spiegelt
   const feld = (g, n, i, x, y, s, o = {}) => { const b = bogen[n]; if (!da(n) || s <= 0) return; const h = b.naturalHeight, br = b.naturalWidth / 3, S = s * br / h; g.save(); g.translate(x, y); if (o.flip) g.scale(-1, 1); g.rotate(o.w || 0); g.scale(o.sx || 1, (o.sy || 1) * (!o.flip && !o.frei && Math.cos(o.w || 0) < 0 ? -1 : 1)); g.globalAlpha = Math.max(0, Math.min(1, o.alpha ?? 1)); g.drawImage(b, i * br, 0, br, h, -S * (o.kopf ?? .5), -s * (o.fuss ?? .5), S, s); g.restore(); };

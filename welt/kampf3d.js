@@ -23,7 +23,7 @@ globalThis.Buehne3D = (() => {
     for (let r = 0; r < 3; r++) { const A = Z.slice(); for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) { const q = j * (nx + 1) + i; if (A[q] > 0) Z[q] = (A[q] * 4 + A[q - 1] + A[q + 1] + A[q - nx - 1] + A[q + nx + 1]) / 8; } }
     return { breite: w * e, geo(vz) { const G = new T.PlaneGeometry(W * e, H * e, nx, ny), p = G.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Z[i] * vz); if (vz < 0) { const x = G.index.array; for (let i = 0; i < x.length; i += 3) [x[i], x[i + 1]] = [x[i + 1], x[i]]; } G.computeVertexNormals(); G.translate(0, H * e / 2 - P * e, 0); return G; },
       // Bild mit demselben schmalen Rand wie die Form
-      tex() { const r = Math.min(1, 640 / Math.max(sw, sh)), a = Math.round(sw * r), b = Math.round(sh * r), q = P / k * r; return farbTex(leinwand(Math.round(a + 2 * q), Math.round(b + 2 * q), g => { g.imageSmoothingQuality = 'high'; g.drawImage(img, sx, sy, sw, sh, q, q, a, b); })); } };
+      tex() { const r = Math.max(1, Math.round(480 / Math.max(sw, sh))), a = Math.round(sw * r), b = Math.round(sh * r), q = P / k * r; return farbTex(leinwand(Math.round(a + 2 * q), Math.round(b + 2 * q), g => { g.imageSmoothingEnabled = false; g.drawImage(img, sx, sy, sw, sh, q, q, a, b); })); } };
   }
   const stoff = (map, eigen, mehr) => new T.MeshStandardMaterial({ map, alphaTest: .45, roughness: .78, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: eigen, shadowSide: T.DoubleSide, ...mehr });
   // Der Körper ist biegsam: Er lehnt sich nach oben hin immer stärker in eine Richtung, dreht sich in sich, und was weit außen ist (Flügel, Schweif), schwingt
@@ -43,7 +43,7 @@ globalThis.Buehne3D = (() => {
   const fertig = new Map(), wer = { ich: null, wild: null };
   async function lade(id) {
     if (tot || !starte()) return; if (fertig.has(id)) { const s = fertig.get(id); fertig.delete(id); fertig.set(id, s); return s; }
-    const [v, h] = await Promise.all([bild(`bilder/${id}.webp`), bild(`bilder/${id}-hinten.webp`)]); if (!v || !h || tot) return; if (fertig.has(id)) return fertig.get(id);
+    const [v, h] = await Promise.all([bild(`pixel/${id}.webp`), bild(`pixel/${id}-hinten.webp`)]); if (!v || !h || tot) return; if (fertig.has(id)) return fertig.get(id);
     // Große Entwicklungen sind auch hier größer. Breite Sparks werden nicht so hoch, damit sie nicht das ganze Bild füllen.
     const b = 1.3 + groesseVon(id) * 1.1, o = new T.Group(), seiten = [v, h].map(i => {
       const f = i.naturalWidth / i.naturalHeight, br = Math.min(b * Math.max(1, Math.min(f * .8, 1.6)), b * f), F = form(i, [0, 0, i.naturalWidth, i.naturalHeight], br / f, 72, .95, .17), map = F.tex(), u = regler(br / f, br), aussen = biegsam(stoff(map, .34, { alphaToCoverage: true }), u), innen = biegsam(stoff(map, .16, { color: '#b9aaa4', side: T.DoubleSide }), u), g = new T.Group();
@@ -75,7 +75,7 @@ globalThis.Buehne3D = (() => {
     if (p.zeit !== 'tag') for (const s of [-1, 1]) bildchen(leinwand(128, 128, g => { const v = g.createRadialGradient(64, 64, 14, 64, 64, 64); v.addColorStop(0, nacht ? '#dfe9ffb0' : '#fff3b8ee'); v.addColorStop(1, '#ffffff00'); g.fillStyle = v; g.fillRect(0, 0, 128, 128); g.fillStyle = nacht ? '#fbf6dc' : '#fff6cf'; g.beginPath(); g.arc(64, 64, 17, 0, 7); g.fill(); }), s * 14, nacht ? 26 : 15, s * -62, 26);
     else { const c = leinwand(128, 128, g => { g.fillStyle = '#fff'; for (const [x, y, r] of [[38, 74, 22], [62, 60, 29], [90, 74, 23], [64, 80, 24]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }); for (const [x, y, w, s] of [[-26, 17, -45, 11], [4, 21, -52, 14], [27, 15, -46, 10], [-48, 15, -16, 12], [46, 18, -8, 13], [-20, 17, 48, 12], [14, 20, 52, 13]]) wolken.push(bildchen(c, x, y, w, s, .93)); }
     // Boden: vorn flach, hinten Hügel. Kacheln wie in der Welt: Wiese, Weg, Wasser
-    const kachel = (i, x, y) => { const b = st.boden.width / 3, h = st.boden.height, t = farbTex(leinwand(336, 360, g => g.drawImage(st.boden, i * b, 0, b, h, 0, 0, 336, 360))); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); return t; };
+    const kachel = (i, x, y) => { const b = st.boden.width / 3, h = st.boden.height, t = farbTex(leinwand(384, 384, g => { g.imageSmoothingEnabled = false; g.drawImage(st.boden, i * b, 0, b, h, 0, 0, 384, 384); })); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); return t; };
     const hoch = (x, y) => weich((Math.hypot(x, y * .9) - 14) / 21) * (3.2 + Math.sin(x * .21) * 1.6 + Math.cos(y * .17 + x * .1) * 1.5) * (p.art === 'bach' && y < 0 ? weich((-y - 19) / 9) : 1);
     const G = new T.PlaneGeometry(130, 130, 56, 56); G.rotateX(-Math.PI / 2); { const q = G.attributes.position; for (let i = 0; i < q.count; i++) q.setY(i, hoch(q.getX(i), q.getZ(i))); G.computeVertexNormals(); }
     const matt = (map, mehr) => new T.MeshLambertMaterial({ map, ...mehr }), flach = (geo, mat, y) => { const m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; S.add(m); return m; };
@@ -195,7 +195,7 @@ globalThis.Buehne3D = (() => {
   // Ruckelt es, wird erst feiner Schnickschnack weggelassen, zuletzt kommt der alte 2D-Kampf
   let vorher = 0, stufe = 0, n = 0, summe = 0; const PUNKTE = [1.75, 1.25, 1, .75];
   function messe(dt) { if (dt >= 100) dt = 100; summe += dt; if (++n < 45) return; const d = summe / n; n = summe = 0; if (globalThis.DREI_FEST || d < 38) return; if (stufe < 3) { stufe++; if (stufe === 2) R.shadowMap.autoUpdate = sonne.castShadow = false; groesse(); } else if (d > 75) aus(); }
-  const groesse = () => { R.setPixelRatio(Math.min(PUNKTE[stufe], devicePixelRatio || 1)); R.setSize(gr.w, gr.h, false); };
+  const groesse = () => { R.setPixelRatio(1 / kampfMass()); R.setSize(gr.w, gr.h, false); };
   function aus() { if (tot) return; tot = true; laeuft = false; R?.domElement.remove(); arena.classList.remove('drei'); for (const e of arena.querySelectorAll('.mit')) e.style.transform = ''; if (!feld.hidden) globalThis.kampfNeuAufstellen?.(); }
   const aktiv = () => !tot && !!R && !!ort;
 

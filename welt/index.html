@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Wildspark Welt</title>
-<meta name="claude:search" content="Wildspark Welt is the explorable world of a German-language creature-collecting adventure for the browser. Walk a hero through a hand-painted village, a meadow with tall grass and a river, talk to villagers, read signs and choose one of three original starter creatures as a partner that follows along. Works with keyboard and touch controls.">
+<meta name="claude:search" content="Wildspark Welt is the explorable world of a German-language creature-collecting adventure for the browser. Walk a hero through a pixel-art village, a meadow with tall grass and a river, talk to villagers, read signs and choose one of three original starter creatures as a partner that follows along. Works with keyboard and touch controls.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="welt" role="img" aria-label="Spielwelt: Dorf Lichtenau, die Raschelwiese, der Flüsterwald, Goldhain, Perlhafen am See und die Frostgipfel"></canvas>
+<canvas id="oben" aria-hidden="true"></canvas>
 <p id="laden">Die Welt wird gemalt …</p>
 <h1 id="ort"></h1>
 <button id="test" hidden>Testmodus <b>Beenden</b></button>
@@ -55,13 +55,14 @@
 <section id="evo" role="dialog" aria-modal="true" aria-labelledby="evotext" hidden><div class="evobild"><img id="evoalt" alt=""><img id="evoneu" alt=""></div><p id="evotext" aria-live="polite"></p><button id="evozu">Super!</button></section>
 <section id="weltkarte" role="dialog" aria-modal="true" aria-labelledby="ktitel" hidden>
   <div class="kkopf" aria-live="polite"><h2 id="ktitel"><span id="kwo"></span> <b id="kort"></b></h2><p id="kinfo"></p><ul id="ksparks"></ul></div>
-  <div class="krahmen"><div id="kflaeche"><img id="kkarte" src="bilder/region.webp" alt="" fetchpriority="low"><svg id="klinien" viewBox="0 0 1500 1050" aria-hidden="true"></svg><ul id="knamen"></ul><div id="kstand" aria-hidden="true"><canvas width="96" height="96"></canvas></div></div></div>
+  <div class="krahmen"><div id="kflaeche"><img id="kkarte" src="pixel/region.webp" alt="" fetchpriority="low"><svg id="klinien" viewBox="0 0 1500 1050" aria-hidden="true"></svg><ul id="knamen"></ul><div id="kstand" aria-hidden="true"><canvas width="96" height="96"></canvas></div></div></div>
   <div class="unten"><div class="reihe"><button id="kzu">Weiter geht’s</button></div></div>
 </section>
 <div id="blende"></div>
 <div id="ansage" class="vh" aria-live="polite"></div>
 <script src="karte.js"></script>
 <script src="regeln.js"></script>
+<script src="teile.js"></script>
 <script src="malen.js"></script>
 <script src="figuren.js"></script>
 <script src="weltkarte.js"></script>

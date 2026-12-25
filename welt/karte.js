@@ -21,7 +21,7 @@ const HAEUSER = [
   { id: 'hafenhaus', name: 'Heilhaus', teil: 'heilhaus', heil: true, x: 19, y: SEE + 14, w: 5, h: 4, text: ['Das Heilhaus von Perlhafen. Von hier sieht man den ganzen Hafen.'] },
 ];
 const tuer = h => ({ x: h.x + (h.w >> 1), y: h.y + h.h - 1 });
-// Spielfiguren zur Auswahl. Bilder: bilder/<id>.webp
+// Spielfiguren zur Auswahl. Bilder: pixel/<id>.webp
 const HELDEN = [
   { id: 'held1', name: 'Jaro', info: 'Immer gut gelaunt und nie müde.', farbe: '#f4b9a0' },
   { id: 'held2', name: 'Kael', info: 'Bleibt cool, egal was passiert.', farbe: '#a9d3ee' },
@@ -218,7 +218,7 @@ function wasIst(x, y) {
   if (KARTE[y]?.[x] === '~') return { text: [gebietVon(y).id !== 'schnee' ? 'Das Wasser ist klar und kalt.' : 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.'] };
 }
 const ortVon = y => ORTE.find(o => y <= o.bis);
-// Die Weltkarte (bilder/region.webp, gemalt mit werkzeug/region.js): Städte sind Felder, dazwischen liegen die Routen, runde Punkte sind besondere Orte.
+// Die Weltkarte (pixel/region.webp, gemalt mit werkzeug/region.js): Städte sind Felder, dazwischen liegen die Routen, runde Punkte sind besondere Orte.
 // von/bis = Reihen in KARTE, wild = Reihen, deren Level gilt, linie = Weg auf dem Bild, see = Stück davon übers Wasser, punkt = Feld oder Punkt, schild = Platz des Namens.
 // bald: Den Ort gibt es im Spiel noch nicht.
 const INSEL = {

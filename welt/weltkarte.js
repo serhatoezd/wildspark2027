@@ -15,7 +15,7 @@
   function waehle(o) {
     $k('#kwo').textContent = o === hier ? 'Du bist hier:' : o.route ? 'Route:' : 'Ort:'; $k('#kort').textContent = mitRoute(o); $k('#kinfo').textContent = info(o);
     const da = o.wild ? WILDE.filter(w => !w.ort || w.ort === gebietBei(o.wild[0])).sort((a, b) => !!b.ort - !!a.ort) : [];
-    $k('#ksparks').innerHTML = da.map(w => { const hab = dabei.includes(w.id); return `<li class="${hab ? '' : 'fremd'}"><img src="bilder/${w.id}.webp" alt="${hab ? w.name : 'Noch nicht gefangen'}"></li>`; }).join('');
+    $k('#ksparks').innerHTML = da.map(w => { const hab = dabei.includes(w.id); return `<li class="${hab ? '' : 'fremd'}"><img src="pixel/${w.id}.webp" alt="${hab ? w.name : 'Noch nicht gefangen'}"></li>`; }).join('');
     INSEL.orte.forEach((x, i) => { $k('#knamen').children[i].firstChild.setAttribute('aria-pressed', x === o); $k(`#klinien [data-i="${i}"]`).classList.toggle('an', x === o); });
   }
   for (const o of INSEL.orte) {
@@ -28,6 +28,6 @@
     [...$k('#knamen').children].forEach((li, i) => { const da = INSEL.orte[i] === hier; li.classList.toggle('hier', da); if (da) li.setAttribute('aria-current', 'location'); else li.removeAttribute('aria-current'); });
     const p = inselPunkt(x, y), r = $k('.krahmen'); prozent($k('#kstand'), p);
     r.scrollTo(p[0] / INSEL.breite * r.scrollWidth - r.clientWidth / 2, p[1] / INSEL.hoehe * r.scrollHeight - r.clientHeight / 2); // Am Handy ist die Karte breiter als der Bildschirm: bei der Figur anfangen
-    const c = $k('#kstand canvas'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 96, 96); g.setTransform(88, 0, 0, 88, 48, 152); figur(g, 0, 0, 'held', 'down', 0);
+    const c = $k('#kstand canvas'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 96, 96); g.setTransform(64, 0, 0, 64, 48, 122); figur(g, 0, 0, 'held', 'down', 0, true);
   };
 }

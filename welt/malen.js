@@ -1,131 +1,142 @@
-// Baut die Landschaft aus gemalten Teilen: bilder/teile.webp (Häuser, Natur) und bilder/boden.webp (Wiese, Weg, Wasser).
-// Für den Schnee gibt es dieselben Blätter noch einmal: schnee.webp und schneeboden.webp.
+// Baut die Landschaft aus Pixelbildern: pixel/gruen.webp und pixel/schnee.webp (Lage der Teile in teile.js).
+// Ein Bildpunkt ist 1/32 Feld. Die Welt wird klein gemalt und dann in ganzen Punkten vergrößert.
+const FELD = 32;
+// Wie viele CSS-Punkte ein Bildpunkt groß ist, damit er auf dem Bildschirm immer aus ganzen Punkten besteht
+const pixelMass = (wunsch, mindest = 0) => { const d = devicePixelRatio || 1; return Math.max(1, Math.round(wunsch * d), Math.ceil(mindest * d - 1e-6)) / d; };
 const INK = '#3a3030';
 const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const blatt = (w, h, s, f) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const g = c.getContext('2d'); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; f(g); return { c, w, h }; };
 const ell = (g, x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); };
 const rund = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
 const malt = (g, f, s = INK, w = .035) => { if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(); } };
-function farbflecken(g, x, y, w, h, n, farben, r, seed) {
-  const z = rnd(seed);
-  for (let i = 0; i < n; i++) {
-    const a = x + z() * w, b = y + z() * h, q = r * (.5 + z()), v = g.createRadialGradient(a, b, 0, a, b, q), f = farben[(z() * farben.length) | 0];
-    v.addColorStop(0, f + '40'); v.addColorStop(.75, f + '2a'); v.addColorStop(1, f + '00'); g.fillStyle = v; g.fillRect(a - q, b - q, q * 2, q * 2);
-  }
+const lade = n => new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = nein; b.src = `pixel/${n}.webp`; });
+// Im Kampf sind die Punkte so groß, dass quer etwa 260 bis 480 davon auf den Bildschirm passen
+const kampfMass = () => pixelMass(innerWidth < 600 ? 1.5 : innerWidth < 1100 ? 2 : 3);
+// Tageszeit nach der Uhr des Geräts: abends wird alles violett, nachts blau, und die Fenster leuchten
+const TAGESZEIT = () => globalThis.ZEIT_FEST || (h => h >= 21 || h < 6 ? 'nacht' : h >= 17 || h < 8 ? 'abend' : 'tag')(new Date().getHours());
+const TOENUNG = { tag: null, abend: '#c3a3cf', nacht: '#7f88d2' };
+let tageszeit = TAGESZEIT();
+// Bild in der Farbe der Tageszeit, wird je Bild und Zeit nur einmal gerechnet
+const getoentBild = new WeakMap();
+function getoent(b) {
+  const ton = TOENUNG[tageszeit]; if (!ton) return b;
+  let k = getoentBild.get(b); if (!k) getoentBild.set(b, k = {}); if (k[tageszeit]) return k[tageszeit];
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = b.width; c.height = b.height;
+  g.drawImage(b, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = ton; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return k[tageszeit] = c;
 }
-// Zusammenhängende Fläche aus Feldern mit runden Ecken
-function flaeche(ist, von, bis) {
-  const p = new Path2D(), r = .38;
-  for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) {
-    const o = ist(x, y - 1), u = ist(x, y + 1), l = ist(x - 1, y), re = ist(x + 1, y);
-    if (ist(x, y)) {
-      const a = o || l ? 0 : r, b = o || re ? 0 : r, c = u || re ? 0 : r, d = u || l ? 0 : r, e = .01;
-      p.moveTo(x - e + a, y - e); p.lineTo(x + 1 + e - b, y - e); p.quadraticCurveTo(x + 1 + e, y - e, x + 1 + e, y - e + b); p.lineTo(x + 1 + e, y + 1 + e - c); p.quadraticCurveTo(x + 1 + e, y + 1 + e, x + 1 + e - c, y + 1 + e); p.lineTo(x - e + d, y + 1 + e); p.quadraticCurveTo(x - e, y + 1 + e, x - e, y + 1 + e - d); p.lineTo(x - e, y - e + a); p.quadraticCurveTo(x - e, y - e, x - e + a, y - e); p.closePath();
-    } else { // Innenecken ausrunden
-      for (const [A, B, X, Y, sx, sy] of [[o, l, x, y, 1, 1], [o, re, x + 1, y, -1, 1], [u, l, x, y + 1, 1, -1], [u, re, x + 1, y + 1, -1, -1]]) if (A && B) { p.moveTo(X, Y); if (sx === sy) { p.lineTo(X + sx * r, Y); p.quadraticCurveTo(X, Y, X, Y + sy * r); } else { p.lineTo(X, Y + sy * r); p.quadraticCurveTo(X, Y, X + sx * r, Y); } p.closePath(); }
-    }
-  }
-  return p;
-}
-// Ausschnitte in teile.webp: x, y, Breite, Höhe
-const TEILE = { zuhause: [2, 2, 401, 358], labor: [406, 2, 399, 358], heilhaus: [808, 2, 401, 358], baum: [2, 363, 207, 230], apfel: [212, 363, 207, 223], tanne: [422, 363, 190, 239], busch: [615, 363, 205, 169], stein: [823, 363, 139, 112], zaun: [965, 363, 220, 107], schild: [2, 605, 109, 157], gras: [114, 605, 261, 122], tor: [378, 605, 306, 166], weiss: [687, 605, 157, 118], gelb: [847, 605, 160, 125], rose: [1010, 605, 135, 136] };
-const TEILE_SCHNEE = { zuhause: [2, 2, 420, 353], heilhaus: [425, 2, 426, 348], hoehle: [2, 358, 432, 352], baum: [437, 358, 194, 216], apfel: [634, 358, 194, 205], tanne: [831, 358, 194, 245], busch: [1028, 358, 189, 164], stein: [2, 713, 150, 133], zaun: [155, 713, 243, 123], schild: [401, 713, 126, 176], gras: [530, 713, 264, 134], schneemann: [797, 713, 192, 185], weiss: [992, 713, 143, 141], gelb: [2, 901, 149, 183], laterne: [154, 901, 129, 189] };
-// Eigene Häuser, Dinge und Bäume für Goldhain, Perlhafen und die Wildnis (orte.webp)
-const TEILE_ORTE = { strohhaus: [2, 2, 430, 421], muehle: [435, 2, 375, 445], ballwerkstatt: [813, 2, 424, 386], fischerhaus: [2, 450, 477, 389], leuchtturm: [482, 450, 227, 578], ballladen: [712, 450, 481, 364], brunnen: [2, 1031, 209, 208], stand: [214, 1031, 230, 199], laterne2: [447, 1031, 82, 222], bank: [532, 1031, 224, 147], eiche: [759, 1031, 255, 240], birke: [1017, 1031, 173, 231], stumpf: [2, 1274, 216, 158], pilze: [221, 1274, 182, 168], boot: [406, 1274, 260, 185], faesser: [669, 1274, 219, 181], anker: [891, 1274, 181, 180], schilf: [2, 1462, 205, 197] };
-// Heilhäuser in Rot mit Herz, Ballläden in Blau mit Sparkball: center.webp
-const TEILE_CENTER = { heil: [2, 2, 417, 462], heilSchnee: [423, 2, 416, 462], ball: [843, 2, 417, 462] };
-const lade = n => new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = nein; b.src = `bilder/${n}.webp`; });
 // Alles, was ein Gebiet zum Malen braucht: Bilder, Ausschnitte und Farben
 const STIL = {
-  gruen: { teile: TEILE, flecken: ['#5fae3c', '#c4ea6a', '#6fbf4a'], saum: '#3f8a2c', saumTief: '#7a5a2a50', saumTon: '#5fae3c1c', weg: ['#e0b468', '#fff0c0'], ufer: ['#3f8a2c', '#e9c57e', '#1f7fb0'], nass: ['#1c86c8', '#7fe0f4'], tief: '#0f6aa048', gischt: '#d8f8ff', unterGras: '#2f8a35', schatten: '#1d4f2650', blatt: ['#7dbb62', '#2d5340'] },
-  schnee: { teile: TEILE_SCHNEE, flecken: ['#cfe2f8', '#ffffff', '#dcebfb'], saum: '#8fb0d8', saumTief: '#4a6a9a50', saumTon: '#ffffff30', weg: ['#a9bfdc', '#eef5ff'], ufer: ['#c6d8ef', '#f6faff', '#7cc3df'], nass: ['#5cc4e4', '#d8f8ff'], tief: '#2f8fc040', gischt: '#ffffff', unterGras: '#8fbccb', schatten: '#34588a48', blatt: ['#ffffff', '#7fa6cf'] },
+  gruen: { teile: PIXELTEILE.gruen, saum: '#3f8f4b', schatten: '#12402e55', blatt: ['#7dbb62', '#2d5340'],
+    wiese: ['#66b558', '#6fbd5c', '#8ed06c'], halm: ['#3f8f4b', '#a3dc7c'], weg: ['#e6cd98', '#dcbb84', '#f2dfae', '#cfac76'], wegRand: ['#c39c66', '#d6b47e'], grasRand: ['#2f7a45', '#4c9c50'], nass: ['#4aa3e4', '#6cc0f2', '#a9e2ff'], ufer: ['#dff4ff', '#2f78c0', '#8d7a58', '#d9c79a'], unterGras: ['#3d8a45', '#357c3f'] },
+  schnee: { teile: PIXELTEILE.schnee, saum: '#8fb0d8', schatten: '#34588a48', blatt: ['#ffffff', '#7fa6cf'],
+    wiese: ['#e6effa', '#eef5ff', '#ffffff'], halm: ['#b9cfea', '#ffffff'], weg: ['#c6d5ea', '#b9cae2', '#dae6f5', '#a9bfdc'], wegRand: ['#9fb6d6', '#b0c4e0'], grasRand: ['#a9c2e2', '#d3e1f3'], nass: ['#a6def0', '#bfeaf7', '#e6fbff'], ufer: ['#ffffff', '#6fb8d6', '#a9bfdc', '#ffffff'], unterGras: ['#a8cbd8', '#9cc0cf'] },
 };
-const ORTE_BLATT = { teile: TEILE_ORTE }, CENTER_BLATT = { teile: TEILE_CENTER };
-const bilderBereit = Promise.all(['teile', 'boden', 'schnee', 'schneeboden', 'orte', 'center', 'sparkball'].map(lade)).then(([t, b, s, sb, o, c]) => { ORTE_BLATT.bild = o; CENTER_BLATT.bild = c; Object.assign(STIL.gruen, { bild: t, boden: b }); Object.assign(STIL.schnee, { bild: s, boden: sb }); });
-// Ein Teil in Feldgröße: w Felder breit, Höhe passend
-const maleTeil = (st, n, w, s = 100, spiegel) => { if (TEILE_ORTE[n]) st = ORTE_BLATT; const [x, y, a, b] = st.teile[n], h = w * b / a; return blatt(w, h, s, g => { g.imageSmoothingQuality = 'high'; if (spiegel) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(st.bild, x, y, a, b, 0, 0, w, h); }); };
-// Grasbüschel laufen unten weich aus, damit keine Streifen entstehen
-const maleGras = (st, spiegel) => { const b = maleTeil(st, 'gras', 1.5, 100, spiegel), g = b.c.getContext('2d'), v = g.createLinearGradient(0, b.h * .55, 0, b.h); v.addColorStop(0, '#0000'); v.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = v; g.fillRect(0, 0, b.w, b.h); return b; };
-const zufallBei = (x, y) => { const s = Math.sin(x * 91.7 + y * 47.3) * 9871.3; return s - Math.floor(s); };
-function maleBoden(s, { id, stil, von, bis }) {
-  const st = STIL[stil], KH = bis - von, bodenBild = st.boden;
-  return blatt(KW, KH, s, g => {
-    g.translate(0, -von);
-    const ist = c => (x, y) => c.includes(KARTE[Math.max(von, Math.min(bis - 1, y))][Math.max(0, Math.min(KW - 1, x))]);
-    const [wiese, sand, nass] = [0, 1, 2].map(i => { const w = bodenBild.width / 3, h = bodenBild.height, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bodenBild, -i * w, 0); const p = g.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix().scale(3.4 / w)); return p; });
-    const teil = (n, x, y, w, dreh) => { const [a, b, c, d] = st.teile[n], h = w * d / c; g.save(); g.translate(x, y); if (dreh) g.scale(-1, 1); g.drawImage(st.bild, a, b, c, d, -w / 2, -h, w, h); g.restore(); };
-    g.imageSmoothingQuality = 'high';
-    g.fillStyle = wiese; g.fillRect(0, von, KW, KH); farbflecken(g, 0, von, KW, KH, 200, st.flecken, 3, 11);
-    const z = rnd(5);
-    // Ränder zwischen zwei Flächen: fn(x, y, waagerecht, nach innen)
-    const kanten = (ist, fn) => { for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if (ist(x, y)) for (const [a, b] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (x + a >= 0 && y + b >= von && x + a < KW && y + b < bis && !ist(x + a, y + b)) fn(x, y, a, b); };
-    // Grasbüschel wachsen über den Rand
-    const saum = ist => { const p = new Path2D(); kanten(ist, (x, y, a, b) => { for (let i = 0; i < 6; i++) { const t = (i + .2 + z() * .6) / 6, r = .085 + z() * .075, u = a ? x + (a > 0 ? 1 : 0) : x + t, v = b ? y + (b > 0 ? 1 : 0) : y + t; p.moveTo(u + r, v); p.arc(u, v, r, 0, 7); } }); return p; };
-    const rand = (form, ist) => { const p = saum(ist); g.save(); g.clip(form); g.translate(0, .06); g.fillStyle = st.saumTief; g.fill(p); g.translate(0, -.06); g.strokeStyle = st.saum; g.lineWidth = .1; g.stroke(p); g.fillStyle = wiese; g.fill(p); g.fillStyle = st.saumTon; g.fill(p); g.restore(); };
-    // Weg
-    const istWeg = (x, y) => ist('#BGA')(x, y) || dingBei(x, y)?.teil === 'brunnen', weg = flaeche(istWeg, von, bis);
-    g.fillStyle = sand; g.fill(weg); g.save(); g.clip(weg); farbflecken(g, 0, von, KW, KH, 160, st.weg, 1.6, 23); g.restore(); rand(weg, (x, y) => istWeg(x, y) || ist('~')(x, y));
-    // Wasser mit Sandufer und Steinen
-    const istNass = (x, y) => ist('~B')(x, y), w = flaeche(istNass, von, bis);
-    g.lineJoin = 'round'; g.strokeStyle = st.ufer[0]; g.lineWidth = .52; g.stroke(w); g.strokeStyle = st.ufer[1]; g.lineWidth = .42; g.stroke(w); g.strokeStyle = st.ufer[2]; g.lineWidth = .1; g.stroke(w);
-    g.fillStyle = nass; g.fill(w); g.save(); g.clip(w); farbflecken(g, 0, von, KW, KH, 200, st.nass, 1.8, 31); const land = flaeche((x, y) => !istNass(x, y), von, bis); g.strokeStyle = st.tief; g.lineWidth = .6; g.stroke(land); g.strokeStyle = st.gischt; g.lineWidth = .16; g.stroke(land); g.restore();
-    const steine = []; kanten(istNass, (x, y, a, b) => { if (ist('B')(x, y) || ist('#')(x + a, y + b)) return; for (const t of [.22, .72]) if (z() > .3) steine.push([a ? x + (a > 0 ? 1.04 : -.04) : x + t + z() * .15, (b ? y + (b > 0 ? 1.1 : .02) : y + t) + .2, .42 + z() * .26, z() > .5]); });
-    steine.sort((a, b) => a[1] - b[1]); for (const q of steine) teil('stein', ...q);
-    if (stil === 'gruen') for (let y = von + 1; y < bis - 1; y++) for (let x = 1; x < KW - 1; x++) if (KARTE[y][x] === '~' && KARTE[y][x + 1] === '~' && KARTE[y - 1][x] === '~' && zufallBei(x + 3, y) > .72) teil('rose', x + .6, y + .75, .8, z() > .5);
-    // Kanten: Erdwand mit Grasrand, von der man nach unten springt
-    for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === 'K' && KARTE[y][x - 1] !== 'K') {
-      let e = x; while (KARTE[y][e + 1] === 'K') e++; const w = e - x + 1;
-      g.fillStyle = st.schatten; rund(g, x + .04, y + .5, w - .08, .52, .16); g.fill(); rund(g, x, y + .2, w, .62, .16); malt(g, '#c08a4c', '#4a2f1c', .05);
-      g.save(); rund(g, x, y + .2, w, .62, .16); g.clip(); g.fillStyle = '#9a6936'; g.fillRect(x, y + .62, w, .3); g.strokeStyle = '#7d5229'; g.lineWidth = .035; for (let i = 0; i < w * 3; i++) { const a = x + (i + z() * .8) / 3, b = y + .42 + z() * .2; g.beginPath(); g.moveTo(a, b); g.lineTo(a + .03, b + .16); g.stroke(); } g.restore();
-      const p = new Path2D(); p.rect(x + .05, y + .06, w - .1, .22); for (let i = 0; i <= w * 5; i++) { const a = x + .06 + i / (w * 5) * (w - .12), r = .08 + z() * .06; p.moveTo(a + r, y + .28); p.arc(a, y + .28, r, 0, 7); } g.strokeStyle = st.saum; g.lineWidth = .08; g.stroke(p); g.fillStyle = wiese; g.fill(p);
-    }
-    // Boden unter dem hohen Gras
-    g.save(); g.fillStyle = st.unterGras; g.globalAlpha = .85; g.fill(flaeche(ist('w'), von, bis)); g.restore();
-    // Blumen
-    for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === '*') { const r = zufallBei(x, y + 9); teil(r > (id === 'schnee' ? .25 : .45) ? 'weiss' : 'gelb', x + .4 + z() * .2, y + .72 + z() * .2, .62 + z() * .14, z() > .5); }
-    // Brücke
-    for (const [x0, y0, b, h] of { gruen: [[12, 8.86, 2, 2.28]], weite: [[6, von + 34.86, 2, 2.28]], see: [[5, von + 11.86, 2, 5.1]] }[id] || []) {
-      g.fillStyle = '#0f4a6a50'; g.fillRect(x0 - .1, y0 + .2, b + .32, h); const n = Math.round(h * 4);
-      for (let i = 0; i < n; i++) { rund(g, x0 - .06, y0 + i * h / n, b + .12, h / n, .05); malt(g, ['#c98d4c', '#bd8143', '#d49a58'][i % 3], '#3d2618', .035); g.beginPath(); g.moveTo(x0 + .2 + z(), y0 + (i + .45) * h / n); g.lineTo(x0 + .7 + z(), y0 + (i + .45) * h / n); malt(g, null, '#8f5c2e', .02); }
-      for (const x of [x0 - .04, x0 + b + .04]) { rund(g, x - .07, y0 - .16, .14, h + .1, .05); malt(g, '#a9703a', '#3d2618', .035); for (const y of [y0 - .1, y0 + h / 2, y0 + h - .1]) { rund(g, x - .14, y - .34, .28, .5, .06); malt(g, '#b87a40', '#3d2618', .035); ell(g, x, y - .33, .14, .07); malt(g, '#e2b06c', '#3d2618', .03); } }
-    }
-    // Schatten
-    g.fillStyle = st.schatten; for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if ('TS'.includes(KARTE[y][x])) { ell(g, x + .5, y + .88, .62, .22); g.fill(); }
-    for (const d of DINGE) if (d.y >= von && d.y < bis && !['boot', 'schilf'].includes(d.teil)) { ell(g, d.x + d.w / 2, d.y + d.h - .14, d.b * .52, d.teil === 'brunnen' ? .5 : .2); g.fill(); }
-    for (const h of HAEUSER) if (gebietVon(h.y).id === id) { rund(g, h.x + .1, h.y + h.h - .4, h.w + (id === 'schnee' ? -.2 : .15), .58, .2); g.fill(); }
-  });
+const bilderBereit = Promise.all(['gruen', 'boden', 'schnee', 'schneeboden', 'sparkball'].map(lade)).then(([t, b, s, sb]) => { Object.assign(STIL.gruen, { bild: t, boden: b }); Object.assign(STIL.schnee, { bild: s, boden: sb }); });
+// Ein Teil in Originalgröße. licht: abends mit leuchtenden Fenstern
+function maleTeil(st, n, spiegel) {
+  if (!st.teile[n]) st = STIL.gruen; const [x, y, a, b] = st.teile[n], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = a; c.height = b;
+  if (spiegel) { g.translate(a, 0); g.scale(-1, 1); } g.drawImage(getoent(st.bild), x, y, a, b, 0, 0, a, b);
+  const l = tageszeit !== 'tag' && st.teile[n + '~']; if (l) g.drawImage(st.bild, l[0], l[1], a, b, 0, 0, a, b);
+  return { c, w: a / FELD, h: b / FELD };
 }
-// Häuser: Tür steht genau auf dem Türfeld
-const maleHaus = (st, s, h) => {
-  if (h.heil || h.laden) { // Center: größer als die anderen Häuser und mit sanftem Leuchten
-    const w = 5.6, p = .45, n = h.heil ? st === STIL.schnee ? 'heilSchnee' : 'heil' : 'ball', b = maleTeil(CENTER_BLATT, n, w, s), c = blatt(w + 2 * p, b.h + 2 * p, s, g => {
-      g.shadowColor = h.heil ? '#ff3b4a' : '#2f8bff'; g.shadowBlur = .32 * s; g.drawImage(b.c, p, p, w, b.h);
-    });
-    return { ...c, rand: p, haus: b.h, x: tuer(h).x + .5 - w / 2 - p, y: h.y + h.h - b.h + .06 - p };
+// Kleine Bilder aus Zeichen, jedes Zeichen ist ein Punkt
+const ausZeichen = (zeilen, farben) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = zeilen[0].length; c.height = zeilen.length; zeilen.forEach((z, y) => [...z].forEach((q, x) => { if (farben[q]) { g.fillStyle = farben[q]; g.fillRect(x, y, 1, 1); } })); return c; };
+const PF = { a: '#33283a', w: '#ffffff', g: '#f2c14e', o: '#d99a2a', r: '#f0283e', h: '#ffa0a8', d: '#7d1630', s: '#c9c9d8' };
+const ZEICHEN = {
+  ausruf: ausZeichen(['.aaaaaaaa.', 'agggggggga', 'agggaaggga', 'agggaaggga', 'agggaaggga', 'agggaaggga', 'agggggggga', 'agggaaggga', 'agggaagooa', 'aooooooooa', '.aaaggaaa.', '...agga...', '....aa....'], PF),
+  punkte: ausZeichen(['.aaaaaaaaaaaaa.', 'awwwwwwwwwwwwwa', 'awwwwwwwwwwwwwa', 'awwaawwaawwaawa', 'awwaawwaawwaawa', 'awwwwwwwwwwwwwa', 'asssssssssssssa', '.aaaawwaaaaaaa.', '....awwa.......', '.....aa........'], PF),
+  herz: ausZeichen(['.dd...dd.', 'dhrd.drrd', 'dhrrdrrrd', 'drrrrrrrd', '.drrrrrd.', '..drrrd..', '...drd...', '....d....'], PF),
+  stern: ausZeichen(['...a...', '..aga..', 'aagggaa', '.agwga.', 'aagggaa', '..aga..', '...a...'], PF),
+};
+const maleZeichen = (g, n, x, y) => { const c = ZEICHEN[n]; g.drawImage(c, Math.round(x * FELD - c.width / 2) / FELD, Math.round(y * FELD - c.height) / FELD, c.width / FELD, c.height / FELD); };
+// Schatten aus ganzen Punkten: Mitte und Radien in Feldern
+function schattenPunkte(g, x, y, a, b, farbe = '#12302e50') { const P = 1 / FELD, n = Math.max(1, Math.round(b * FELD)), X = Math.round(x * FELD), Y = Math.round(y * FELD); g.fillStyle = farbe; for (let j = -n; j < n; j++) { const w = Math.round(a * FELD * Math.sqrt(1 - ((j + .5) / n) ** 2)); g.fillRect((X - w) * P, (Y + j) * P, 2 * w * P, P); } }
+const zufallBei = (x, y) => { const s = Math.sin(x * 91.7 + y * 47.3) * 9871.3; return s - Math.floor(s); };
+const rgbVon = f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16));
+function maleBoden({ id, stil, von, bis }) {
+  const st = STIL[stil], KH = bis - von, B = KW * FELD, H = KH * FELD, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = B; c.height = H;
+  const karte = (x, y) => KARTE[Math.max(von, Math.min(bis - 1, y))][Math.max(0, Math.min(KW - 1, x))], z = rnd(5), N = Float32Array.from({ length: 4096 }, z), n = (x, y) => N[((y & 63) << 6) | (x & 63)];
+  // Wie nah ein Punkt an einer Art von Feld liegt: 0 bis 1, dazwischen weich. So werden alle Ränder rund und unregelmäßig.
+  const maske = ist => { const m = new Uint8Array((KW + 2) * (KH + 2)); for (let y = -1; y <= KH; y++) for (let x = -1; x <= KW; x++) m[(y + 1) * (KW + 2) + x + 1] = ist(karte(x, y + von), x, y + von) ? 1 : 0; return m; };
+  const weg = maske((k, x, y) => '#BGA'.includes(k) || dingBei(x, y)?.teil === 'brunnen'), nass = maske(k => k === '~' || k === 'B'), hoch = maske(k => k === 'w');
+  const glatt = Float32Array.from({ length: FELD }, (_, i) => { const t = (i + .5) / FELD; return t * t * (3 - 2 * t); });
+  const bild = g.createImageData(B, H), D = bild.data, farben = Object.fromEntries(['wiese', 'weg', 'wegRand', 'grasRand', 'nass', 'ufer', 'unterGras'].map(k => [k, st[k].map(rgbVon)])), W = KW + 2, halb = FELD / 2;
+  for (let y = 0, o = 0; y < H; y++) {
+    const yy = y + halb, r0 = (yy / FELD | 0) * W, fy = glatt[yy % FELD];
+    for (let x = 0; x < B; x++, o += 4) {
+      const xx = x + halb, i = r0 + (xx / FELD | 0), fx = glatt[xx % FELD], a = m => { const p = m[i], q = m[i + 1], r = m[i + W], s = m[i + W + 1]; return p + q + r + s === 0 ? 0 : (p + (q - p) * fx) * (1 - fy) + (r + (s - r) * fx) * fy; };
+      const r = (n(x >> 1, y >> 1) - .5) * .26 + (n(x >> 2, (y >> 2) + 9) - .5) * .14, w = a(nass) + r * .45, p = a(weg) + r; let f;
+      if (w > .5) { const s = Math.sin(x * .3 + Math.sin(y * .2) * 2.2) + Math.sin(y * .5 + Math.sin(x * .13) * 1.6); f = w < .55 ? farben.ufer[0] : w < .62 ? farben.ufer[1] : s > 1.5 ? farben.nass[2] : s > 1.2 ? farben.nass[1] : farben.nass[0]; }
+      else if (w > .4) f = w > .46 ? farben.ufer[2] : farben.ufer[3];
+      else if (p > .5) f = p < .55 ? farben.wegRand[0] : p < .61 ? farben.wegRand[1] : n(x >> 1, (y >> 1) + 31) > .985 ? farben.weg[1] : n(x, y + 17) > .99 ? farben.weg[2] : farben.weg[0];
+      else if (p > .4) f = p > .45 ? farben.grasRand[0] : farben.grasRand[1];
+      else if (a(hoch) + r > .5) f = farben.unterGras[n(x >> 1, y >> 1) > .6 ? 1 : 0];
+      else f = n(x, y) > .94 ? farben.wiese[2] : n(x >> 3, y >> 3) > .62 ? farben.wiese[1] : farben.wiese[0];
+      D[o] = f[0]; D[o + 1] = f[1]; D[o + 2] = f[2]; D[o + 3] = 255;
+    }
   }
-  const w = h.breit || (h.w > 5 ? 6.3 : 5.5), b = maleTeil(st, h.teil || h.id, w, s); return { ...b, x: tuer(h).x + .5 - w / 2, y: h.y + h.h - b.h + .06 }; };
+  g.putImageData(bild, 0, 0);
+  const r = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, feld = (x, y) => karte(x, y + von), jedes = fn => { for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) fn(x, y, feld(x, y)); };
+  const teil = (n, x, y, sp) => { const [a, b, w, h] = (st.teile[n] || STIL.gruen.teile[n]); g.save(); g.translate(Math.round(x), Math.round(y - h)); if (sp) g.scale(-1, 1); g.drawImage(st.teile[n] ? st.bild : STIL.gruen.bild, a, b, w, h, -(w >> 1), 0, w, h); g.restore(); };
+  // Grashalme und Trittspuren
+  jedes((x, y, k) => {
+    if (k === '.' || k === '*') for (let i = 0; i < 2; i++) { const a = x * FELD + 3 + (z() * 24 | 0), b = y * FELD + 4 + (z() * 22 | 0); if (z() > .62) continue; for (const [u, v, h] of [[0, 1, 3], [2, 0, 4], [4, 1, 3]]) r(a + u, b + v, 1, h, st.halm[0]); r(a + 1, b + 1, 1, 2, st.halm[1]); r(a + 3, b + 1, 1, 2, st.halm[1]); }
+    if (k === '#' && z() > .82) { const a = x * FELD + 6 + (z() * 16 | 0), b = y * FELD + 8 + (z() * 14 | 0); r(a, b, 6, 2, st.weg[3]); r(a + 5, b + 2, 5, 2, st.weg[3]); r(a, b - 1, 5, 1, st.weg[2]); }
+  });
+  if (stil === 'gruen') jedes((x, y, k) => { if (k === '~' && feld(x + 1, y) === '~' && feld(x, y - 1) === '~' && y > 0 && x > 0 && x < KW - 1 && zufallBei(x + 3, y + von) > .72) teil('rose', (x + .6) * FELD, (y + .8) * FELD, z() > .5); });
+  else jedes((x, y, k) => { if (k === '~' && z() > .55) { const a = x * FELD + 4 + z() * 12, b = y * FELD + 6 + z() * 14; for (let i = 0; i < 9; i++) r(a + i, b - i * .6, 2, 1, '#ffffff'); } });
+  // Kanten: Erdwand mit Grasrand, von der man nach unten springt
+  jedes((x, y, k) => {
+    if (k !== 'K' || feld(x - 1, y) === 'K') return; let e = x; while (feld(e + 1, y) === 'K') e++; const a = x * FELD, w = (e - x + 1) * FELD, b = y * FELD;
+    r(a + 3, b + 27, w - 6, 5, st.schatten); r(a + 1, b + 5, w - 2, 23, '#4a2f22'); r(a + 2, b + 6, w - 4, 20, '#b98a56'); r(a + 2, b + 19, w - 4, 7, '#8f6238'); r(a + 2, b + 25, w - 4, 1, '#6e4828');
+    for (let i = 4; i < w - 8; i += 7 + (z() * 5 | 0)) { r(a + i, b + 12 + z() * 3, 1, 9, '#8f6238'); r(a + i + 1, b + 12, 1, 6, '#d6a870'); }
+    for (let i = 0; i < w; i++) { const t = 9 + ((i * 7 >> 2) % 3) + (n(i, y) > .6 ? 2 : 0); r(a + i, b + 2, 1, t - 2, st.wiese[0]); r(a + i, b + 1, 1, 2, st.halm[1]); r(a + i, b + t, 1, 2, st.grasRand[0]); }
+  });
+  jedes((x, y, k) => { if (k === '*') teil(zufallBei(x, y + von + 9) > (id === 'schnee' ? .25 : .45) ? 'weiss' : 'gelb', (x + .4 + z() * .2) * FELD, (y + .72 + z() * .2) * FELD, z() > .5); });
+  // Brücken aus Brettern
+  for (const [x0, y0, b, h] of { gruen: [[12, 8.8, 2, 2.4]], weite: [[6, 34.8, 2, 2.4]], see: [[5, 11.8, 2, 5.2]] }[id] || []) {
+    const a = x0 * FELD, o = Math.round(y0 * FELD), w = b * FELD, t = Math.round(h * FELD); r(a - 2, o + 6, w + 8, t, '#0f3a5a60'); r(a - 1, o, w + 2, t, '#3d2618');
+    for (let y = 0; y < t - 1; y += 8) { r(a, o + y + 1, w, 7, ['#c98d4c', '#bd8143', '#d49a58'][(y / 8) % 3]); r(a, o + y + 1, w, 1, '#eab878'); r(a, o + y + 7, w, 1, '#8f5c2e'); r(a + 8 + z() * 30, o + y + 4, 9, 1, '#9f6a36'); }
+    for (const x of [a - 4, a + w - 1]) { r(x, o - 5, 5, t + 4, '#3d2618'); r(x + 1, o - 5, 3, t + 3, '#a9703a'); r(x + 1, o - 5, 1, t + 3, '#e2b06c'); for (const y of [o - 4, o + (t >> 1), o + t - 6]) { r(x - 2, y - 9, 9, 15, '#3d2618'); r(x - 1, y - 8, 7, 13, '#b87a40'); r(x - 1, y - 8, 7, 3, '#e8bb7c'); r(x - 1, y - 5, 2, 10, '#d39a5c'); } }
+  }
+  // Schatten
+  g.save(); g.scale(FELD, FELD); const s = (x, y, a, b) => schattenPunkte(g, x, y, a, b, st.schatten);
+  jedes((x, y, k) => { if (k === 'T') s(x + .56, y + .88, .78, .28); else if (k === 'S') s(x + .5, y + .86, .56, .18); });
+  for (const d of DINGE) if (d.y >= von && d.y < bis && !['boot', 'schilf'].includes(d.teil)) s(d.x + d.w / 2 + .05, d.y + d.h - von - .14, d.b * .5, d.teil === 'brunnen' ? .4 : .16);
+  g.fillStyle = st.schatten; for (const h of HAEUSER) if (gebietVon(h.y).id === id && h.id !== 'hoehle') { const b = h.breit ? 2.5 : h.w; g.beginPath(); const x = tuer(h).x + .5 - b / 2, y = h.y + h.h - von; g.moveTo(x + .3, y); g.lineTo(x + b - .1, y); g.lineTo(x + b + .55, y - .5); g.lineTo(x + b + .55, y - 1.6); g.lineTo(x + b - .1, y - 1.6); g.fill(); g.fillRect(x + .1, y - .05, b - .2, .16); } g.restore();
+  // Abends: alles einfärben, dann Lichtkegel vor Türen und unter Laternen
+  if (tageszeit !== 'tag') {
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = TOENUNG[tageszeit]; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'lighter';
+    const schein = (x, y, a, f) => { const p = FELD; for (let j = -a * p * .6 | 0; j < a * p * .6; j += 2) for (let i = -a * p | 0; i < a * p; i += 2) { const d = Math.hypot(i / (a * p), j / (a * p * .6)), v = (1 - d) * 1.15 + ((i >> 1) + (j >> 1) & 1 ? .07 : -.07); if (v <= .1) continue; g.globalAlpha = Math.min(4, Math.ceil(v * 4)) / 4 * (tageszeit === 'nacht' ? .5 : .32); g.fillStyle = f; g.fillRect((x * p | 0) + i, (y * p | 0) + j, 2, 2); } g.globalAlpha = 1; };
+    for (const h of HAEUSER) if (gebietVon(h.y).id === id) schein(tuer(h).x + .5, h.y + h.h - von + .25, 1.5, h.heil ? '#ff8f70' : h.laden ? '#7fa8ff' : h.id === 'hoehle' ? '#5fb8ff' : '#ffab58');
+    for (const d of [...DINGE, ...SCHILDER]) if (d.y >= von && d.y < bis && /^laterne/.test(d.teil)) schein(d.x + .5, d.y - von + .85, 1.9, '#ffb560');
+  }
+  return { c, w: KW, h: KH };
+}
+// Häuser: Die Tür steht genau auf dem Türfeld
+const maleHaus = (st, h) => { const n = h.heil ? st === STIL.schnee ? 'heilSchnee' : 'heil' : h.laden ? 'ball' : h.teil || h.id, b = maleTeil(st, n === 'zuhause' && st === STIL.schnee ? 'huette' : n); return { ...b, rand: 0, haus: b.h, x: Math.round((tuer(h).x + .5 - b.w / 2) * FELD) / FELD, y: h.y + h.h - b.h + 1 / FELD }; };
 
 // Namensschilder und Wegweiser an den Häusern (in Bildpunkten). Rot heilt, blau gibt Sparkbälle, grün ist das eigene Zuhause, hell sind alle anderen.
 const hausArt = h => h.heil ? 'heil' : h.laden ? 'ball' : h.id === 'zuhause' ? 'heim' : '';
 const SCHILDFARBE = { heil: ['#d9303e', '#ffffff'], ball: ['#1f5fe0', '#ffffff'], heim: ['#a9dc7f', INK], '': ['#fffaf0', INK] };
-const ballBild = new Image(); ballBild.src = 'bilder/sparkball.webp';
+const ballBild = new Image(); ballBild.src = 'pixel/sparkball.webp';
 function herz(g, x, y, r) { g.beginPath(); g.moveTo(x, y + r * .95); g.bezierCurveTo(x - r * 1.7, y - r * .15, x - r * .95, y - r * 1.35, x, y - r * .42); g.bezierCurveTo(x + r * .95, y - r * 1.35, x + r * 1.7, y - r * .15, x, y + r * .95); g.closePath(); }
 function hausZeichen(g, art, x, y, r) {
   if (art === 'heil') { herz(g, x, y, r); malt(g, '#ffffff', null); }
-  else if (art === 'ball' && ballBild.naturalWidth) { if (r > 1) { ell(g, x, y, r * 1.32, r * 1.32); malt(g, '#ffffff', null); } const s = ballBild.naturalWidth / 4 / 1.094; g.drawImage(ballBild, s * .047, ballBild.naturalHeight - s * 1.023, s, s, x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); }
+  else if (art === 'ball' && ballBild.naturalWidth) { if (r > 1) { ell(g, x, y, r * 1.32, r * 1.32); malt(g, '#ffffff', null); } const s = ballBild.naturalWidth / 4 / 1.094; g.imageSmoothingEnabled = false; g.drawImage(ballBild, s * .047, ballBild.naturalHeight - s * 1.023, s, s, x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); }
   else if (art === 'ball') { ell(g, x, y, r, r); malt(g, '#2f7fe0', INK, 2); g.beginPath(); g.moveTo(x + r * .25, y - r * .75); g.lineTo(x - r * .4, y + r * .12); g.lineTo(x + r * .02, y + r * .12); g.lineTo(x - r * .25, y + r * .75); g.lineTo(x + r * .42, y - r * .12); g.lineTo(x, y - r * .12); g.closePath(); malt(g, '#ffe28a', null); }
   else if (art === 'heim') { g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x + r * .7, y); g.lineTo(x + r * .7, y + r * .85); g.lineTo(x - r * .7, y + r * .85); g.lineTo(x - r * .7, y); g.closePath(); malt(g, '#d9705c', INK, 2); }
 }
 // Schild mit Mitte x und Unterkante y. puls: 0 bis 1. Es bleibt ganz im Bild (Breite B) und weicht Teamfeld und Kartenknopf oben links aus.
 function maleHausSchild(g, h, x, y, puls, B) {
   const art = hausArt(h), heil = art === 'heil' || art === 'ball', gr = heil ? 18 : 14, hoch = heil ? 36 : 27, r = heil ? 11 : 8, [f, s] = SCHILDFARBE[art];
-  g.font = `800 ${gr}px Inter, "Segoe UI", system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = `600 ${gr}px Pixelschrift, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
   const zeichen = art ? r * 2 + 7 : 0, b = g.measureText(h.name).width + zeichen + 22; x = Math.max(b / 2 + 10, Math.min(B - b / 2 - 10, x));
   if (x - b / 2 < 192 && y - hoch < 80) y = 82 + hoch;
   if (x - b / 2 < 78 && y - hoch < 140 && y > 72) x = 78 + b / 2;
   const l = x - b / 2, o = y - hoch;
-  if (heil) { rund(g, l - 4 - puls * 3, o - 4 - puls * 3, b + 8 + puls * 6, hoch + 8 + puls * 6, 15); malt(g, '#ffffffd0', null); }
-  rund(g, l, o, b, hoch, 11); malt(g, f, INK, 3);
+  if (heil) { rund(g, l - 4 - puls * 3, o - 4 - puls * 3, b + 8 + puls * 6, hoch + 8 + puls * 6, 6); malt(g, '#ffffffd0', null); }
+  rund(g, l, o, b, hoch, 4); malt(g, f, INK, 3);
   if (art) hausZeichen(g, art, l + 11 + r, y - hoch / 2, r * (1 + (heil ? puls * .14 : 0)));
   g.fillStyle = s; g.fillText(h.name, l + 11 + zeichen, y - hoch / 2 + 1);
   return { l, o, r: l + b, u: y };

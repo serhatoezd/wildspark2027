@@ -8,19 +8,19 @@ const ortFuer = (x, y) => {
   let b = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (KARTE[y + j]?.[x + i] === 'T') b++;
   return b >= 3 ? 'wald' : 'wiese';
 };
-const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' : 'nacht'; };
+const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
 {
   const TON = { tag: null, abend: '#ffb98a', nacht: '#4a63ad' }, HIMMEL = { tag: ['#58b8f0', '#a9dff7', '#eafaf2'], abend: ['#5a4a9a', '#e8697a', '#ffb36a', '#ffe3a0'], nacht: ['#0d1440', '#22357a', '#3f6aa0'] };
   const LICHT = { feuer: '#ffb347', wasser: '#7fd4ff', pflanze: '#c8ff9a', erde: '#e8c08a', stein: '#d8dce0', insekt: '#e4f07a', blitz: '#fff07a', wind: '#d0fff8', eis: '#dff6ff' };
   // o: w, h Bildgröße; hf Höhe über der Knopfkarte; m, mi Größe von Gegner und eigenem Monster; wild, ich: Fußpunkte; el, elw: Typen; saat: gleiches Bild beim Drehen des Handys
   globalThis.maleSzene = (art, zeit, hinten, vorne, o) => {
-    const { w, h, hf, m, mi, wild, ich } = o, d = Math.min(devicePixelRatio || 1, 2), z = rnd(o.saat), e = Math.max(m / 270, .5);
+    const { w, h, hf, m, mi, wild, ich } = o, d = 1 / kampfMass(), z = rnd(o.saat), e = Math.max(m / 270, .5);
     const st = STIL[o.gebiet], TEILE = st.teile, teileBild = st.bild, bodenBild = st.boden, schnee = o.gebiet === 'schnee', f = (gruen, weiss) => schnee ? weiss : gruen;
-    let g; const auf = c => { c.width = w * d; c.height = h * d; g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingQuality = 'high'; };
+    let g; const auf = c => { c.width = w * d; c.height = h * d; g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = false; };
     auf(hinten);
     const teil = (n, x, y, b, sp) => { const [i, j, p, q] = TEILE[n], k = b * q / p; g.save(); g.translate(x, y); if (sp) g.scale(-1, 1); g.drawImage(teileBild, i, j, p, q, -b / 2, -k, b, k); g.restore(); };
     // Eigene Ebene mit Farbton und Unschärfe (ohne ctx.filter, das kann Safari nicht)
-    const ebene = (fn, ton, unscharf = 1) => { const c = document.createElement('canvas'), alt = g, s = d / unscharf; c.width = w * s; c.height = h * s; g = c.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.imageSmoothingQuality = 'high'; fn(); if (ton) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = ton; g.fillRect(0, 0, w, h); } g = alt; g.drawImage(c, 0, 0, w, h); };
+    const ebene = (fn, ton, unscharf = 1) => { const c = document.createElement('canvas'), alt = g, s = d / unscharf; c.width = w * s; c.height = h * s; g = c.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.imageSmoothingEnabled = false; fn(); if (ton) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = ton; g.fillRect(0, 0, w, h); } g = alt; g.drawImage(c, 0, 0, w, h); };
     const verlauf = (y0, y1, f, op) => { const v = g.createLinearGradient(0, y0, 0, y1); f.forEach((c, i) => v.addColorStop(i / (f.length - 1), c)); g.save(); if (op) g.globalCompositeOperation = op; g.fillStyle = v; g.fillRect(0, y0, w, y1 - y0); g.restore(); };
     const glanz = (x, y, r, f, a = 'cc') => { const v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, f + a); v.addColorStop(1, f + '00'); g.fillStyle = v; g.fillRect(x - r, y - r, r * 2, r * 2); };
     const muster = (i, s) => { const b = bodenBild.width / 3, c = document.createElement('canvas'); c.width = b; c.height = bodenBild.height; c.getContext('2d').drawImage(bodenBild, -i * b, 0); const p = g.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix().scale(s)); return p; };
