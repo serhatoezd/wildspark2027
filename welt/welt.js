@@ -73,6 +73,8 @@ bilderBereit.then(() => {
     if (!wahl.hidden) { wahlTaste(e); return; }
     if (!heldWahl.hidden) { heldTaste(e); return; }
     if (!teamBild.hidden) { if (e.key === 'Escape' || e.key.toLowerCase() === 't') schliesseTeam(); return; }
+    if (!kartenBild.hidden) { if (e.key === 'Escape' || e.key.toLowerCase() === 'k') schliesseKarte(); return; }
+    if (e.key.toLowerCase() === 'k' && !rede) { oeffneKarte(); return; }
     if (e.key.toLowerCase() === 't' && !rede) { oeffneTeam(); return; }
     const d = tasten[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (d) { e.preventDefault(); if (!e.repeat) { weg(d); gedrueckt.push(d); tipp = d; halt(); } }
@@ -133,7 +135,7 @@ bilderBereit.then(() => {
   function wasDa(x, y) { return wasIst(x, y) || (partnerDa(x, y) ? { partner: true, name: wer().name, text: [wer().partner[(Math.random() * 3) | 0]] } : undefined); }
   function sprich(o, danach) { rede = { o, i: 0, n: 0, danach }; rname.textContent = o.name || ''; rname.hidden = !o.name; $('#antwort').hidden = true; box.hidden = false; zeigeText(); }
   function aktion() {
-    if (kampfAn || !evo.hidden || !wahl.hidden || !heldWahl.hidden || !teamBild.hidden) return;
+    if (kampfAn || !evo.hidden || !wahl.hidden || !heldWahl.hidden || !teamBild.hidden || !kartenBild.hidden) return;
     if (rede) return weiter();
     if (ich.t < 1) return;
     const [a, b] = DIR[ich.dir], o = wasDa(ich.x + a, ich.y + b); if (!o) return;
@@ -204,6 +206,11 @@ bilderBereit.then(() => {
   function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; breitBild(a.querySelector('img')); a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
 
   // Team ansehen und bestimmen, wer zuerst kämpft und wer mitläuft
+  // Weltkarte
+  const kartenBild = $('#weltkarte');
+  function oeffneKarte() { if (kampfAn || rede) return; loslassen(); zeigeWeltkarte(ich.x, ich.y); $('#kzu').focus({ preventScroll: true }); }
+  function schliesseKarte() { kartenBild.hidden = true; document.activeElement?.blur(); }
+  $('#karteauf').addEventListener('click', oeffneKarte); $('#kzu').addEventListener('click', schliesseKarte);
   const teamBild = $('#team'); const offen = new Set(); let neuDabei = false;
   // Sparks mit weiten Flügeln bekommen in kleinen Rahmen mehr Breite
   function breitBild(b) { const p = () => b.classList.toggle('breit', b.naturalWidth > b.naturalHeight * 1.6); b.onload = p; if (b.complete) p(); }

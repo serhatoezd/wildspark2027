@@ -16,8 +16,9 @@
 <div id="kreuz" role="group" aria-label="Steuerkreuz"><svg viewBox="0 0 150 150" aria-hidden="true"><path d="M52 6Q52 2 58 2H92Q98 2 98 8V52H142Q148 52 148 58V92Q148 98 142 98H98V142Q98 148 92 148H58Q52 148 52 142V98H8Q2 98 2 92V58Q2 52 8 52H52Z"/><circle class="up" cx="75" cy="27" r="20"/><circle class="down" cx="75" cy="123" r="20"/><circle class="left" cx="27" cy="75" r="20"/><circle class="right" cx="123" cy="75" r="20"/><path class="p" d="M75 14l12 18H63ZM75 136l12-18H63ZM14 75l18-12v24ZM136 75l-18-12v24Z"/></svg></div>
 <button id="rennen" aria-pressed="false">Rennen</button>
 <button id="aktion">Reden</button>
-<p id="hilfe">Pfeiltasten: laufen, Umschalt: rennen, Leertaste: reden</p>
+<p id="hilfe">Pfeiltasten: laufen, Umschalt: rennen, Leertaste: reden, K: Karte</p>
 <div id="rede" hidden><span id="name"></span><p id="text" aria-hidden="true"></p><div id="antwort" hidden><button></button><button></button></div></div>
+<button id="karteauf" aria-label="Karte ansehen"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11L17 6L31 11L43 6V37L31 42L17 37L5 42Z" fill="#acd67c"/><path d="M17 6L31 11V42L17 37Z" fill="#7cc7e0"/><path d="M5 11L17 6L31 11L43 6V37L31 42L17 37L5 42ZM17 6V37M31 11V42" fill="none"/><path d="M24 31C17 23 17 13 24 13S31 23 24 31Z" fill="#ef7a5f"/><circle cx="24" cy="20" r="2.4" fill="#fffaf0" stroke="none"/></svg></button>
 <button id="partner" aria-label="Team ansehen" hidden><img alt=""><b></b><span></span><i class="kp"><i></i></i></button>
 <section id="held" role="dialog" aria-modal="true" aria-labelledby="htitel" hidden>
   <h2 id="htitel">Wer möchtest du sein?</h2>
@@ -52,12 +53,18 @@
   <div id="kunten"><p id="ktext" aria-live="polite"></p><div id="kattacken"></div><div id="kaktionen"><button id="kfang"><svg class="ball" viewBox="0 0 64 64" aria-hidden="true"><circle class="kern" cx="32" cy="33" r="17" fill="#fff6bf"/><g class="unten"><path d="M4 33L17 33L25 41L37 26L46 33L60 33A28 28 0 0 1 4 33Z" fill="#35c4d7" stroke="#33282c" stroke-width="4" stroke-linejoin="round"/><path d="M11 43A24 24 0 0 0 53 43A30 30 0 0 1 11 43Z" fill="#1b8fae"/></g><g class="oben"><path d="M4 33A28 28 0 0 1 60 33L46 33L37 26L25 41L17 33Z" fill="#3454c4" stroke="#33282c" stroke-width="4" stroke-linejoin="round"/><path d="M13 24Q18 12 30 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></g><path class="naht" d="M5 33H17L25 41L37 26L46 33H59" fill="none" stroke="#33282c" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path class="naht" d="M5 33H17L25 41L37 26L46 33H59" fill="none" stroke="#ffc93c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></svg><span></span></button><button id="kwechsel">Wechseln</button><button id="kflucht">Weglaufen</button></div></div>
 </section>
 <section id="evo" role="dialog" aria-modal="true" aria-labelledby="evotext" hidden><div class="evobild"><img id="evoalt" alt=""><img id="evoneu" alt=""></div><p id="evotext" aria-live="polite"></p><button id="evozu">Super!</button></section>
+<section id="weltkarte" role="dialog" aria-modal="true" aria-labelledby="ktitel" hidden>
+  <h2 id="ktitel">Du bist hier: <b id="kort"></b></h2>
+  <div class="krahmen"><div id="kflaeche"><canvas id="kkarte" aria-hidden="true"></canvas><ul id="knamen"></ul><div id="kstand" aria-hidden="true"><canvas width="96" height="96"></canvas></div></div></div>
+  <div class="unten"><div class="reihe"><button id="kzu">Weiter geht’s</button></div></div>
+</section>
 <div id="blende"></div>
 <div id="ansage" class="vh" aria-live="polite"></div>
 <script src="karte.js"></script>
 <script src="regeln.js"></script>
 <script src="malen.js"></script>
 <script src="figuren.js"></script>
+<script src="weltkarte.js"></script>
 <script src="partner.js"></script>
 <script src="szenen.js"></script>
 <script src="effekte.js"></script>
