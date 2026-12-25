@@ -11,13 +11,13 @@
   globalThis.abstandZu = id => { if (STARTER.some(s => s.id === id)) return .1; const b = hole(id); return Math.max(.34, b ? (b.width / 3 - 2) * PX / 2 - .48 : 0); };
   // Große Sparks gehen vor und hinter dem Helden etwas weiter weg, damit er sichtbar bleibt
   globalThis.abstandHoch = id => .28 + Math.max(0, GROESSE[id][0] - 1.4) * .45;
-  // hoch: Hüpfer, atem: leichtes Atmen im Stehen
-  globalThis.kleinerSpark = (g, id, x, y, dir, phase, hoch = 0, atem = 0) => {
+  // hoch: Hüpfer. Im Stehen bleibt das Bild ganz ruhig: Strecken würde die Punkte verzerren.
+  globalThis.kleinerSpark = (g, id, x, y, dir, phase, hoch = 0) => {
     const br = .19 + GROESSE[id][0] * .14, p = Math.abs(phase), fliegt = FLIEGT.includes(id), t = ruhig ? 0 : performance.now();
     if (fliegt) hoch += .22 + Math.sin(t / 420) * .05; else if (SPRINGT.includes(id)) hoch += p * .24;
     schattenPunkte(g, x, y, br - hoch * .25, br * .31 - hoch * .08);
     const b = hole(id); if (!b) return;
-    const sp = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, z = fliegt ? Math.floor(t / (p ? 130 : 230)) % 2 : p < .45 ? 0 : phase > 0 ? 1 : 2, B = b.width / 3, H = b.height / 3, h = H * PX * (1 + (fliegt ? 0 : atem)), w = B * PX;
+    const sp = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, z = fliegt ? Math.floor(t / (p ? 130 : 230)) % 2 : p < .45 ? 0 : phase > 0 ? 1 : 2, B = b.width / 3, H = b.height / 3, h = H * PX, w = B * PX;
     g.save(); g.translate(Math.round(x * FELD) / FELD, Math.round((y - hoch - (p > .45 && !fliegt ? .06 : 0)) * FELD) / FELD); if (dir === 'right') g.scale(-1, 1);
     g.imageSmoothingEnabled = false; g.drawImage(getoent(b), sp * B, z * H, B, H, -(B >> 1) * PX, PX - h, w, h); g.restore();
   };
