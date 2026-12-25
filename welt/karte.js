@@ -218,4 +218,27 @@ function wasIst(x, y) {
   if (KARTE[y]?.[x] === '~') return { text: [gebietVon(y).id !== 'schnee' ? 'Das Wasser ist klar und kalt.' : 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.'] };
 }
 const ortVon = y => ORTE.find(o => y <= o.bis);
-if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, sprungVon, WEGE, gebietVon, HELDEN, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
+// Die gemalte Insel (bilder/insel.webp) für die Weltkarte.
+// orte: schild = Platz des Namens, von/bis = Reihen in KARTE, wild = Reihe, deren Level gilt.
+// wege: je Gebiet [Reihe in KARTE, x, y auf dem Bild]. Dazwischen wandert der Held gleichmäßig weiter.
+const INSEL = {
+  breite: 720, hoehe: 1280,
+  orte: [
+    { name: 'Dorf Lichtenau', stadt: true, von: 23, bis: NORD - 1, schild: [356, 1090], info: 'Hier hat deine Reise angefangen' }, { name: 'Raschelwiese', von: 0, bis: 22, wild: 15, schild: [200, 886] },
+    { name: 'Flüsterwald', von: WEITE + 24, bis: SEE - 1, wild: WEITE + 39, schild: [172, 632] }, { name: 'Goldhain', stadt: true, von: WEITE, bis: WEITE + 23, schild: [556, 716], info: 'Stadt mit Heilhaus und Sparkball-Werkstatt' },
+    { name: 'Uferweg', von: SEE + 22, bis: KH - 1, wild: SEE + 43, schild: [566, 528] }, { name: 'Perlhafen', stadt: true, von: SEE, bis: SEE + 21, schild: [196, 372], info: 'Hafenstadt mit Heilhaus und Ballstube' },
+    { name: 'Frostgipfel', von: NORD + 23, bis: WEITE - 1, wild: NORD + 32, schild: [584, 268] }, { name: 'Spiegelsee', von: NORD + 10, bis: NORD + 22, wild: NORD + 32, schild: [336, 232] }, { name: 'Kristallhöhle', von: NORD, bis: NORD + 9, wild: NORD + 32, schild: [586, 142] },
+  ],
+  wege: {
+    gruen: [[43, 380, 1100], [32, 350, 1000], [23, 318, 960], [16, 228, 898], [9, 256, 846], [0, 392, 800]],
+    weite: [[133, 412, 750], [126, 290, 690], [118, 226, 640], [111, 268, 590], [106, 400, 700], [102, 440, 720], [94, 508, 690], [88, 470, 640], [82, 442, 604]],
+    see: [[183, 430, 576], [172, 468, 520], [163, 392, 462], [156, 412, 372], [148, 340, 345], [143, 296, 330], [138, 330, 340], [134, 420, 360]],
+    schnee: [[81, 470, 318], [74, 502, 282], [67, 440, 246], [60, 478, 205], [53, 440, 160], [47, 478, 128], [44, 480, 118]],
+  },
+};
+const inselOrt = y => INSEL.orte.find(o => y >= o.von && y <= o.bis);
+function inselPunkt(x, y) {
+  const w = INSEL.wege[gebietVon(y).id], i = Math.max(1, w.findIndex(p => p[0] <= y)), [a, b] = [w[i - 1], w[i]], t = Math.min(1, Math.max(0, (a[0] - y) / (a[0] - b[0])));
+  return [a[1] + (b[1] - a[1]) * t + (x - KW / 2) * .5, a[2] + (b[2] - a[2]) * t];
+}
+if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, sprungVon, WEGE, gebietVon, HELDEN, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, setzePartner, aufWiese, gesperrt };

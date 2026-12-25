@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { GEBIETE, NORD, WEITE, SEE, sprungVon, WEGE, gebietVon, KARTE, KW, KH, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon } = require('../welt/karte.js');
+const { GEBIETE, NORD, WEITE, SEE, sprungVon, WEGE, gebietVon, KARTE, KW, KH, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt } = require('../welt/karte.js');
 const laufe = (...von) => {
   const da = new Set(von.map(p => p.x + ',' + p.y)), offen = [...von];
   while (offen.length) { const p = offen.pop(); for (const [a, b] of Object.values(DIR)) { const x = p.x + a, y = p.y + b, s = x + ',' + y; if (frei(x, y) && !da.has(s)) { da.add(s); offen.push({ x, y }); } } }
@@ -47,4 +47,13 @@ test('Kanten: nur nach unten, und man landet nie in einer Falle', () => {
 });
 test('jedes Ding ist erreichbar und überlappt nichts', () => {
   const alle = new Set(); for (const d of DINGE) { let nah = false; for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) { assert.ok('D~'.includes(KARTE[y][x]), d.teil); assert.ok(!alle.has(x + ',' + y)); alle.add(x + ',' + y); assert.ok(wasIst(x, y).text.length); for (const [a, b] of Object.values(DIR)) nah ||= erreicht.has((x + a) + ',' + (y + b)); } if (d.teil !== 'boot') assert.ok(nah, JSON.stringify(d)); }
+});
+
+test('Weltkarte: jede Reihe hat einen Ort und einen Platz auf der Insel, der Weg macht keine Sprünge', () => {
+  for (const g of GEBIETE) { let vorher = null; for (let y = g.von; y < g.bis; y++) {
+    const o = inselOrt(y), [x, z] = inselPunkt(15, y); assert.ok(o, 'Reihe ' + y); assert.ok(x > 100 && x < 620 && z > 100 && z < 1180, `Reihe ${y}: ${x},${z}`);
+    if (vorher) assert.ok(Math.hypot(x - vorher[0], z - vorher[1]) < 40, 'Sprung bei Reihe ' + y); vorher = [x, z];
+  } }
+  for (const [a, b] of [['gruen', 'weite'], ['weite', 'see'], ['see', 'schnee']]) { const [, x, y] = INSEL.wege[a].at(-1), [, u, v] = INSEL.wege[b][0]; assert.ok(Math.hypot(x - u, y - v) < 80, `${a} → ${b}`); }
+  for (const o of INSEL.orte) assert.ok(o.info || o.wild !== undefined, o.name);
 });
