@@ -156,9 +156,9 @@ bilderBereit.then(() => {
     if (!ruhig) { bl.classList.add('reise'); await pause(420); }
     Object.assign(ich, WEGE[gebiet.id][feld], { t: 1 }); ich.vx = ich.x; ich.vy = ich.y; ladeGebiet(); groesse(); stellePartner(); ruheSchritte = 5; sichern(); await pause(60); bl.classList.remove('reise'); kampfAn = false; ortPruefen();
     const id = gebiet.id, neu = id !== 'gruen' && !gesehen.includes(id); if (neu) { gesehen.push(id); sichern(); }
-    if (neu && id === 'weite') sprich({ text: ['Hinter dem Waldtor rauschen überall die Bäume.', 'Das ist der Flüsterwald! Folge dem Weg nach Norden, dann kommst du in die Stadt Goldhain.'] });
-    if (neu && id === 'see') sprich({ text: ['Vor dir glitzert ein großer See. Das ist der Uferweg!', 'Er führt nach Norden in die Hafenstadt Perlhafen. Die wilden Sparks hier haben Level 10 bis 12.'] });
-    if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das rote Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
+    if (neu && id === 'weite') sprich({ text: ['Hinter dem Waldtor rauschen überall die Bäume.', 'Das ist Route 2, der Flüsterwald! Folge dem Weg nach Norden, dann kommst du in die Stadt Goldhain.'] });
+    if (neu && id === 'see') sprich({ text: ['Vor dir glitzert ein großer See. Das ist Route 3, der Uferweg!', 'Er führt nach Norden in die Hafenstadt Perlhafen. Die wilden Sparks hier haben Level 10 bis 12.'] });
+    if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf Route 4, den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das rote Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
   }
   function lindeSpricht(o) {
     if (!partnerId) return sprich(o, oeffneWahl);
@@ -208,7 +208,7 @@ bilderBereit.then(() => {
   // Team ansehen und bestimmen, wer zuerst kämpft und wer mitläuft
   // Weltkarte
   const kartenBild = $('#weltkarte');
-  function oeffneKarte() { if (kampfAn || rede) return; loslassen(); zeigeWeltkarte(ich.x, ich.y); $('#kzu').focus({ preventScroll: true }); }
+  function oeffneKarte() { if (kampfAn || rede) return; loslassen(); zeigeWeltkarte(ich.x, ich.y, team); $('#kzu').focus({ preventScroll: true }); }
   function schliesseKarte() { kartenBild.hidden = true; document.activeElement?.blur(); }
   $('#karteauf').addEventListener('click', oeffneKarte); $('#kzu').addEventListener('click', schliesseKarte);
   const teamBild = $('#team'); const offen = new Set(); let neuDabei = false;
@@ -250,7 +250,7 @@ bilderBereit.then(() => {
 
   // Ortsname einblenden
   const ortEl = $('#ort'); let ort = '', ortUhr;
-  function ortPruefen() { const { name: o, heil } = ortVon(ich.y); if (o === ort) return; if (heil && heil !== heim) { heim = heil; sichern(); } ort = o; ortEl.textContent = o; ortEl.classList.add('da'); clearTimeout(ortUhr); ortUhr = setTimeout(() => ortEl.classList.remove('da'), 2400); }
+  function ortPruefen() { const platz = ortVon(ich.y), { name: o, heil } = platz; if (o === ort) return; if (heil && heil !== heim) { heim = heil; sichern(); } ort = o; ortEl.textContent = mitRoute(platz); ortEl.classList.add('da'); clearTimeout(ortUhr); ortUhr = setTimeout(() => ortEl.classList.remove('da'), 2400); }
 
   // Kämpfe im hohen Gras
   let kampfAn = false, ruheSchritte = 4;

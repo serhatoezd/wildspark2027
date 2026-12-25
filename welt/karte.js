@@ -32,16 +32,16 @@ const HELDEN = [
 ];
 const LEUTE = [
   { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Sparks.', 'Tidrake, Lavimp und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },
-  { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden liegt die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
+  { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden beginnt Route 1, die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
   { id: 'bruno', name: 'Bruno', x: 8, y: 11, dir: 'up', text: ['Pssst! Du verscheuchst mir die Fische.', 'Im Silberbach glitzert es manchmal blau. Ob das ein Wasser-Spark ist?'] },
-  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Hinter dem Waldtor beginnt der Flüsterwald. Dort wohnt niemand, es ist richtige Wildnis!', 'Die wilden Sparks dort haben Level 8 bis 10. Auf der anderen Seite liegt die Stadt Goldhain.', 'Wenn du so weit bist, lauf einfach in das Tor hinein.'] },
+  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Hinter dem Waldtor beginnt Route 2, der Flüsterwald. Dort wohnt niemand, es ist richtige Wildnis!', 'Die wilden Sparks dort haben Level 8 bis 10. Auf der anderen Seite liegt die Stadt Goldhain.', 'Wenn du so weit bist, lauf einfach in das Tor hinein.'] },
   { id: 'korbin', name: 'Bäcker Korbin', x: 13, y: WEITE + 9, dir: 'down', text: ['Frisches Brot! Süße Kürbisse! Willkommen in Goldhain!', 'Früher war hier nur Wald. Dann hat jemand das goldene Korn gefunden, und plötzlich wollten alle hier wohnen.'] },
   { id: 'zara', name: 'Zara', x: 10, y: WEITE + 21, dir: 'down', text: ['Vorsicht, Funken! Ich bin Zara, die Sparkball-Werkstatt gehört mir.', 'Klopf an die Tür, wenn deine Tasche leer ist. Ich mache sie dir wieder voll!', 'Tipp: Je müder ein wilder Spark ist, desto leichter fängst du ihn.'] },
   { id: 'finn', name: 'Finn', x: 17, y: WEITE + 13, dir: 'left', text: ['Ich habe eine Münze in den Brunnen geworfen!', 'Ich habe mir einen eigenen Spark gewünscht. Aber pssst, sonst klappt es nicht.'] },
   { id: 'runa', name: 'Försterin Runa', heilt: true, x: 8, y: WEITE + 34, dir: 'left', text: ['Schön leise sein, der Wald hört zu. Ich bin Runa und passe hier auf.', 'Ihr seht müde aus. Hier, trinkt etwas vom Quellwasser!'] },
   { id: 'hauke', name: 'Kapitän Hauke', x: 6, y: SEE + 16, dir: 'down', text: ['Ahoi! Ich bin Kapitän Hauke.', 'Weit draußen auf dem See habe ich einmal einen Schatten gesehen, größer als mein Schiff. Ehrenwort!'] },
   { id: 'amira', name: 'Amira', x: 23, y: SEE + 8, dir: 'down', text: ['Willkommen in Perlhafen! Mir gehört die Ballstube.', 'Willst du hinauf in den Schnee? Dann nimm genug Sparkbälle mit. Klopf einfach an die Tür!'] },
-  { id: 'pia', name: 'Pia', x: 10, y: SEE + 19, dir: 'up', text: ['Ich trage immer Gummistiefel. Man weiß ja nie!', 'Am Uferweg kann man von den Kanten springen. Das macht Spaß!'] },
+  { id: 'pia', name: 'Pia', x: 10, y: SEE + 19, dir: 'up', text: ['Ich trage immer Gummistiefel. Man weiß ja nie!', 'Auf Route 3 kann man von den Kanten springen. Das macht Spaß!'] },
   { id: 'gregor', name: 'Bergsteiger Gregor', x: 16, y: NORD + 31, dir: 'left', text: ['Brrr! Du bist den ganzen Weg von Perlhafen hier hochgelaufen? Stark!', 'Oben in der Kristallhöhle leuchtet nachts etwas. Ich habe mich noch nicht näher herangetraut ...'] },
 ];
 // Größere Dinge in Städten und Wildnis. x, y: linkes oberes Feld, w und h: belegte Felder, b: gemalte Breite
@@ -62,23 +62,23 @@ const DINGE = [
 ];
 const dingBei = (x, y) => DINGE.find(d => x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h);
 const SCHILDER = [
-  { x: 13, y: 24, text: ['Norden: Raschelwiese und Silberbach', 'Süden: Dorf Lichtenau'] },
+  { x: 13, y: 24, text: ['Route 1: Raschelwiese', 'Norden: Silberbach und Waldtor', 'Süden: Dorf Lichtenau'] },
   { x: 18, y: 31 - 1, text: ['Labor von Dr. Linde'] },
   { x: 11, y: 12, text: ['Silberbach. Bitte nicht vom Steg springen!'] },
-  { x: 17, y: NORD + 32, text: ['Willkommen auf den Frostgipfeln!', 'Im Schnee leben Eis-Sparks wie Frostbun, Shagling und Flakeowl.', 'Norden: Spiegelsee und Kristallhöhle', 'Süden: zurück nach Perlhafen'] },
+  { x: 17, y: NORD + 32, text: ['Route 4: Frostgipfel', 'Im Schnee leben Eis-Sparks wie Frostbun, Shagling und Flakeowl.', 'Norden: Spiegelsee und Kristallhöhle', 'Süden: zurück nach Perlhafen'] },
   { x: 13, y: NORD + 17, text: ['Spiegelsee. Das Eis ist dünn, bitte nicht betreten!'] },
   { x: 20, y: NORD + 9, text: ['Kristallhöhle. Achtung, Eiszapfen!'] },
   { x: 12, y: NORD + 27, teil: 'schneemann', text: ['Der Schneemann lächelt dich an.', 'War seine Nase vorhin nicht auf der anderen Seite?'] },
   ...[[13, 31], [16, 28], [23, 8]].map(([x, y]) => ({ x, y: NORD + y, teil: 'laterne', text: ['Die Laterne leuchtet warm.'] })),
-  { x: 17, y: WEITE + 48, text: ['Flüsterwald. Achtung, Wildnis!', 'Norden: Goldhain', 'Süden: Raschelwiese und Dorf Lichtenau'] },
+  { x: 17, y: WEITE + 48, text: ['Route 2: Flüsterwald. Achtung, Wildnis!', 'Norden: Goldhain', 'Süden: Route 1 und Dorf Lichtenau'] },
   { x: 9, y: WEITE + 38, text: ['Der Wilde Bach. Über die Brücke geht es nach Goldhain.'] },
   { x: 17, y: WEITE + 23, text: ['Willkommen in Goldhain!', 'Links die blaue Sparkball-Werkstatt, rechts das rote Heilhaus.'] },
-  { x: 17, y: WEITE + 4, text: ['Das Seetor. Dahinter führt der Uferweg nach Perlhafen.'] },
-  { x: 17, y: SEE + 46, text: ['Uferweg. Hier leben Nacrab und Newtide am Wasser.', 'Norden: Perlhafen', 'Süden: Goldhain'] },
+  { x: 17, y: WEITE + 4, text: ['Das Seetor. Dahinter führt Route 3, der Uferweg, nach Perlhafen.'] },
+  { x: 17, y: SEE + 46, text: ['Route 3: Uferweg. Hier leben Nacrab und Newtide am Wasser.', 'Norden: Perlhafen', 'Süden: Goldhain'] },
   { x: 7, y: SEE + 33, text: ['Tipp: Von einer Kante kannst du nach unten springen. Hinauf musst du außen herum.'] },
   { x: 17, y: SEE + 21, text: ['Willkommen in Perlhafen, der Stadt am Wasser!'] },
   { x: 4, y: SEE + 11, text: ['Hafen von Perlhafen. Auf dem Steg bitte nicht rennen!'] },
-  { x: 17, y: SEE + 4, text: ['Das Bergtor. Dahinter liegt Schnee, so weit das Auge reicht.', 'Die Sparks oben sind stark, Level 12 bis 14!'] },
+  { x: 17, y: SEE + 4, text: ['Das Bergtor. Dahinter liegt Route 4: Schnee, so weit das Auge reicht.', 'Die Sparks oben sind stark, Level 12 bis 14!'] },
 ];
 const STARTER = [
   { id: 'tidrake', name: 'Tidrake', el: 'wasser', typ: 'Wasser', x: 11, y: 25, info: 'Ein fröhlicher kleiner Drache. Seine Flügel sind zwei Wellen, die nie ganz trocken werden.', werte: { Kraft: 3, Angriff: 3, Tempo: 4 },
@@ -90,10 +90,10 @@ const STARTER = [
 ];
 const ORTE = [
   // heil: Heilhaus, in dem man nach einer Niederlage aufwacht. Wo keins steht, gilt das letzte.
-  { bis: 7, name: 'Vor dem Waldtor' }, { bis: 11, name: 'Silberbach' }, { bis: 22, name: 'Raschelwiese' }, { bis: NORD - 1, name: 'Dorf Lichtenau', heil: 'heilhaus' },
-  { bis: NORD + 9, name: 'Kristallhöhle', heil: 'berghaus' }, { bis: NORD + 22, name: 'Spiegelsee', heil: 'berghaus' }, { bis: WEITE - 1, name: 'Frostgipfel', heil: 'berghaus' },
-  { bis: WEITE + 23, name: 'Goldhain', heil: 'stadthaus' }, { bis: SEE - 1, name: 'Flüsterwald' },
-  { bis: SEE + 21, name: 'Perlhafen', heil: 'hafenhaus' }, { bis: 999, name: 'Uferweg' },
+  { bis: 7, name: 'Vor dem Waldtor', route: 1 }, { bis: 11, name: 'Silberbach', route: 1 }, { bis: 22, name: 'Raschelwiese', route: 1 }, { bis: NORD - 1, name: 'Dorf Lichtenau', heil: 'heilhaus' },
+  { bis: NORD + 9, name: 'Kristallhöhle', heil: 'berghaus' }, { bis: NORD + 22, name: 'Spiegelsee', route: 4, heil: 'berghaus' }, { bis: WEITE - 1, name: 'Frostgipfel', route: 4, heil: 'berghaus' },
+  { bis: WEITE + 23, name: 'Goldhain', heil: 'stadthaus' }, { bis: SEE - 1, name: 'Flüsterwald', route: 2 },
+  { bis: SEE + 21, name: 'Perlhafen', heil: 'hafenhaus' }, { bis: 999, name: 'Uferweg', route: 3 },
 ];
 
 // Felder: . Wiese, # Weg, ~ Wasser, B Brücke, w hohes Gras, * Blumen, T Baum, S Stein, Z Zaun, H Haus, G Tor, A Ausgang zurück zum Tor, K Kante (nur nach unten springen), D Ding aus DINGE
@@ -218,27 +218,27 @@ function wasIst(x, y) {
   if (KARTE[y]?.[x] === '~') return { text: [gebietVon(y).id !== 'schnee' ? 'Das Wasser ist klar und kalt.' : 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.'] };
 }
 const ortVon = y => ORTE.find(o => y <= o.bis);
-// Die gemalte Insel (bilder/insel.webp) für die Weltkarte.
-// orte: schild = Platz des Namens, von/bis = Reihen in KARTE, wild = Reihe, deren Level gilt.
-// wege: je Gebiet [Reihe in KARTE, x, y auf dem Bild]. Dazwischen wandert der Held gleichmäßig weiter.
+// Die gemalte Insel (bilder/insel.webp) für die Weltkarte. Städte sind rote Felder, dazwischen liegen die Routen als gelbe Linien.
+// schild = Platz des Namens, von/bis = Reihen in KARTE, wild = Reihen, deren Level gilt, linie = Weg auf dem Bild von Süden nach Norden, punkt = Feld einer Stadt
 const INSEL = {
   breite: 720, hoehe: 1280,
   orte: [
-    { name: 'Dorf Lichtenau', stadt: true, von: 23, bis: NORD - 1, schild: [356, 1090], info: 'Hier hat deine Reise angefangen' }, { name: 'Raschelwiese', von: 0, bis: 22, wild: 15, schild: [200, 886] },
-    { name: 'Flüsterwald', von: WEITE + 24, bis: SEE - 1, wild: WEITE + 39, schild: [172, 632] }, { name: 'Goldhain', stadt: true, von: WEITE, bis: WEITE + 23, schild: [556, 716], info: 'Stadt mit Heilhaus und Sparkball-Werkstatt' },
-    { name: 'Uferweg', von: SEE + 22, bis: KH - 1, wild: SEE + 43, schild: [566, 528] }, { name: 'Perlhafen', stadt: true, von: SEE, bis: SEE + 21, schild: [196, 372], info: 'Hafenstadt mit Heilhaus und Ballstube' },
-    { name: 'Frostgipfel', von: NORD + 23, bis: WEITE - 1, wild: NORD + 32, schild: [584, 268] }, { name: 'Spiegelsee', von: NORD + 10, bis: NORD + 22, wild: NORD + 32, schild: [336, 232] }, { name: 'Kristallhöhle', von: NORD, bis: NORD + 9, wild: NORD + 32, schild: [586, 142] },
+    { name: 'Dorf Lichtenau', stadt: true, von: 23, bis: NORD - 1, schild: [362, 1106], punkt: [362, 1046], linie: [[372, 1066], [350, 1030]], info: 'Hier hat deine Reise angefangen. Mit Heilhaus und Labor' },
+    { name: 'Raschelwiese', route: 1, von: 0, bis: 22, wild: [15, 4], schild: [150, 858], linie: [[350, 1030], [325, 985], [309, 939], [272, 912], [232, 890], [234, 868], [256, 846], [300, 830], [352, 821], [400, 803], [422, 780], [412, 748]] },
+    { name: 'Flüsterwald', route: 2, von: WEITE + 24, bis: SEE - 1, wild: [WEITE + 39], schild: [140, 640], linie: [[412, 748], [370, 726], [320, 709], [262, 690], [226, 656], [236, 622], [266, 592], [310, 590], [360, 606], [410, 640], [455, 678], [505, 690]] },
+    { name: 'Goldhain', stadt: true, von: WEITE, bis: WEITE + 23, schild: [560, 746], punkt: [520, 690], linie: [[505, 690], [532, 688]], info: 'Stadt mit Heilhaus und Sparkball-Werkstatt' },
+    { name: 'Uferweg', route: 3, von: SEE + 22, bis: KH - 1, wild: [SEE + 43], schild: [278, 446], linie: [[532, 688], [512, 660], [494, 636], [452, 604], [437, 581], [452, 552], [464, 523], [440, 494], [396, 466], [373, 437], [382, 404], [421, 366], [390, 352], [340, 340], [262, 312]] },
+    { name: 'Perlhafen', stadt: true, von: SEE, bis: SEE + 21, schild: [180, 376], punkt: [250, 306], linie: [[262, 312], [240, 300]], info: 'Hafenstadt mit Heilhaus und Ballstube' },
+    { name: 'Frostgipfel', route: 4, von: NORD + 10, bis: WEITE - 1, wild: [NORD + 32], schild: [596, 262], linie: [[421, 366], [448, 342], [486, 320], [502, 296], [484, 272], [448, 254], [437, 236], [456, 214], [478, 196], [474, 174], [442, 160], [440, 146], [470, 128]] },
+    { name: 'Kristallhöhle', hoehle: true, von: NORD, bis: NORD + 9, schild: [607, 112], punkt: [480, 112], linie: [[470, 128], [482, 112]], info: 'Dicke Eiszapfen versperren den Eingang' },
   ],
-  wege: {
-    gruen: [[43, 380, 1100], [32, 350, 1000], [23, 318, 960], [16, 228, 898], [9, 256, 846], [0, 392, 800]],
-    weite: [[133, 412, 750], [126, 290, 690], [118, 226, 640], [111, 268, 590], [106, 400, 700], [102, 440, 720], [94, 508, 690], [88, 470, 640], [82, 442, 604]],
-    see: [[183, 430, 576], [172, 468, 520], [163, 392, 462], [156, 412, 372], [148, 340, 345], [143, 296, 330], [138, 330, 340], [134, 420, 360]],
-    schnee: [[81, 470, 318], [74, 502, 282], [67, 440, 246], [60, 478, 205], [53, 440, 160], [47, 478, 128], [44, 480, 118]],
-  },
 };
 const inselOrt = y => INSEL.orte.find(o => y >= o.von && y <= o.bis);
+const mitRoute = o => o.route ? `Route ${o.route} · ${o.name}` : o.name;
+// Wo der Held auf der Insel steht: Er wandert gleichmäßig die Linie seines Ortes entlang
 function inselPunkt(x, y) {
-  const w = INSEL.wege[gebietVon(y).id], i = Math.max(1, w.findIndex(p => p[0] <= y)), [a, b] = [w[i - 1], w[i]], t = Math.min(1, Math.max(0, (a[0] - y) / (a[0] - b[0])));
-  return [a[1] + (b[1] - a[1]) * t + (x - KW / 2) * .5, a[2] + (b[2] - a[2]) * t];
+  const { linie: l, von, bis } = inselOrt(y), lang = l.slice(1).map((p, i) => Math.hypot(p[0] - l[i][0], p[1] - l[i][1]));
+  let rest = (bis - y) / (bis - von) * lang.reduce((a, b) => a + b, 0), i = 0; while (i < lang.length - 1 && rest > lang[i]) rest -= lang[i++];
+  const t = Math.min(1, rest / lang[i]); return [l[i][0] + (l[i + 1][0] - l[i][0]) * t, l[i][1] + (l[i + 1][1] - l[i][1]) * t];
 }
-if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, sprungVon, WEGE, gebietVon, HELDEN, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, setzePartner, aufWiese, gesperrt };
+if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, sprungVon, WEGE, gebietVon, HELDEN, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, mitRoute, setzePartner, aufWiese, gesperrt };

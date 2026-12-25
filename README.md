@@ -1,6 +1,6 @@
 # Wildspark
 
-Monster-Abenteuer für den Browser (im Aufbau): Dorf Lichtenau, Raschelwiese, Silberbach.
+Monster-Abenteuer für den Browser (im Aufbau): drei Städte und vier Routen: Dorf Lichtenau, Route 1 (Raschelwiese), Route 2 (Flüsterwald), Goldhain, Route 3 (Uferweg), Perlhafen, Route 4 (Frostgipfel) und die Kristallhöhle.
 
 - **Spielen:** https://serhatoezd.github.io/wildspark2027/welt/
 - **Testmodus:** https://serhatoezd.github.io/wildspark2027/welt/#test (alle Sparks und Entwicklungen, Start vor dem Waldtor, speichert nichts)
