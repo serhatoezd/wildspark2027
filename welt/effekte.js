@@ -265,10 +265,15 @@
       // Bild noch nicht geladen: einfache gezeichnete Fassung
       if (a.el === 'normal') return sprung(von, w); ausholen(von, w); await warte(200); await Promise.race([klein[a.el](start, B), warte(1200)]);
     },
+    // Bildfolge für einen Wurf: gleichmäßiger Bogen von a nach b, dabei drehen und kleiner werden
+    wurfbogen: (a, b, hoch, d0, d1, s0, s1) => Array.from({ length: 25 }, (_, i) => { const t = i / 24, l = (u, v) => u + (v - u) * t; return { transform: `translate(${l(a[0], b[0])}px,${l(a[1], b[1]) - hoch * 4 * t * (1 - t)}px) rotate(${l(d0, d1)}deg) scale(${l(s0, s1)})` }; }),
+    aufprall: (x, y, m) => { ring({ x, y }, '#fff3b0', m * .06, m * .3, 260, m * .05); for (let i = 0; i < 7; i++) neu({ x, y, vx: r(-1.4, 1.4) * m, vy: r(-1.6, .4) * m, g: 3 * m, s: r(.03, .05) * m, s2: 1, form: 'stern', farbe: '#ffe27a', zeit: r(220, 380) }); },
+    // Lichtkegel vom offenen Ball auf den Spark
+    lichtstrahl: (x, y, e, dauer) => { const z = mitte(e); return szene(dauer, (g, p) => { const zu = 1 - glatt(Math.max(0, (p - .35) / .65)), b = e.offsetHeight * .4 * zu + 3, q = Math.atan2(z.y - y, z.x - x) + Math.PI / 2, a = Math.cos(q) * b, c = Math.sin(q) * b, f = g.createLinearGradient(x, y, z.x, z.y); f.addColorStop(0, '#fffbe0'); f.addColorStop(1, '#ffe27a90'); g.globalAlpha = Math.min(1, p * 6) * (.6 + .35 * zu); g.fillStyle = f; g.beginPath(); g.moveTo(x, y); g.lineTo(z.x + a, z.y + c); g.arc(z.x, z.y, b, q, q + Math.PI, Math.cos(q) * (y - z.y) - Math.sin(q) * (x - z.x) < 0); g.closePath(); g.fill(); }); },
     // Spark kommt aus einem Sparkball
     async ausBall(e, ball, seite) {
       const z = mitte(e), g = Math.max(44, z.m * .24), y = e.offsetTop + e.offsetHeight; ball.style.cssText = `width:${g}px;left:${z.x - g / 2}px;top:${y - g * 1.1}px`; ball.className = ''; ball.hidden = false; e.style.opacity = 0;
-      await beweg(ball, [{ transform: `translate(${seite * (arena.clientWidth * .45)}px,${-z.m * .25}px) rotate(${seite * 620}deg)` }, { transform: `translate(${seite * z.m * .4}px,${-z.m * .75}px) rotate(${seite * 260}deg)`, offset: .55 }, { transform: 'none' }], 430, 'linear'); ball.className = 'offen'; einschlag({ x: z.x, y: y - g * .5, m: z.m * .7 }, 'normal', 0); await warte(110); e.style.opacity = '';
+await beweg(ball, wurfbogen([seite * arena.clientWidth * .5, -z.m * .1], [0, 0], z.m * .5, seite * 720, 0, 1.15, 1), 480, 'linear'); ball.className = 'offen'; einschlag({ x: z.x, y: y - g * .5, m: z.m * .7 }, 'normal', 0); await warte(110); e.style.opacity = '';
       await beweg(e, [{ transform: 'translateY(38%) scale(.08)', filter: 'brightness(8)' }, { transform: 'translateY(-6%) scale(1.07)', filter: 'brightness(3)', offset: .62 }, { transform: 'none', filter: 'none' }], 420); ball.hidden = true;
     },
     staub: e => { const z = mitte(e), y = e.offsetTop + e.offsetHeight * .97; for (let i = 0; i < 14; i++) neu({ x: z.x + r(-.3, .3) * z.m, y, vx: r(-1.2, 1.2) * z.m, vy: -r(.05, .5) * z.m, bremse: 3, s: r(.03, .07) * z.m, s2: r(.08, .14) * z.m, farbe: '#efe2bd', alpha: .75, rand: false, zeit: r(300, 600) }); },

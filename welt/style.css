@@ -92,7 +92,7 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 #kaktionen{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
 #kaktionen button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 10px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);font-size:15px;line-height:1.15;font-weight:800;touch-action:manipulation}
 #kaktionen button:disabled{opacity:.45}#kfang{background:var(--spark)!important}#kfang .ball{height:30px;flex:none}
-#kball{position:absolute;transform-origin:50% 92%}
+#kball{position:absolute}
 /* sparkball.webp: zu, einen Spalt offen, offen, leuchtend. Die Kugel füllt das Quadrat, der offene Deckel ragt darüber hinaus. */
 .ball{position:relative;display:block;aspect-ratio:1}
 .ball::before{content:"";position:absolute;left:-4.7%;bottom:-2.3%;width:109.4%;height:137.5%;background:url(bilder/sparkball.webp) 0 0/400% 100%}

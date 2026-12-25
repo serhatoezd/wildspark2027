@@ -95,18 +95,30 @@
     if (r.wirkung > 1) await sag('Das war sehr stark!'); else if (r.wirkung < 1) await sag('Das wirkt nur schwach ...');
     await folgen(r.folgen, bildVon);
   }
-  // Sparkball fliegt, klappt auf, das Monster wird zum Funken, der Ball wackelt
+  // Sparkball: fliegt im Bogen, prallt am Spark ab, geht neben ihm auf und saugt ihn ein, fällt zu Boden und wackelt.
+  // Alle Wege sind Verschiebungen von der Ruhelage am Boden, gedreht wird immer um die Mitte.
   const laeuft = (e, bilder, opt) => ruhig ? Promise.resolve() : e.animate(bilder, { fill: 'forwards', ...opt }).finished.catch(() => {});
   async function wirf(w, ew, z) {
-    const ball = $('#kball'), m = ew.offsetWidth, g = Math.max(46, m * .3), x = ew.offsetLeft + m / 2, y = ew.offsetTop + m, x0 = -g, y0 = y + m * .5, p = fangChance(w), ok = z() < p, wackler = ok ? 3 : 1 + Math.floor(z() * 2);
-    ball.style.cssText = `width:${g}px;left:${x - g / 2}px;top:${y - g * 1.15}px`; ball.className = ''; ball.hidden = false;
-    await laeuft(ball, [{ transform: `translate(${x0 - x}px,${y0 - y}px) rotate(-500deg) scale(.7)` }, { transform: `translate(${(x0 - x) / 2}px,${(y0 - y) / 2 - m * .55}px) rotate(-250deg)`, easing: 'ease-in' }, { transform: `translate(0,${-m * .35}px) rotate(0)` }], { duration: 620, easing: 'ease-out' });
-    ball.className = 'offen'; const weg = laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(.5)', filter: 'brightness(4)', opacity: 1, offset: .5 }, { transform: 'scale(.05)', filter: 'brightness(6)', opacity: 0 }], { duration: 460 }); funkeln(ew, 'heilen', 14); await weg; ew.style.opacity = 0; ball.className = 'voll'; await pause(160);
-    await laeuft(ball, [{ transform: `translate(0,${-m * .35}px)` }, { transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-14px)', easing: 'ease-in' }, { transform: 'none' }], { duration: 480, easing: 'ease-in' });
-    for (let i = 0; i < wackler; i++) { await pause(330); await laeuft(ball, [{ transform: 'rotate(0)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(17deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(0)' }], { duration: 430 }); }
-    await pause(280);
-    if (ok) { funkeln(ball, 'heilen', 26); await laeuft(ball, [{ transform: 'none' }, { transform: 'scale(1.35) translateY(-12px)' }, { transform: 'none' }], { duration: 420 }); }
-    else { ball.className = 'offen'; await pause(200); ball.hidden = true; ew.style.opacity = ''; funkeln(ew, w.el, 18); await laeuft(ew, [{ transform: 'scale(.2)', filter: 'brightness(5)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 380 }); ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); }
+    const ball = $('#kball'), m = ew.offsetWidth, g = Math.max(46, m * .3), x = ew.offsetLeft + m / 2, mh = ew.offsetHeight, y = ew.offsetTop + mh, p = fangChance(w), ok = z() < p, wackler = ok ? 3 : 1 + Math.floor(z() * 2);
+    ball.style.cssText = `width:${g}px;left:${x - g / 2}px;top:${y - g * 1.05}px`; ball.className = ''; ball.hidden = false;
+    const boden = y - g * .55, start = [-g * 1.5 - x, $('#arena').clientHeight * .8 - boden], treff = [-m * .1, -mh * .42], oben = [Math.min(m * .5, $('#arena').clientWidth - x - g * .7), -mh * .52];
+    await laeuft(ball, wurfbogen(start, treff, m * .95, -1080, 0, 1.9, 1), { duration: 680, easing: 'cubic-bezier(.3,.5,.7,.9)' });
+    if (!ruhig) { aufprall(x + treff[0], boden + treff[1], m); laeuft(ew, [{ transform: 'none' }, { transform: 'translate(5%,2%) scale(1.05,.93)' }, { transform: 'none' }], { duration: 200 }); }
+    await laeuft(ball, wurfbogen(treff, oben, m * .24, 0, 360, 1, 1), { duration: 340, easing: 'ease-out' });
+    await pause(90); ball.className = 'offen'; await pause(150);
+    const wegX = oben[0], wegY = boden + oben[1] - (ew.offsetTop + ew.offsetHeight / 2); if (!ruhig) lichtstrahl(x + oben[0] - g * .1, boden + oben[1], ew, 620);
+    await laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(1.04)', filter: 'brightness(5) saturate(.3)', opacity: 1, offset: .35 }, { transform: `translate(${wegX * .55}px,${wegY * .5}px) scale(.45)`, filter: 'brightness(6)', opacity: 1, offset: .75 }, { transform: `translate(${wegX}px,${wegY}px) scale(.04)`, filter: 'brightness(7)', opacity: 0 }], { duration: 620, easing: 'ease-in' });
+    ew.style.opacity = 0; ball.className = 'voll'; await pause(220);
+    // Fallen und zweimal aufspringen
+    const fall = [], hops = [[0, .42, null], [.42, .74, .26], [.74, 1, .09]];
+    for (const [von, bis, hoch] of hops) for (let i = 0; i <= 8; i++) { const t = i / 8, h = hoch === null ? oben[1] * (1 - t * t) : -mh * hoch * 4 * t * (1 - t), o = von + (bis - von) * t; fall.push({ offset: o, transform: `translate(${oben[0] * (1 - o)}px,${h}px) rotate(${-360 * o}deg)` }); }
+    await laeuft(ball, fall, { duration: 760, easing: 'linear' }); ball.className = '';
+    // Beim Wackeln rollt der Ball ein Stück hin und zurück
+    const rolle = grad => ({ transform: `translateX(${grad * Math.PI / 180 * g / 2}px) rotate(${grad}deg)` });
+    for (let i = 0; i < wackler; i++) { await pause(380); ball.className = 'voll'; await laeuft(ball, [0, -28, 22, -10, 0].map(rolle), { duration: 520, easing: 'ease-in-out' }); ball.className = ''; }
+    await pause(380);
+    if (ok) { funkeln(ball, 'heilen', 26); ball.className = 'voll'; await laeuft(ball, [{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.18)' }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out' }); ball.className = ''; await pause(250); }
+    else { ball.className = 'offen'; await pause(200); ball.hidden = true; ew.style.opacity = ''; funkeln(ew, w.el, 18); await laeuft(ew, [{ transform: 'translateY(38%) scale(.08)', filter: 'brightness(6)', opacity: 1 }, { transform: 'translateY(-5%) scale(1.1)', filter: 'brightness(2)', opacity: 1, offset: .6 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' }); ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); }
     return ok;
   }
   let zeige = () => {};
