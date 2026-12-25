@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { GEBIETE, NORD, ANKUNFT, gebietVon, KARTE, KW, KH, HAEUSER, LEUTE, SCHILDER, STARTER, DRAUSSEN, START, DIR, tuer, frei, wasIst } = require('../welt/karte.js');
+const { GEBIETE, NORD, ANKUNFT, gebietVon, KARTE, KW, KH, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst } = require('../welt/karte.js');
 const laufe = (...von) => {
   const da = new Set(von.map(p => p.x + ',' + p.y)), offen = [...von];
   while (offen.length) { const p = offen.pop(); for (const [a, b] of Object.values(DIR)) { const x = p.x + a, y = p.y + b, s = x + ',' + y; if (frei(x, y) && !da.has(s)) { da.add(s); offen.push({ x, y }); } } }
@@ -10,9 +10,9 @@ const daneben = o => Object.values(DIR).some(([a, b]) => erreicht.has((o.x + a) 
 test('Karte hat überall die richtige Größe', () => { assert.equal(KARTE.length, KH); assert.ok(KARTE.every(r => r.length === KW)); });
 test('Start ist begehbar', () => assert.ok(frei(START.x, START.y)));
 test('alle Leute, Schilder, Starter und Türen sind erreichbar und haben Text', () => {
-  for (const o of [...LEUTE, ...SCHILDER, ...STARTER, ...DRAUSSEN, ...HAEUSER.map(tuer)]) { assert.ok(daneben(o), JSON.stringify(o)); const w = wasIst(o.x, o.y); assert.ok((w.text || w.vor).length); }
+  for (const o of [...LEUTE, ...SCHILDER, ...STARTER, ...HAEUSER.map(tuer)]) { assert.ok(daneben(o), JSON.stringify(o)); const w = wasIst(o.x, o.y); assert.ok(w.text.length); }
 });
-test('niemand steht in Wand, Wasser oder Baum', () => { for (const o of [...LEUTE, ...SCHILDER, ...STARTER, ...DRAUSSEN]) assert.ok('.*#'.includes(KARTE[o.y][o.x]), JSON.stringify(o)); });
+test('niemand steht in Wand, Wasser oder Baum', () => { for (const o of [...LEUTE, ...SCHILDER, ...STARTER]) assert.ok('.*#'.includes(KARTE[o.y][o.x]), JSON.stringify(o)); });
 test('jedes hohe Gras und das Tor sind erreichbar', () => { KARTE.forEach((r, y) => r.forEach((c, x) => { if (c === 'w') assert.ok(erreicht.has(x + ',' + y), x + ',' + y); })); assert.ok(daneben({ x: 20, y: 1 })); });
 test('man kann die Karte nicht verlassen', () => { for (const s of erreicht) { const [x, y] = s.split(',').map(Number); assert.ok(x > 0 && y > 0 && x < KW - 1 && y < KH - 1); } });
 test('ohne Partner ist der Weg nach Norden zu, mit Partner offen', () => {

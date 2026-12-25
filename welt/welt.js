@@ -2,7 +2,7 @@
 bilderBereit.then(() => {
   let zeit = 0;
   const $ = s => document.querySelector(s), cv = $('#welt'), g = cv.getContext('2d'), SPEICHER = 'wildspark-welt';
-  // Testmodus (Adresse mit #test): alle Sparks und alle Entwicklungen sind im Team, die Arena ist offen. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
+  // Testmodus (Adresse mit #test): alle Sparks und alle Entwicklungen sind im Team, man startet vor dem Bergtor. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
   const istTest = () => location.hash === '#test', test = istTest(); addEventListener('hashchange', () => { if (istTest() !== test) location.reload(); });
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   setzePartner(ich.partner);
@@ -13,17 +13,15 @@ bilderBereit.then(() => {
   function testStand(s) {
     const partner = STARTER.some(x => x.id === s.partner) ? s.partner : STARTER[0].id, reihe = [partner, ...STARTER.map(x => x.id).filter(id => id !== partner)];
     const team = [...reihe, ...WILDE.map(w => w.id)].flatMap(id => [id, ...(FORMEN[id] || []).filter(Boolean).map(f => f.id)]); // jede Entwicklung als eigener Spark
-    return { x: 20, y: 3, dir: 'up', champion: true, held: s.held || HELDEN[0].id, partner, folgt: team[2], team, besiegt: [0, 1, 2], stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999 }])) };
+    return { x: 20, y: 3, dir: 'up', held: s.held || HELDEN[0].id, partner, folgt: team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999 }])) };
   }
   function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
-  function ladeEcht() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, besiegt: s.besiegt, champion: s.champion, gewesen: s.gewesen, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
+  function ladeEcht() { try { const s = JSON.parse(localStorage.getItem(SPEICHER)); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, gewesen: s.gewesen, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
   // Level, Erfahrung und KP merkt sich jeder Starter einzeln
   const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])])), team = test ? ich.team : heilesTeam(ich.team, partnerId);
   for (const id of team) stand[id] = heilerStand(artVon(id), ich.stand?.[id]);
   if (team.length && !team.some(id => stand[id].kp > 0)) stand[team[0]].kp = 1;
-  const besiegt = [0, 1, 2].filter(n => Array.isArray(ich.besiegt) && ich.besiegt.includes(n)); let champion = ich.champion === true, gewesen = ich.gewesen === true;
-  // Trainer sind die Helden, die man gerade nicht spielt
-  const trainerHeld = nr => HELDEN.filter(h => h.id !== (ich.held || HELDEN[0].id))[nr];
+  let gewesen = ich.gewesen === true;
   let baelle = Number.isInteger(ich.baelle) ? Math.max(0, Math.min(MAX_BAELLE, ich.baelle)) : MAX_BAELLE;
   // Wer mitläuft, darf jeder Spark aus dem Team sein. partnerId bleibt der Starter.
   let folgt = team.includes(ich.folgt) ? ich.folgt : partnerId;
@@ -35,7 +33,7 @@ bilderBereit.then(() => {
     er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
-  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, besiegt, champion, gewesen })); } catch {} };
+  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, gewesen })); } catch {} };
 
   // Bilder des Gebiets vormalen. Nur das aktuelle bleibt im Speicher, sonst wird es fürs Handy zu viel.
   let gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, grasReihen;
@@ -67,7 +65,7 @@ bilderBereit.then(() => {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (kampfAn) { kampfTaste(e); return; }
-    if (!pokal.hidden || !evo.hidden) return;
+    if (!evo.hidden) return;
     if (!wahl.hidden) { wahlTaste(e); return; }
     if (!heldWahl.hidden) { heldTaste(e); return; }
     if (!teamBild.hidden) { if (e.key === 'Escape' || e.key.toLowerCase() === 't') schliesseTeam(); return; }
@@ -131,46 +129,25 @@ bilderBereit.then(() => {
   function wasDa(x, y) { return wasIst(x, y) || (partnerDa(x, y) ? { partner: true, name: wer().name, text: [wer().partner[(Math.random() * 3) | 0]] } : undefined); }
   function sprich(o, danach) { rede = { o, i: 0, n: 0, danach }; rname.textContent = o.name || ''; rname.hidden = !o.name; $('#antwort').hidden = true; box.hidden = false; zeigeText(); }
   function aktion() {
-    if (kampfAn || !pokal.hidden || !evo.hidden || !wahl.hidden || !heldWahl.hidden || !teamBild.hidden) return;
+    if (kampfAn || !evo.hidden || !wahl.hidden || !heldWahl.hidden || !teamBild.hidden) return;
     if (rede) return weiter();
     if (ich.t < 1) return;
     const [a, b] = DIR[ich.dir], o = wasDa(ich.x + a, ich.y + b); if (!o) return;
     if (o.partner) { er.jubel = zeit; er.dir = zuMir(); }
     if (o.id === 'linde') lindeSpricht(o);
-    else if (o.team) trainerSpricht(o);
-    else if (o.tor && champion) reise('schnee');
-    else if (o.id === 'tara' || o.tor) taraSpricht();
+    else if (o.tor) reise('schnee');
     else if (o.heil && partnerId) sprich({ name: o.id === 'berghaus' ? 'Berg-Heilhaus' : 'Heilhaus', text: [team.length > 1 ? 'Willkommen! Wir kümmern uns um dein Team.' : `Willkommen! Wir kümmern uns um ${wer().name}.`, `Alle wieder topfit! Und du hast wieder ${MAX_BAELLE} Sparkbälle.`] }, heilen);
     else if (o.id === 'zuhause') sprich(o, ja => ja && oeffneHeld());
     else if (STARTER.includes(o) && !partnerId) sprich({ name: o.name, text: [...o.text, 'Dr. Linde vor dem Labor kann dir mehr erzählen.'] });
     else sprich(o);
     const l = leute.find(l => l.id === o.id); if (l) { l.blick = { up: 'down', down: 'up', left: 'right', right: 'left' }[ich.dir]; l.bis = Infinity; rede.l = l; }
   }
-  function trainerSpricht(o) {
-    const name = trainerHeld(o.nr).name;
-    if (!partnerId) return sprich({ name, text: ['Ohne Partner kannst du nicht kämpfen. Geh zu Dr. Linde!'] });
-    if (besiegt.includes(o.nr)) return sprich({ name, text: o.nach });
-    sprich({ name, text: o.vor, frage: ['Kämpfen', 'Später'] }, ja => ja && begegnung({ ...o, name }));
-  }
-  function taraSpricht() {
-    const name = 'Tara';
-    if (!partnerId) return sprich({ name, text: ['Halt! Hinter diesem Tor liegt die Arena.', 'Ohne Partner darf ich dich nicht hineinlassen.'] });
-    sprich({ name, text: [champion ? 'Willkommen zurück, Champion! Das Publikum ruft schon deinen Namen.' : 'Willkommen vor der Arena! Die Gegner drinnen haben Level 11 bis 13. Trainiere vorher gut im hohen Gras.', 'In der Arena warten zwei Kämpfe hintereinander. Dazwischen heilen wir dein Team. Bereit?'], frage: ['In die Arena', 'Noch nicht'] }, ja => ja && arena());
-  }
-  // Durch das Arenator in den Schnee und zurück
+  // Durch das Bergtor in den Schnee und zurück
   async function reise(id) {
     if (kampfAn) return; kampfAn = true; loslassen(); const bl = $('#blende'), pause = ms => new Promise(ja => setTimeout(ja, ms));
     if (!ruhig) { bl.classList.add('reise'); await pause(420); }
     Object.assign(ich, ANKUNFT[id], { t: 1 }); ich.vx = ich.x; ich.vy = ich.y; ladeGebiet(); groesse(); stellePartner(); ruheSchritte = 5; sichern(); await pause(60); bl.classList.remove('reise'); kampfAn = false; ortPruefen();
-    if (id === 'schnee' && !gewesen) { gewesen = true; sichern(); sprich({ text: ['Hinter der Arena führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf den Frostgipfeln, Champion! Die wilden Sparks sind hier stärker als im Tal.', 'Das Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
-  }
-  async function arena() {
-    for (const t of TRAINER.filter(t => t.arena)) {
-      const name = trainerHeld(t.nr).name, letzter = t.nr === 4; for (const id of team) stand[id].kp = maxKP(artVon(id, stand[id]).werte, stand[id].lvl);
-      if (letzter) await new Promise(ja => sprich({ name: 'Tara', text: ['Was für ein Kampf! Dein Team ist wieder fit.', `Jetzt kommt das Finale gegen ${name}. Und zwar mit drei entwickelten Sparks!`] }, ja));
-      if (await begegnung({ ...t, name }) !== 'sieg') return;
-    }
-    champion = true; sichern(); zeigePokal(); // danach ist das Tor offen
+    if (id === 'schnee' && !gewesen) { gewesen = true; sichern(); sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das Berg-Heilhaus mit dem Herz findest du gleich rechts oben am Weg.'] }); }
   }
   function lindeSpricht(o) {
     if (!partnerId) return sprich(o, oeffneWahl);
@@ -267,9 +244,8 @@ bilderBereit.then(() => {
     if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
     const lage = { team, stand, baelle, x: ich.x, y: ich.y, trainer: t }, e = await kaempfe(lage); baelle = lage.baelle; kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
     if (e === 'niederlage') { const h = HAEUSER.find(h => h.heil && gebietVon(h.y) === gebiet), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser. Alle acht Typen findest du in deinem Team-Bild.'] }); }
-    if (e === 'sieg' && t && !t.arena) { besiegt.push(t.nr); sprich({ name: t.name, text: t.sieg }); }
     if (e === 'gefangen') { const n = team.length - 1; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle wilden Sparks gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} wilden Sparks. Tippe oben links, um dein Team zu sehen. Dort suchst du auch aus, wer mit dir läuft.`] }); }
-    sichern(); zeigeAbzeichen(); if (e !== 'niederlage' && !t?.arena) pruefeEntwicklung(); return e;
+    sichern(); zeigeAbzeichen(); if (e !== 'niederlage') pruefeEntwicklung(); return e;
   }
   // Entwicklung: fragt nach dem Kampf, wenn das Level reicht. Wer ablehnt, wird beim nächsten Level wieder gefragt.
   const evo = $('#evo');
@@ -287,14 +263,6 @@ bilderBereit.then(() => {
     evo.classList.add('tausch', 'blitz'); await pause(420); evo.classList.remove('hell'); evo.classList.add('fertig'); tx.textContent = `Dein ${alt.name} ist jetzt ${neu.name}!`; zeigeAbzeichen(); er.jubel = zeit; await pause(700); $('#evozu').hidden = false; $('#evozu').focus({ preventScroll: true });
   }
   $('#evozu').addEventListener('click', () => { evo.hidden = true; document.activeElement?.blur(); funken(er.x + .5, er.y + .3); });
-  // Siegerehrung mit Konfetti
-  const pokal = $('#pokal');
-  function zeigePokal() {
-    loslassen(); $('#pokal p').textContent = `${HELDEN.find(h => h.id === ich.held)?.name || 'Du'} und das Team haben die Arena gewonnen!`; $('#pteam').innerHTML = team.map(id => artVon(id, stand[id])).map(s => `<img src="bilder/${s.id}.webp" alt="${s.name}">`).join(''); pokal.hidden = false; $('#pzu').focus({ preventScroll: true });
-    if (ruhig) return; const c = $('#konfetti'), q = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight; const t = Array.from({ length: 130 }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height, v: 90 + Math.random() * 150, r: Math.random() * 6, f: ['#3454c4', '#35c4d7', '#ef7a5f', '#ffffff', '#5bb53a'][(Math.random() * 5) | 0] })); let a = performance.now();
-    (function bild(n) { if (pokal.hidden) return; const d = Math.min(.05, (n - a) / 1000); a = n; q.clearRect(0, 0, c.width, c.height); for (const k of t) { k.y += k.v * d; k.r += d * 4; if (k.y > c.height + 20) k.y = -20; q.save(); q.translate(k.x + Math.sin(k.r) * 14, k.y); q.rotate(k.r); q.fillStyle = k.f; q.fillRect(-6, -4, 12, 8); q.restore(); } requestAnimationFrame(bild); })(a);
-  }
-  $('#pzu').addEventListener('click', () => { pokal.hidden = true; document.activeElement?.blur(); if (!gewesen) sprich({ name: 'Tara', text: ['Herzlichen Glückwunsch, Champion!', 'Das große Tor steht dir jetzt offen. Dahinter führt ein Pfad hinauf in den Schnee. Lauf einfach hinein!'] }); });
   const wackeln = new Map(), blaetter = [];
   const sterne = [];
   function funken(x, y) { if (!ruhig) for (let i = 0; i < 18; i++) { const w = i / 18 * 6.28; sterne.push({ x, y, a: Math.cos(w) * (1.2 + Math.random()), b: Math.sin(w) * (1.2 + Math.random()), t: 0 }); } }
@@ -316,7 +284,7 @@ bilderBereit.then(() => {
       if (!d) { if (ziel && !rede) { const z = ziel; halt(); if (z.dir) { ich.dir = z.dir; aktion(); } } return; }
       { const [a, b] = DIR[d], n = d === daumen && neben && DIR[neben]; if (n && !frei(ich.x + a, ich.y + b) && !wasIst(ich.x + a, ich.y + b) && frei(ich.x + n[0], ich.y + n[1])) d = neben; } // an Ecken entlang rutschen
       if (d !== ich.dir) { ich.dir = d; gedreht = zeit; }
-      const [a, b] = DIR[d]; if (!frei(ich.x + a, ich.y + b)) { halt(); if (champion && KARTE[ich.y + b]?.[ich.x + a] === 'G') reise('schnee'); return; }
+      const [a, b] = DIR[d]; if (!frei(ich.x + a, ich.y + b)) { halt(); if (KARTE[ich.y + b]?.[ich.x + a] === 'G') reise('schnee'); return; }
       if (gesperrt(ich.x + a, ich.y + b) && ich.y > ich.y + b) { loslassen(); sprich({ name: 'Dr. Linde', text: ['Warte! Ohne Partner ist es im hohen Gras zu gefährlich.', 'Komm zuerst zu mir vor das Labor im Dorf.'] }); return; }
       if (ich.steht && !route.length && zeit - gedreht < 90) return; // kurzer Tipp dreht nur um
       er.ax = er.x; er.ay = er.y; er.x = ich.x; er.y = ich.y; er.schritt++; { const x = er.x - er.ax, y = er.y - er.ay; if (x || y) er.dir = x ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; }
@@ -355,7 +323,6 @@ bilderBereit.then(() => {
       dinge.push([y + .84, () => kleinerSpark(g, wer().id, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);
     }
     for (const l of leute) { if (zeit > (l.bis ?? 0)) { l.blick = l.dir; if (Math.random() < .5) l.blick = ['left', 'right', 'down', l.dir][(Math.random() * 4) | 0]; l.bis = zeit + 1800 + Math.random() * 3000; } dinge.push([l.y + .85, () => { if (l.id === 'bruno' && l.blick === 'up') { g.beginPath(); g.moveTo(l.x + .7, l.y + .3); g.lineTo(l.x + 1.05, l.y - .75); g.strokeStyle = '#6b4a30'; g.lineWidth = .05; g.stroke(); g.beginPath(); g.moveTo(l.x + 1.05, l.y - .75); g.lineTo(l.x + 1.05, l.y - .35); g.strokeStyle = '#ffffffb0'; g.lineWidth = .015; g.stroke(); ell(g, l.x + 1.05, l.y - .33, .05, .05); malt(g, '#e8705a', INK, .015); } figur(g, l.x + .5, l.y + .85, l.id, l.blick, 0); }]); }
-    for (const t of DRAUSSEN) { const im = rede?.o.nr === t.nr || (Math.abs(ich.x - t.x) + Math.abs(ich.y - t.y) < 4), dx = ich.x - t.x, dy = ich.y - t.y, blick = im && (dx || dy) ? Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up' : t.dir; dinge.push([t.y + .85, () => { figur(g, t.x + .5, t.y + .85, trainerHeld(t.nr).id, blick, 0); if (partnerId && !besiegt.includes(t.nr) && !rede && Math.abs(ich.x - t.x) + Math.abs(ich.y - t.y) > 1) { const x = t.x + .5, y = t.y - 1.02 + (ruhig ? 0 : Math.sin(zeit / 220) * .06); rund(g, x - .15, y - .4, .3, .46, .1); malt(g, '#ef7a5f', INK, .035); g.beginPath(); g.moveTo(x, y - .31); g.lineTo(x, y - .15); malt(g, null, INK, .065); ell(g, x, y - .04, .035, .035); malt(g, INK, null); } }]); }
     const phase = ich.t < 1 ? Math.sin(ich.t * Math.PI) * (ich.schritt % 2 ? 1 : -1) : 0;
     dinge.push([ich.vy + .86, () => figur(g, ich.vx + .5, ich.vy + .85, 'held', ich.dir, phase)]);
     dinge.sort((a, b) => a[0] - b[0]); for (const d of dinge) d[1]();
@@ -364,7 +331,7 @@ bilderBereit.then(() => {
     if (gebiet.id === 'schnee' && !ruhig) { g.fillStyle = '#fff'; g.strokeStyle = '#7fa6cf90'; g.lineWidth = .012; for (let i = 0; i < 60; i++) { const a = zufallBei(i, 3), r = .03 + a * .04, v = .5 + a * .7, h = bh + 1, w = bw + 1, y = ((zufallBei(i, 7) * h + zeit / 1000 * v - oy) % h + h) % h, x = ((zufallBei(i, 11) * w + Math.sin(zeit / 1700 + i) * .35 - ox) % w + w) % w; ell(g, ox + x - .5, oy + y - .5, r, r); g.fill(); g.stroke(); } }
     if (!partnerId && !rede) { const l = LEUTE[0], x = l.x + .5, y = l.y - .78 + (ruhig ? 0 : Math.sin(zeit / 220) * .07); rund(g, x - .16, y - .42, .32, .5, .1); malt(g, '#f2c14e', INK, .035); g.beginPath(); g.moveTo(x, y - .32); g.lineTo(x, y - .14); malt(g, null, INK, .07); ell(g, x, y - .02, .038, .038); malt(g, INK, null); }
     // Hinweis über ansprechbaren Dingen
-    if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) || o.team ? .95 : o.teil === 'schneemann' || o.teil === 'laterne' ? .75 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); rund(g, x - .24, y - .34, .48, .36, .12); malt(g, '#fffaf0', INK, .03); for (const k of [-.11, 0, .11]) { ell(g, x + k, y - .16, .032, .032); malt(g, INK, null); } } } else $('#aktion').classList.toggle('an', !!rede);
+    if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .95 : o.teil === 'schneemann' || o.teil === 'laterne' ? .75 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); rund(g, x - .24, y - .34, .48, .36, .12); malt(g, '#fffaf0', INK, .03); for (const k of [-.11, 0, .11]) { ell(g, x + k, y - .16, .032, .032); malt(g, INK, null); } } } else $('#aktion').classList.toggle('an', !!rede);
   }
   let vor = 0, langsam = 0, gezaehlt = 0; const feldKampf = $('#kampf');
   function bildlauf(t) {

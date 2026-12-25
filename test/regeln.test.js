@@ -55,14 +55,6 @@ test('auch gefangene Monster können Kämpfe gewinnen', () => {
   for (const s of R.WILDE) { const z = zufall(7); let g = 0; for (let i = 0; i < 1500; i++) g += kampf(s, R.neuerStand(s), 16, z).sieg; console.log(s.name, 'Siege', (g / 15).toFixed(1) + '%'); assert.ok(g / 1500 > .8, s.name + g); }
 });
 
-test('Trainer und Arena sind mit passendem Team zu schaffen, aber nicht geschenkt', () => {
-  const { TRAINER } = require('../welt/karte.js'), z = zufall(5);
-  // Team: Starter und zwei gefangene, alle etwa so stark wie das stärkste Monster des Trainers
-  const spiele = (t, s, l, d = 0) => { const eigen = l + 1 - d, f = R.FORMEN[s.id][eigen >= 16 ? 2 : eigen >= 9 ? 1 : 0], ich = [[f ? f.id : s.id, eigen], ['bubbletoad', l - 1 - d], ['embermoth', l - 1 - d]].map(([id, n]) => R.kaempfer(R.artVon(id), n, null, R.ATTACKEN[id])), er = t.team.map(([id, n]) => R.trainerMonster(id, n)); let r = 0;
-    while (ich.length && er.length && r++ < 300) { let a = ich[0], b = er[0]; const x = R.wirkung(a.el, b.el) < 1 ? a.att[0] : a.att[1], y = R.wildWahl(b, a, z); runde(a, b, x, y, z); if (a.kp <= 0) ich.shift(); if (b.kp <= 0) er.shift(); } return er.length === 0; };
-  for (const t of TRAINER) { const l = Math.max(...t.team.map(x => x[1])), q = STARTER.map(s => { let g = 0; for (let i = 0; i < 800; i++) g += spiele(t, s, l); return g / 800; }); const k = STARTER.map(s => { let g = 0; for (let i = 0; i < 400; i++) g += spiele(t, s, l, 3); return g / 400; }); console.log('Trainer', t.nr + 1, 'Siege', q.map(x => (x * 100).toFixed(0) + '%').join(' '), '· drei Level schwächer', k.map(x => (x * 100).toFixed(0) + '%').join(' ')); assert.ok(Math.min(...q) > .7, 'Trainer ' + t.nr); }
-});
-
 test('Trainer nutzen den großen Angriff ab und zu, wilde Sparks nie', () => {
   const z = zufall(9), ich = R.kaempfer(R.artVon('mudpup'), 12, null, R.ATTACKEN.mudpup), anteil = (g, von = ich) => { let n = 0; for (let i = 0; i < 4000; i++) n += R.wildWahl(g, von, z) === g.att[2]; return n / 4000; };
   for (let i = 0; i < 300; i++) { const w = R.wildesMonster(5, z); assert.equal(w.att.length, 2); assert.ok(w.att.includes(R.wildWahl(w, ich, z))); }

@@ -1,5 +1,5 @@
 // Karte beider Gebiete, ohne Anzeige. Läuft im Browser und in Node (Tests).
-// Die Gebiete liegen in KARTE untereinander. Zu Fuß sind sie getrennt, durch das Arenator geht es hin und zurück.
+// Die Gebiete liegen in KARTE untereinander. Zu Fuß sind sie getrennt, durch das Bergtor geht es hin und zurück.
 const KW = 30, KH = 82;
 const GEBIETE = [{ id: 'gruen', von: 0, bis: 44 }, { id: 'schnee', von: 44, bis: 82 }], NORD = GEBIETE[1].von;
 const gebietVon = y => y < NORD ? GEBIETE[0] : GEBIETE[1];
@@ -25,19 +25,13 @@ const LEUTE = [
   { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Sparks.', 'Tidrake, Lavimp und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },
   { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden liegt die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
   { id: 'bruno', name: 'Bruno', x: 8, y: 11, dir: 'up', text: ['Pssst! Du verscheuchst mir die Fische.', 'Im Silberbach glitzert es manchmal blau. Ob das ein Wasser-Spark ist?'] },
-  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Hinter diesem Tor liegt die Arena.'] },
+  { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Hinter dem Bergtor führt ein Pfad hinauf in den Schnee, zu den Frostgipfeln.', 'Die wilden Sparks dort haben Level 10 bis 12. Trainiere vorher gut im hohen Gras!', 'Wenn du so weit bist, lauf einfach in das Tor hinein.'] },
 ];
-// Trainer: Aussehen und Namen bekommen sie von den Helden, die man nicht spielt (der Reihe nach). Alle mit arena: true warten in der Arena, andere stehen draußen auf ihrem Feld (gerade niemand).
-const TRAINER = [
-  { nr: 3, arena: true, team: [['pebbladillo', 11], ['coalchick', 11], ['mosskit', 11]] },
-  { nr: 4, arena: true, team: [['surgedrake', 12], ['cragoblin', 12], ['snapthorn', 13]] },
-];
-const DRAUSSEN = TRAINER.filter(t => !t.arena);
 const SCHILDER = [
   { x: 13, y: 24, text: ['Norden: Raschelwiese und Silberbach', 'Süden: Dorf Lichtenau'] },
   { x: 18, y: 31 - 1, text: ['Labor von Dr. Linde'] },
   { x: 11, y: 12, text: ['Silberbach. Bitte nicht vom Steg springen!'] },
-  { x: 17, y: NORD + 32, text: ['Willkommen auf den Frostgipfeln!', 'Norden: Spiegelsee und Kristallhöhle', 'Süden: zurück zum Arenator'] },
+  { x: 17, y: NORD + 32, text: ['Willkommen auf den Frostgipfeln!', 'Norden: Spiegelsee und Kristallhöhle', 'Süden: zurück zum Bergtor'] },
   { x: 13, y: NORD + 17, text: ['Spiegelsee. Das Eis ist dünn, bitte nicht betreten!'] },
   { x: 20, y: NORD + 9, text: ['Kristallhöhle. Achtung, Eiszapfen!'] },
   { x: 12, y: NORD + 27, teil: 'schneemann', text: ['Der Schneemann lächelt dich an.', 'War seine Nase vorhin nicht auf der anderen Seite?'] },
@@ -52,7 +46,7 @@ const STARTER = [
     text: ['Chompetal gähnt. Seine Schnappblüte schnappt nach einer Mücke.'], partner: ['Chompetal streckt sich gemütlich in der Sonne.', 'Die Schnappblüte zupft an deinem Rucksack. Riecht es da nach Kuchen?', 'Chompetal schnuppert an einer Blume.'] },
 ];
 const ORTE = [
-  { bis: 7, name: 'Vor dem Arenator' }, { bis: 11, name: 'Silberbach' }, { bis: 22, name: 'Raschelwiese' }, { bis: NORD - 1, name: 'Dorf Lichtenau' },
+  { bis: 7, name: 'Vor dem Bergtor' }, { bis: 11, name: 'Silberbach' }, { bis: 22, name: 'Raschelwiese' }, { bis: NORD - 1, name: 'Dorf Lichtenau' },
   { bis: NORD + 9, name: 'Kristallhöhle' }, { bis: NORD + 22, name: 'Spiegelsee' }, { bis: 999, name: 'Frostgipfel' },
 ];
 
@@ -109,10 +103,10 @@ const aufWiese = () => STARTER.filter(s => s.id !== partnerId);
 // Ohne Partner geht es am Zaun nicht weiter nach Norden
 const gesperrt = (x, y) => !partnerId && y === 22 && KARTE[y][x] !== 'T';
 const amOrt = (liste, x, y) => liste.find(o => o.x === x && o.y === y);
-const frei = (x, y) => x >= 0 && y >= 0 && x < KW && y < KH - 1 && '.#B w*A'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, DRAUSSEN, aufWiese()].some(l => amOrt(l, x, y));
+const frei = (x, y) => x >= 0 && y >= 0 && x < KW && y < KH - 1 && '.#B w*A'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, aufWiese()].some(l => amOrt(l, x, y));
 // Was steht auf diesem Feld zum Ansprechen?
 function wasIst(x, y) {
-  const o = amOrt(LEUTE, x, y) || amOrt(aufWiese(), x, y) || amOrt(SCHILDER, x, y) || amOrt(DRAUSSEN, x, y);
+  const o = amOrt(LEUTE, x, y) || amOrt(aufWiese(), x, y) || amOrt(SCHILDER, x, y);
   if (o) return o;
   const h = HAEUSER.find(h => tuer(h).x === x && tuer(h).y === y);
   if (h) return h;
@@ -120,4 +114,4 @@ function wasIst(x, y) {
   if (KARTE[y]?.[x] === '~') return { text: [y < NORD ? 'Das Wasser ist klar und kalt.' : 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.'] };
 }
 const ortVon = y => ORTE.find(o => y <= o.bis).name;
-if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, ANKUNFT, gebietVon, TRAINER, DRAUSSEN, HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
+if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, ANKUNFT, gebietVon, HELDEN, KW, KH, KARTE, HAEUSER, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, setzePartner, aufWiese, gesperrt };
