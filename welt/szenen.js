@@ -11,7 +11,7 @@ const ortFuer = (x, y) => {
 const zeitFuer = z => { const r = z(); return r < .6 ? 'tag' : r < .8 ? 'abend' : 'nacht'; };
 {
   const TON = { tag: null, abend: '#ffb98a', nacht: '#4a63ad' }, HIMMEL = { tag: ['#58b8f0', '#a9dff7', '#eafaf2'], abend: ['#5a4a9a', '#e8697a', '#ffb36a', '#ffe3a0'], nacht: ['#0d1440', '#22357a', '#3f6aa0'] };
-  const LICHT = { feuer: '#ffb347', wasser: '#7fd4ff', pflanze: '#c8ff9a', erde: '#e8c08a', stein: '#d8dce0', insekt: '#e4f07a', blitz: '#fff07a', wind: '#d0fff8' };
+  const LICHT = { feuer: '#ffb347', wasser: '#7fd4ff', pflanze: '#c8ff9a', erde: '#e8c08a', stein: '#d8dce0', insekt: '#e4f07a', blitz: '#fff07a', wind: '#d0fff8', eis: '#dff6ff' };
   // o: w, h Bildgröße; hf Höhe über der Knopfkarte; m, mi Größe von Gegner und eigenem Monster; wild, ich: Fußpunkte; el, elw: Typen; saat: gleiches Bild beim Drehen des Handys
   globalThis.maleSzene = (art, zeit, hinten, vorne, o) => {
     const { w, h, hf, m, mi, wild, ich } = o, d = Math.min(devicePixelRatio || 1, 2), z = rnd(o.saat), e = Math.max(m / 270, .5);

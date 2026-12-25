@@ -72,16 +72,16 @@ test('Starter entwickeln sich mit Level 9 und 16, der Stand bleibt lesbar', () =
   for (const s of [...STARTER, ...R.WILDE]) { const f = R.FORMEN[s.id]; assert.equal(f.length, 3, s.id); assert.ok(f[1].ab < f[2].ab && f[2].ab <= 20 && f[1].stufe === 1 && f[2].stufe === 2, s.id); }
 });
 
-test('acht Typen: jeder ist gegen zwei stark, nie in beide Richtungen, jeder hat Gegner', () => {
-  const t = Object.keys(R.SCHLAEGT); assert.equal(t.length, 8);
-  for (const a of t) { assert.equal(R.SCHLAEGT[a].length, 2); assert.ok(R.ELEMENTE[a]); assert.ok(t.some(b => R.SCHLAEGT[b].includes(a)), a); for (const b of R.SCHLAEGT[a]) { assert.ok(!R.SCHLAEGT[b].includes(a), a + b); assert.ok(R.wirkung(a, b) > 1 && R.wirkung(b, a) < 1); } }
+test('neun Typen: jeder ist gegen zwei oder drei stark, nie in beide Richtungen, jeder hat Gegner', () => {
+  const t = Object.keys(R.SCHLAEGT); assert.equal(t.length, 9);
+  for (const a of t) { assert.ok([2, 3].includes(R.SCHLAEGT[a].length)); assert.ok(R.ELEMENTE[a]); assert.ok(t.some(b => R.SCHLAEGT[b].includes(a)), a); for (const b of R.SCHLAEGT[a]) { assert.ok(!R.SCHLAEGT[b].includes(a), a + b); assert.ok(R.wirkung(a, b) > 1 && R.wirkung(b, a) < 1); } }
 });
-test('42 Sparks, alle mit Attacken, Bildern, Sprüchen und einer Stufe', () => {
-  const alle = [...STARTER, ...R.WILDE, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.equal(alle.length, 42); assert.equal(new Set(alle.map(s => s.id)).size, 42);
+test('57 Sparks, alle mit Attacken, Bildern, Sprüchen und einer Stufe', () => {
+  const alle = [...STARTER, ...R.WILDE, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.equal(alle.length, 57); assert.equal(new Set(alle.map(s => s.id)).size, 57);
   for (const s of alle) { assert.equal(R.ATTACKEN[s.id].length, 4, s.id); assert.equal(s.partner.length, 3, s.id); assert.ok(R.stufeVon(s.id), s.id); assert.ok(R.ELEMENTE[s.el]); for (const t of ['', '-hinten', '-lauf']) assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', s.id + t + '.webp')), s.id + t); }
 });
 test('Seltene kommen seltener und sind schwerer zu fangen', () => {
-  const z = zufall(3), n = {}; for (let i = 0; i < 40000; i++) { const w = R.wilderFund(z); n[w.id] = (n[w.id] || 0) + 1 / 40000; } assert.equal(Object.keys(n).length, R.WILDE.length); console.log(Object.entries(n).map(([k, v]) => k + ' ' + (v * 100).toFixed(1) + '%').join(' '));
+  const z = zufall(3), n = {}; for (let i = 0; i < 40000; i++) { const w = R.wilderFund(z); n[w.id] = (n[w.id] || 0) + 1 / 40000; } assert.equal(Object.keys(n).length, R.WILDE.filter(w => !w.ort).length); console.log(Object.entries(n).map(([k, v]) => k + ' ' + (v * 100).toFixed(1) + '%').join(' '));
   assert.ok(n.leafhog > n.mosskit * 1.5 && n.mosskit > n.galewisp * 1.3); const w = id => ({ id, kp: 5, max: 10, lvl: 5 }); assert.ok(R.fangChance(w('leafhog')) > R.fangChance(w('mosskit')) && R.fangChance(w('mosskit')) > R.fangChance(w('embermoth')));
 });
 test('auch wilde Sparks entwickeln sich', () => {
@@ -89,13 +89,13 @@ test('auch wilde Sparks entwickeln sich', () => {
 });
 
 test('jede Entwicklung ist beim Mitlaufen deutlich größer als die Form davor', () => {
-  const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 42);
+  const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 57);
   for (const [id, f] of Object.entries(R.FORMEN)) { let v = G[id][0]; assert.ok(v < 1.35, id); for (const x of f.filter(Boolean)) { assert.ok(G[x.id][0] > v * 1.3, x.id); v = G[x.id][0]; } }
 });
 
 const alleAttacken = () => { const m = new Map(); for (const l of Object.values(R.ATTACKEN)) for (const a of l) if (!m.has(a.name)) m.set(a.name, a); return [...m.values()]; };
 test('jede Attacke hat eine eigene Wirkung, eigene Texte und eine eigene Animation', () => {
-  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 68);
+  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 88);
   for (const { name, el, staerke, trifft, kurz, text, mal, effekt, ...rest } of alle) { const k = (staerke ? 'Angriff ' : 'Hilfe ') + JSON.stringify(rest, (_, v) => typeof v === 'number' ? Math.sign(v) : v); // auch nur andere Zahlen zählen als dasselbe
     assert.ok(!sig.has(k), `${name} macht dasselbe wie ${sig.get(k)}: ${k}`); sig.set(k, name); assert.ok(Object.keys(rest).length, name); assert.ok(kurz && kurz.length <= 27 && text, name); assert.ok(!txt.has(text) && !txt.has(kurz), name); txt.add(text); txt.add(kurz); const m = fx.match(new RegExp(`\\n    '?${name}'?: \\{ (?:t: '(\\w+)', )?b: \\[(.*?)\\], async ${staerke ? 'f' : 'h'}\\(`)); assert.ok(m, 'keine Animation: ' + name); for (const n of [m[1], ...(m[2].match(/\w+/g) || [])]) if (n) assert.ok(fs.existsSync(path.join(__dirname, `../welt/bilder/fx-${n}.webp`)), name + ' ohne Bild ' + n); }
 });
@@ -114,4 +114,14 @@ test('Zustände: Schlaf kostet eine Runde, Laden trifft danach, Schutzhaus block
   a = neu('mosskit'); a.zustand.schlaf = 2; assert.ok(R.zwang(a).pause); assert.equal(R.vorZug(a, f).darf, false); assert.equal(R.zwang(a), null); assert.equal(R.vorZug(a, f).darf, true); assert.deepEqual(a.zustand, {});
   a = neu('swirlsnail'); b = neu('leafhog'); R.fuehreAus(a.att[3], a, b, f); assert.equal(R.fuehreAus(b.att[1], b, a, f).art, 'daneben'); assert.equal(R.fuehreAus(b.att[1], b, a, f).art, 'treffer'); R.fuehreAus(a.att[3], a, b, f); const c = neu('chompetal'); assert.equal(R.fuehreAus(c.att[1], c, a, f).art, 'treffer');
   a = neu('lavimp'); a.zustand.brand = 3; a.kraft = 2; R.frisch(a); assert.equal(a.kraft, 0); assert.equal(a.zustand.brand, 3); assert.ok(R.zuerst(neu('pebbladillo'), neu('fizzferret'), f, null, { zuletzt: true }) && R.zuerst(neu('pebbladillo'), neu('fizzferret'), f, { zuerst: true }));
+});
+
+test('Wasser- und Eis-Sparks leben nur am Uferweg und im Schnee, dort aber oft', () => {
+  const z = zufall(5), K = require('../welt/karte.js'); for (const g of K.GEBIETE) { assert.equal(R.gebietBei(g.von), g.id); assert.equal(R.gebietBei(g.bis - 1), g.id); }
+  for (const [y, ort] of [[16, 'gruen'], [60, 'schnee'], [110, 'weite'], [165, 'see']]) { const n = {}; for (let i = 0; i < 20000; i++) { const w = R.wildesMonster(y, z); n[w.id] = (n[w.id] || 0) + 1 / 20000; }
+    const da = R.WILDE.filter(w => !w.ort || w.ort === ort); assert.deepEqual(Object.keys(n).sort(), da.map(w => w.id).sort()); console.log(ort, da.filter(w => w.ort).map(w => w.id + ' ' + (n[w.id] * 100).toFixed(1) + '%').join(' ')); for (const w of da) if (w.ort) assert.ok(n[w.id] > .05, w.id); }
+});
+test('Frieren macht Angriffe schwächer, geht vorbei und trifft keine Eis-Sparks', () => {
+  const neu = id => R.kaempfer(R.artVon(id), 12, null, R.ATTACKEN[id]), f = () => .5; let a = neu('mudpup'), b = neu('mudpup'); const v = R.fuehreAus(a.att[0], a, b, f).wert; a = neu('mudpup'); b = neu('mudpup'); a.zustand.frost = 3; assert.ok(R.fuehreAus(a.att[0], a, b, f).wert < v);
+  for (let i = 0; i < 3; i++) R.rundenEnde(a); assert.deepEqual(a.zustand, {}); const h = neu('frostbun'), e = neu('shagling'), m = neu('mudpup'), oft = () => .1; R.fuehreAus(h.att[1], h, e, oft); assert.equal(e.zustand.frost, undefined); R.fuehreAus(h.att[1], h, m, oft); assert.equal(m.zustand.frost, 3);
 });
