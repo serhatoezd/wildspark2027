@@ -318,11 +318,10 @@ bilderBereit.then(() => {
   // Namensschilder über den Häusern und Wegweiser am Bildrand zu den wichtigen Häusern im selben Ort
   function zeichneSchilder(kx, ky) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const puls = ruhig ? .3 : .5 + Math.sin(zeit / 420) * .5, rand = [], belegt = [];
-    for (const { o: h, x, y, w, rand: saum = 0, haus: hoehe } of haus) {
+    for (const { o: h, x, y, w, rand: saum = 0 } of haus) {
       const sx = (x + w / 2 - kx) * F, oben = (y + saum - ky) * F, tx = (tuer(h).x + .5 - kx) * F, ty = (tuer(h).y - ky) * F;
-      // Beim Center hängt das Schild unter dem großen Zeichen am Dach, sonst über dem Haus
-      const dran = hoehe && oben + hoehe * .56 * F > 128, sy = dran ? oben + hoehe * .56 * F : Math.min(Math.max(oben + 8, 46), ty - .75 * F), da = sx + w * F / 2 > 60 && sx - w * F / 2 < B - 60 && sy > 40 && oben < H && !(hoehe && !dran && sx < 330);
-      if (da) belegt.push(maleHausSchild(g, h, sx, sy, puls, B, dran));
+      const sy = Math.min(Math.max(oben + 8, 46), ty - .75 * F), da = sx + w * F / 2 > 60 && sx - w * F / 2 < B - 60 && sy > 40 && oben < H;
+      if (da) belegt.push(maleHausSchild(g, h, sx, sy, puls, B));
       if (!hausArt(h) || rede || (da && sy < H - 20) || ortVon(tuer(h).y).name !== ortVon(ich.y).name || (tx > 24 && tx < B - 24 && ty > 0 && ty < H - 20)) continue;
       const rechts = tx > B / 2; rand.push({ h, rechts, tx, ty, x: rechts ? B - 38 : 38, y: Math.max(172, Math.min(H * .56, ty)) });
     }
