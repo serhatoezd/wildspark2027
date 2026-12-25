@@ -1,170 +1,144 @@
-"""Malt die Häuser als Pixelbilder: vorne die Wand, darüber das Dach schräg von oben. 32 Punkte sind ein Feld."""
+"""Baut die Häuser als kleine 3D-Körper und malt sie schräg von oben, 16 Punkte je Feld.
+Achsen in Punkten: x nach rechts, h nach oben, t nach hinten. Türen liegen in der Mitte der Vorderseite."""
 import numpy as np, random
 from PIL import Image
-F=32
-def f(h,k=0):
-    c=np.array([int(h[i:i+2],16) for i in (1,3,5)],float);c=c+(255-c)*k if k>0 else c*(1+k);return tuple(int(round(x)) for x in c)
-class Bild:
-    def __init__(s,w,h):s.w,s.h=w,h;s.a=np.zeros((h,w,4),'uint8');s.l=np.zeros((h,w,4),'uint8');s.z=random.Random(5)
-    def r(s,x,y,w,h,q,ziel=None):
-        x,y,w,h=map(round,(x,y,w,h));(s.a if ziel is None else ziel)[max(0,y):max(0,y+h),max(0,x):max(0,x+w)]=(*(f(q) if isinstance(q,str) else q),255)
-    def p(s,x,y,q):
-        if 0<=x<s.w and 0<=y<s.h:s.a[y,x]=(*(f(q) if isinstance(q,str) else q),255)
+f=lambda h,k=0:tuple(int(round(c+(255-c)*k if k>0 else c*(1+k))) for c in (int(h[i:i+2],16) for i in (1,3,5)))
+HOCH=.86;KIPP=-.13 # wie stark Höhe im Bild zählt und wie weit sich Häuser nach links neigen (dadurch sieht man rechts die Seitenwand)
+class Tex:
+    """Kleine Fläche zum Bemalen, l ist das Licht am Abend"""
+    def __init__(s,w,h,q='#ffffff'):s.w,s.h=int(round(w)),int(round(h));s.a=np.zeros((s.h,s.w,4),'uint8');s.l=np.zeros((s.h,s.w,4),'uint8');s.r(0,0,s.w,s.h,q)
+    def r(s,x,y,w,h,q,l=None):
+        x,y,w,h=(int(round(v)) for v in (x,y,w,h));z=(slice(max(0,y),max(0,y+h)),slice(max(0,x),max(0,x+w)));s.a[z]=(*(f(q) if isinstance(q,str) else q),255)
+        if l:s.l[z]=(*f(l),255)
     def bild(s,im,x,y):
-        i=Image.fromarray(s.a);i.paste(im,(round(x),round(y)),im);s.a=np.array(i)
+        i=Image.fromarray(s.a);i.alpha_composite(im,(int(x),int(y)));s.a=np.array(i);m=np.asarray(im)[...,3]>0;s.l[int(y):int(y)+im.height,int(x):int(x)+im.width][m]=np.asarray(im)[m]
+class Szene:
+    def __init__(s,w,h,x0,y0):s.a=np.zeros((h,w,4),'uint8');s.l=np.zeros((h,w,4),'uint8');s.x0,s.y0=x0,y0
+    def ort(s,x,h,t):return np.array([s.x0+x+h*KIPP,s.y0-t-h*HOCH])
+    def flaeche(s,A,B,C,tex,licht=0,maske=None):
+        """Rechteck: A oben links, B oben rechts, C unten links (je x,h,t)"""
+        P,U,V=s.ort(*A),s.ort(*B)-s.ort(*A),s.ort(*C)-s.ort(*A);D=U[0]*V[1]-U[1]*V[0]
+        if abs(D)<1:return
+        Y,X=np.mgrid[0:s.a.shape[0],0:s.a.shape[1]];X=X+.5-P[0];Y=Y+.5-P[1];u=(X*V[1]-Y*V[0])/D;v=(Y*U[0]-X*U[1])/D
+        m=(u>=0)&(u<1)&(v>=0)&(v<1)
+        if maske:m&=maske(u,v)
+        i,j=(v[m]*tex.h).astype(int),(u[m]*tex.w).astype(int);q=tex.a[i,j].astype(float);q[:,:3]=q[:,:3]+(255-q[:,:3])*licht if licht>0 else q[:,:3]*(1+licht)
+        ok=q[:,3]>0;ys,xs=np.nonzero(m);s.a[ys[ok],xs[ok]]=q[ok].round().astype('uint8');s.l[ys[ok],xs[ok]]=tex.l[i[ok],j[ok]]
     def fertig(s):
         from scipy import ndimage as nd
-        v=s.a[...,3]>0;e=v&~nd.binary_erosion(v);s.a[e,:3]=(s.a[e,:3]*.35+np.array([22,18,32])*.65).astype('uint8');return Image.fromarray(s.a),Image.fromarray(s.l)
-INK='#33262e'
-def ziegel(b,farbe,art,u,v,licht,z):
-    """Farbe eines Dachpunkts. u läuft an der Traufe entlang, v vom First nach unten"""
-    if art=='stroh':
-        k=((u*7+v//5*13)%11)/11;c=-.16 if v%9==8 else .16 if v%9==0 else (k-.5)*.22;return f(farbe,max(-.6,min(.6,c+licht)))
-    R=8;reihe=v//R;t=v%R;q=(u+(reihe%2)*5)%10;ton=[-.07,0,0,.07,0][(u+(reihe%2)*5)//10*7%5 if True else 0]
-    c=ton+(.26 if t==0 else -.34 if t==R-1 else -.14 if t==R-2 else 0)+(-.2 if q==9 and t>0 else .1 if q==0 and t<R-2 else 0);return f(farbe,max(-.7,min(.7,c+licht)))
-def schnee_ueber(b,x,y,tiefe):return y<tiefe
-def walm(b,x0,x1,y0,y1,dach,art='ziegel',k=None,schnee=0):
-    """Walmdach: x0..x1 an der Traufe (y1), First bei y0"""
-    H=y1-y0;k=k or int(H*.55);n=[b.z.randint(0,3) for _ in range(b.w)]
-    for y in range(y0,y1):
-        v=y-y0;a=k*(1-v/H);l,r=x0+round(a),x1-round(a)
-        for x in range(x0,x1):
-            hl=x-x0;hr=x1-1-x
-            if x<l-0 and hl<k and v<H*(1-hl/k)*1 : continue
-            if x>=r and hr<k and v<H*(1-hr/k): continue
-            b.p(x,y,ziegel(b,dach,art,x-x0,v,.05 if v<3 else 0,None))
-    for y in range(y0,y1): # Seitenflächen: schmale Dreiecke links hell, rechts dunkel
-        v=y-y0;g=int(k*(1-v/H))
-        for s in (0,1):
-            for i in range(0,max(0,int(k*.5*v/H))+1):
-                x=x0+g+i if s==0 else x1-1-g-i;b.p(x,y,ziegel(b,dach,art,y-y0,int(k*.5)+i,.1 if s==0 else -.16,None))
-        gx=int(k*.5*v/H)+1
-        for x in (x0+g+gx,x1-1-g-gx):
-            b.p(x,y,f(dach,.3));b.p(x+(1 if x<(x0+x1)/2 else -1),y,f(dach,-.35))
-    b.r(x0+k-2,y0-2,x1-x0-2*k+4,4,f(dach,.32));b.r(x0+k-2,y0+2,x1-x0-2*k+4,1,f(dach,-.4))
-    for x in range(x0+k,x1-k,8):b.r(x,y0-2,1,4,f(dach,-.15))
-    if schnee:decke(b,x0,x1,y0,y1,schnee)
-    b.r(x0,y1-1,x1-x0,2,f(dach,.12));b.r(x0,y1+1,x1-x0,3,f(dach,-.45))
-def decke(b,x0,x1,y0,y1,anteil):
-    for x in range(x0,x1):
-        g=y0+(y1-y0)*anteil+4*np.sin(x*.21)+3*np.sin(x*.53+1)+((x//3*5)%3)
-        for y in range(y0-4,y1):
-            if b.a[y,x,3] and y<g:
-                d=g-y;b.p(x,y,'#8fb0dc' if d<2 else '#c5d9f2' if d<4 or (x*3+y*5)%47==0 else '#eef5ff' if (x+y*2)%23 else '#dbe8f8')
-def wand(b,x0,x1,y0,y1,art):
-    A={'putz':'#efe3c8','weiss':'#f2eee8','stein':'#b3b0be','holz':'#a5714a','brett':'#dfeaf0','balken':'#8d5c3c'}[art];b.r(x0,y0,x1-x0,y1-y0,A);w,h=x1-x0,y1-y0
-    if art in('holz','brett'):
-        for y in range(y0,y1,6):b.r(x0,y,w,1,f(A,.25));b.r(x0,y+5,w,1,f(A,-.24))
-        for _ in range(w*h//130):b.r(b.z.randint(x0,x1-7),y0+6*b.z.randint(0,h//6-1)+b.z.randint(2,3),b.z.randint(3,6),1,f(A,-.1))
-    elif art=='balken':
-        for y in range(y0,y1,8):b.r(x0,y,w,2,f(A,.3));b.r(x0,y+6,w,1,f(A,-.25));b.r(x0,y+7,w,1,f(A,-.5))
-        for y in range(y0,y1,8):
-            for x in (x0,x1-6):b.r(x,y+1,6,5,'#d3a678');b.r(x+2,y+2,2,3,'#a5714a')
-    elif art=='stein':
-        for i,y in enumerate(range(y0,y1,8)):
-            for x in range(x0-(i%2)*7,x1,14):
-                xx=max(x0,x);b.r(xx,y,min(x1,x+13)-xx,7,f(A,b.z.choice([0,0,.1,-.07])));b.r(xx,y,min(x1,x+13)-xx,1,f(A,.35))
-                if x0<=x+13<x1:b.r(x+13,y,1,8,f(A,-.28))
-            b.r(x0,y+7,w,1,f(A,-.28))
+        v=s.a[...,3]>0;e=v&~nd.binary_erosion(v);s.a[e,:3]=(s.a[e,:3]*.42+np.array([40,34,48])*.4).astype('uint8');return Image.fromarray(s.a),Image.fromarray(s.l)
+def ziegel(w,h,q,art='ziegel',seed=3):
+    t=Tex(w,h,q);z=random.Random(seed)
+    if art=='brett':
+        for x in range(0,t.w,6):t.r(x,0,5,t.h,f(q,z.choice([0,.06,-.05])));t.r(x+5,0,1,t.h,f(q,-.2));t.r(x,0,1,t.h,f(q,.2))
+    elif art=='stroh':
+        for y in range(t.h):
+            for x in range(t.w):t.r(x,y,1,1,f(q,(-.22 if y%7==6 else 0)+z.choice([0,0,.12,-.1])))
     else:
-        for _ in range(w*h//70):b.r(b.z.randint(x0,x1-3),b.z.randint(y0,y1-2),2,1,f(A,b.z.choice([-.1,.4])))
-    b.a[b.a[...,3]<0]=0
-    b.r(x0,y0,w,3,f(A,-.42));b.r(x0,y0+3,w,3,f(A,-.24)) # Schatten unter dem Dach
-    S='#8f8c9a';b.r(x0,y1-7,w,7,S);b.r(x0,y1-7,w,1,f(S,.45))
-    for x in range(x0+9,x1,11):b.r(x,y1-6,1,6,f(S,-.35))
-    b.r(x0,y0,2,h,f(A,-.28));b.r(x1-2,y0,2,h,f(A,-.28))
-def pfosten(b,x0,x1,y0,y1,xs,q='#86583a'):
-    for x in xs:b.r(x,y0,5,y1-y0,q);b.r(x,y0,1,y1-y0,f(q,.35));b.r(x+4,y0,1,y1-y0,f(q,-.35))
-def fenster(b,x,y,w,h,rahmen='#f6ead2',kasten=None,laden=None):
-    if laden:
-        for s in (x-8,x+w+2):b.r(s-1,y-2,8,h+4,INK);b.r(s,y-1,6,h+2,laden);[b.r(s+1,j,4,1,f(laden,-.3)) for j in range(y+1,y+h,3)];b.r(s,y-1,6,1,f(laden,.35))
-    b.r(x-3,y-3,w+6,h+6,INK);b.r(x-2,y-2,w+4,h+4,rahmen);b.r(x-2,y+h+1,w+4,1,f(rahmen,-.3));b.r(x,y,w,h,'#4f94cc');b.r(x,y,w,2,'#2f6699')
-    for i in range(h-3):
-        for d in (3,4,8):
-            if d+h-3-i<w:b.p(x+d+(h-3-i),y+2+i,'#a9dcf5' if d<8 else '#7fc0e8')
-    n=max(2,round(w/11));m=[round(x+w*i/n) for i in range(1,n)]
-    for q in m:b.r(q,y,1,h,rahmen)
-    b.r(x,y+h//2,w,1,rahmen);L=b.l;b.r(x,y,w,h,'#ffbe5a',L);b.r(x+1,y+h//2+1,w-2,h//2-1,'#ffd98a',L)
-    for q in m:b.r(q,y,1,h,'#b06a30',L)
-    b.r(x,y+h//2,w,1,'#b06a30',L);b.r(x-4,y+h+3,w+8,3,f(rahmen,-.1));b.r(x-4,y+h+5,w+8,1,f(rahmen,-.4))
+        for i,y in enumerate(range(0,t.h,5)):
+            for x in range(-3,t.w,8):
+                x+=(i%2)*4;k=z.choice([0,0,.07,-.07]);t.r(x,y,8,5,f(q,k)) if x>=0 else t.r(0,y,8+x,5,f(q,k));t.r(max(0,x+1),y+4,6 if x>=0 else 5,1,f(q,-.2));x+7>=0 and t.r(x+7,y+1,1,3,f(q,-.2))
+    t.r(0,0,t.w,1,f(q,.35));return t
+def wand(w,h,art):
+    q={'putz':'#efe2c4','weiss':'#eceae6','brett':'#d8e4ea','balken':'#a87450','stein':'#b4b2bc'}[art];t=Tex(w,h,q)
+    if art=='brett' or art=='balken':
+        for y in range(3,t.h,4):t.r(0,y,t.w,1,f(q,-.2))
+    if art=='putz':
+        for x,y in ((5,12),(t.w-14,17),(t.w//2+16,9)):t.r(x,y,4,1,f(q,-.1));t.r(x+2,y+1,3,1,f(q,-.1))
+    t.r(0,0,t.w,3,f(q,-.3));t.r(0,t.h-4,t.w,4,'#918d98');t.r(0,t.h-4,t.w,1,'#c4c1c8');return t
+def fenster(t,x,y,w,h,rahmen='#f7efdd',n=2,kasten=None):
+    t.r(x-2,y-2,w+4,h+4,f(rahmen,-.5));t.r(x-1,y-1,w+2,h+2,rahmen);t.r(x,y,w,h,'#5b86d0','#ffb54f')
+    for i in range(h):
+        for d in (1,2,6):
+            u=d+h-1-i
+            if u<w:t.r(x+u,y+i,1,1,'#a9c8f4' if d<6 else '#7fa6e4','#ffd98a')
+    for i in range(1,n):t.r(x+w*i//n,y,1,h,rahmen,'#a8602c')
     if kasten:
-        b.r(x-4,y+h+2,w+8,6,'#3f7a3c');b.r(x-4,y+h+7,w+8,3,'#8a5a38')
-        for i,q in enumerate(range(x-3,x+w+2,5)):b.r(q,y+h+1+(i%2)*2,3,3,kasten[i%len(kasten)]);b.p(q+1,y+h+2+(i%2)*2,'#fff3b0')
-def tuer(b,x,y1,w=24,h=36,q='#9a4a2c',glas=True,doppel=False):
-    y=y1-h;b.r(x-4,y-4,w+8,h+4,INK);b.r(x-3,y-3,w+6,h+3,'#d8bd92');b.r(x-3,y-3,w+6,1,'#f5e2bd');b.r(x,y,w,h,q);b.r(x,y,w,2,f(q,-.4));L=b.l
-    teile=[(x,w//2),(x+w//2,w-w//2)] if doppel else [(x,w)]
-    for a,c in teile:
-        b.r(a,y+2,1,h-2,f(q,.3));b.r(a+c-1,y+2,1,h-2,f(q,-.35))
-        if glas:b.r(a+3,y+5,c-6,h//2-3 if not doppel else h-12,'#8fd0ee');b.r(a+3,y+5,c-6,1,'#3f7fa8');b.r(a+4,y+7,2,4,'#e6f8ff');b.r(a+3,y+5,c-6,h//2-3 if not doppel else h-12,'#ffd078',L)
-        if not doppel:b.r(a+4,y+h//2+4,c-8,h//2-9,f(q,-.2));b.r(a+4,y+h//2+4,c-8,1,f(q,-.45))
-    if doppel:b.r(x+w//2-3,y+h//2,2,5,'#ffd86b');b.r(x+w//2+1,y+h//2,2,5,'#ffd86b')
-    else:b.r(x+w-6,y+h//2+1,3,3,'#ffd86b')
-    b.r(x-6,y1-3,w+12,3,'#c9c6d0');b.r(x-6,y1-3,w+12,1,'#efedf2')
-def schornstein(b,x,y,h=20,w=13,q='#a8604a',schnee=False):
-    b.r(x-1,y-1,w+2,h+1,INK);b.r(x,y+5,w,h-5,q)
-    for i,j in enumerate(range(y+8,y+h,4)):b.r(x,j,w,1,f(q,-.3));b.r(x+(4 if i%2 else 8),j-3,1,3,f(q,-.3))
-    b.r(x,y,w,5,f(q,.35) if not schnee else '#eef5ff');b.r(x+3,y+1,w-6,3,'#3a2a2c');b.r(x+w-2,y+5,2,h-5,f(q,-.25))
-def giebel(b,x0,x1,yw,tief,steil,dach,art='ziegel',schnee=0,gw='holz'):
-    """Dach mit Giebel nach vorne. yw: Oberkante der Wand. Der First läuft nach hinten"""
-    c=(x0+x1-1)/2;halb=(x1-x0)/2;g=lambda x:yw-round((1-abs(x-c)/halb)*steil)
-    W={'holz':'#a5714a','putz':'#efe3c8','balken':'#8d5c3c'}[gw]
-    for x in range(x0+7,x1-7):
-        for y in range(g(x),yw):b.p(x,y,f(W,-.4 if y<g(x)+6 else .2 if (y-yw)%6==0 else -.2 if (y-yw)%6==5 else 0))
-    for x in range(x0,x1):
-        for y in range(max(0,g(x)-tief),g(x)+1):
-            v=int(abs(x-c));u=y-g(x)+tief;b.p(x,y,ziegel(b,dach,art,u,v,.06 if x<c else -.18,None))
-    if schnee:
-        for x in range(x0,x1):
-            for y in range(max(0,g(x)-tief),g(x)-1):
-                if abs(x-c)<halb*schnee+4*np.sin(y*.3)+2*np.sin(y*.8):b.p(x,y,('#eef5ff' if (x*3+y)%19 else '#dbe8f8') if x<c else ('#cfdff3' if (x+y*3)%17 else '#bcd0ea'))
-    for x in range(x0,x1): # Ortgang
-        o=g(x)
-        for i,q in enumerate((.45,.25,.1,-.1,-.45)):b.p(x,o-1+i,f(dach,q) if not schnee else ('#ffffff','#e6effb','#c5d9f2',f(dach,.1),f(dach,-.45))[i])
-        b.p(x,o+4,INK)
-    for y in range(g(int(c))-tief,g(int(c))):b.r(c-1,y,3,1,f(dach,.38 if not schnee else 0) if not schnee else '#ffffff')
-def haus(n,stuecke):
-    h=stuecke.get('herz');k=stuecke.get('ball')
+        t.r(x-2,y+h+1,w+4,3,'#3f8f4e')
+        for i in range(x-1,x+w+1,3):t.r(i,y+h+(i%2),2,2,kasten[(i//3)%len(kasten)])
+def tuer(t,mitte,q='#a8452c',w=13,h=19,glas=False):
+    x,y=round(mitte-w/2),t.h-h;t.r(x-2,y-2,w+4,h+2,f(q,-.6));t.r(x-1,y-1,w+2,h+1,f(q,.45));t.r(x,y,w,h,q)
+    if glas:
+        t.r(x,y,w,h,'#7cc0ee','#ffd078');t.r(x,y,w,2,'#4a84c4')
+        for i in range(h-4):
+            for d in (2,3,8):
+                u=d+(h-i)//2
+                if u<w:t.r(x+u,y+3+i,1,1,'#c4e8fb','#fff0c0')
+        t.r(x+w//2,y,1,h,f(q,-.2));t.r(x,y+h-3,w,1,q)
+    else:t.r(x,y,w,1,f(q,-.35));t.r(x+2,y+3,w-4,6,f(q,-.22));t.r(x+2,y+11,w-4,5,f(q,-.22));t.r(x+w-4,y+9,2,2,'#ffd86b')
+def koerper(s,b,H,T,vorne,art):
+    s.flaeche((b,H,0),(b,H,T),(b,0,0),wand(T,H,art),-.3);s.flaeche((0,H,0),(b,H,0),(0,0,0),vorne)
+def quer(s,b,H,T,R,q,art='ziegel',ueb=5,mitte=None):
+    """Dach mit First von links nach rechts"""
+    m=T/2;k=R/m;tief=H-ueb*k*.7;hin=ziegel(b+2*ueb,T/2+ueb+2,q,art,4);vor=ziegel(b+2*ueb,m+ueb+(H+R-tief)*HOCH,q,art)
+    if mitte:mitte(vor)
+    g=wand(T,R,'weiss') # Giebel rechts
+    s.flaeche((b,H+R,0),(b,H+R,T),(b,H,0),g,-.35,lambda u,v:v>=abs(u-.5)*2)
+    # Rückseite zuerst, dann Vorderseite
+    s.flaeche((-ueb,tief,T+ueb),(b+ueb,tief,T+ueb),(-ueb,H+R,m),hin,-.2);s.flaeche((-ueb,H+R,m),(b+ueb,H+R,m),(-ueb,tief,-ueb),vor)
+    first=Tex(b+2*ueb,2,f(q,.4));s.flaeche((-ueb,H+R+1.5,m),(b+ueb,H+R+1.5,m),(-ueb,H+R-1,m),first)
+    kante=Tex(b+2*ueb,3,f(q,-.4));kante.r(0,0,kante.w,1,f(q,.25));s.flaeche((-ueb,tief,-ueb),(b+ueb,tief,-ueb),(-ueb,tief-3,-ueb),kante)
+def laengs(s,b,H,T,R,q,art='ziegel',ueb=6,giebel=None):
+    """Dach mit Giebel nach vorne"""
+    m=b/2;k=R/m;t0=H-ueb*k;l=ziegel(T+2*ueb,(m+ueb),q,art);r=ziegel(T+2*ueb,(m+ueb),q,art,5);G=giebel or wand(b,R,'putz')
+    s.flaeche((0,H+R,0),(b,H+R,0),(0,H,0),G,-.06,lambda u,v:v>=abs(u-.5)*2)
+    s.flaeche((m,H+R,-ueb),(m,H+R,T),(b+ueb,t0,-ueb),r,-.2);s.flaeche((m,H+R,-ueb),(m,H+R,T),(-ueb,t0,-ueb),l,.04)
+    for a,c,li in ((m,-ueb,.42),(m,b+ueb,.12)): # helle Dachkante vorne
+        n=60
+        for i in range(n*2):
+            u=i/(n*2-1);x=a+(c-a)*u;h=H+R+(t0-H-R)*u;p=s.ort(x,h,-ueb)
+            for d,w in enumerate((li,li-.05,-.5)):
+                Y,X=int(p[1])+d,int(p[0])
+                if 0<=Y<s.a.shape[0] and 0<=X<s.a.shape[1]:s.a[Y,X]=(*f(q,w),255);s.l[Y,X]=0
+    fi=Tex(2,T,f(q,.4));s.flaeche((m-1,H+R+.5,T),(m+1,H+R+.5,T),(m-1,H+R+.5,-ueb),fi)
+def kasten(s,x,h,t,b,H,T,q,oben=None,loch=False):
+    v=Tex(b,H,q)
+    for y in range(2,v.h,3):v.r(0,y,v.w,1,f(q,-.18))
+    s.flaeche((x+b,h+H,t),(x+b,h+H,t+T),(x+b,h,t),v,-.3);s.flaeche((x,h+H,t),(x+b,h+H,t),(x,h,t),v);o=Tex(b,T,oben or f(q,.3))
+    if loch:o.r(2,2,o.w-4,o.h-4,'#3a3038')
+    s.flaeche((x,h+H,t+T),(x+b,h+H,t+T),(x,h+H,t),o)
+def haus(n,st):
+    schnee=n in('huette','heilSchnee')
     if n in('zuhause','huette'):
-        s=n=='huette';W=176;b=Bild(W,166);y1=164;yw=y1-54;wand(b,12,W-12,yw,y1,'balken' if s else 'putz')
-        if not s:pfosten(b,12,W-12,yw+3,y1-7,(12,58,113,W-17));b.r(12,yw+4,W-24,3,'#86583a')
-        fenster(b,28,yw+17,22,15,laden='#4f8f5a' if not s else None,kasten=None if s else ['#ff7a6a','#ffffff']);fenster(b,W-50,yw+17,22,15,laden='#4f8f5a' if not s else None,kasten=None if s else ['#ffffff','#ff7a6a'])
-        tuer(b,W//2-12,y1,q='#9a4a2c' if not s else '#6f4630');giebel(b,2,W-2,yw+4,50,52,'#e07a3c' if not s else '#8a6a5c',schnee=.8 if s else 0,gw='putz' if not s else 'balken')
-        x=W//2-14;fenster(b,x,yw-24,28,12);schornstein(b,W-52,14,28,schnee=s);return b
+        b,H,T,R=80,27,44,25;s=Szene(108,102,15,100);art='balken' if schnee else 'putz';v=wand(b,H,art)
+        if not schnee:
+            for x in (0,b-3):v.r(x,3,3,H-7,'#96623e')
+        fenster(v,11,8,14,8,kasten=['#f4705c','#ffffff'] if not schnee else None);fenster(v,b-25,8,14,8,kasten=['#ffffff','#f4705c'] if not schnee else None);tuer(v,b/2,'#a8452c' if not schnee else '#6f4630')
+        g=wand(b,R,art);g.r(0,0,g.w,g.h,'#efe2c4' if not schnee else '#a87450')
+        for y in range(3,g.h,4):g.r(0,y,g.w,1,f('#efe2c4' if not schnee else '#a87450',-.16))
+        g.r(0,g.h-2,g.w,2,'#96623e');fenster(g,b//2-7,13,14,7);koerper(s,b,H,T,v,art);laengs(s,b,H,T,R,'#e8824a' if not schnee else '#e4eefb','brett' if schnee else 'ziegel',giebel=g);kasten(s,b*.72,H+6,T*.5,8,16,7,'#b0705a',loch=True);return s
     if n=='labor':
-        W=202;b=Bild(W,170);y1=168;yw=y1-56;wand(b,10,W-10,yw,y1,'weiss');b.r(10,yw+6,W-20,3,'#4c7fae')
-        for x in (24,W-24-46):fenster(b,x,yw+16,46,17,rahmen='#d5dbe4')
-        tuer(b,W//2-14,y1,28,37,'#4b6684',doppel=True);walm(b,2,W-2,38,yw+2,'#5e8fb8')
-        c=W//2;y=66;b.r(c-29,y,58,12,INK);b.r(c-28,y+1,56,10,'#8d93a6');b.r(c-28,y+1,56,2,'#d5d9e6')
-        for j in range(-31,1):
-            q=int((27**2*max(0,1-(j/31)**2))**.5)
-            for i in range(-q,q+1):
-                d=(i+9)**2/300+(j+18)**2/420;r=abs(i)>q-1 or j==-31;b.p(c+i,y+j,'#24506f' if r else '#f2fdff' if d<.12 else '#b5ecfb' if d<.55 else '#74cdee' if d<1.7 else '#4a9fd0' if d<3.2 else '#3a7fb4');r or b.p
-                b.l[y+j,c+i]=(*f('#8fe6ff' if d<1.7 else '#4fb4e6'),255)
-        schornstein(b,W-52,24,34,12,'#9a9cab');return b
+        b,H,T=94,36,42;s=Szene(114,102,12,100);v=wand(b,H,'weiss');v.r(0,4,b,2,'#5c8fc4')
+        for x in (9,b-31):fenster(v,x,14,22,10,'#dfe5ee',3)
+        tuer(v,b/2,'#4f6f98',17,20,True);koerper(s,b,H,T,v,'weiss');quer(s,b,H,T,15,'#6c9cc8');kasten(s,b-24,H+9,T*.45,9,13,8,'#a9acb8',loch=True)
+        cx,cy=s.ort(b/2,H+15,T/2);R=17
+        for j in range(-R,8):
+            for i in range(-R-1,R+2):
+                d=(i/R)**2+(j/R if j<0 else j/7)**2
+                if d<=1:
+                    e=(i+6)**2+(j+9)**2;q='#2f5f88' if d>.88 else '#f4fdff' if e<8 else '#bfeafa' if e<50 else '#86cdf0' if e<190 else '#5ba6d8' if e<360 else '#4688bc';s.a[int(cy)+j,int(cx)+i]=(*f(q),255);s.l[int(cy)+j,int(cx)+i]=(*f('#8fe6ff' if e<190 else '#57b6e6'),255)
+        return s
     if n in('heil','heilSchnee','ball'):
-        rot=n!='ball';q='#e3202f' if rot else '#1f5fe6';W=182;b=Bild(W,184);y1=182;yw=y1-62;wand(b,9,W-9,yw,y1,'weiss');b.r(9,yw+6,W-18,6,q);b.r(9,yw+12,W-18,1,f(q,-.4));b.r(9,y1-12,W-18,5,q);b.r(9,y1-12,W-18,1,f(q,.35))
-        for x in (20,W-20-40):fenster(b,x,yw+20,40,19,rahmen='#ffffff')
-        c=W//2;tuer(b,c-17,y1,34,40,f'#{"b81a28" if rot else "1c48b0"}',doppel=True);walm(b,1,W-1,32,yw+2,q,schnee=.5 if n=='heilSchnee' else 0)
-        for i in range(56): # Vordach
-            for j in range(9):b.p(c-28+i,yw+7+j,('#ffffff' if (i//8)%2 else q) if j<7 else f('#ffffff' if (i//8)%2 else q,-.35))
-        s=60;y=yw-57;b.r(c-s//2-2,y-2,s+4,57,INK);b.r(c-s//2,y,s,53,'#fffaf2');b.r(c-s//2,y,s,5,'#ffffff');b.r(c-s//2,y+48,s,5,'#cfc4c0');b.r(c-s//2+3,y+3,s-6,1,q);b.r(c-s//2+3,y+48,s-6,1,q)
-        im=h if rot else k;b.bild(im,c-im.width/2,y+26-im.height/2);a=np.array(im);yy,xx=round(y+26-im.height/2),round(c-im.width/2);t=a[...,3]>0;b.l[yy:yy+im.height,xx:xx+im.width][t]=a[t];return b
+        q='#e63a3a' if n!='ball' else '#2f6fe4';b,H,T=84,37,38;s=Szene(106,100,13,98);v=wand(b,H,'weiss');v.r(0,4,b,4,q);v.r(0,8,b,1,f(q,-.35));v.r(0,H-7,b,3,q)
+        for x in (7,b-27):fenster(v,x,16,20,9,'#ffffff',2)
+        tuer(v,b/2,f'#{"c42c30" if n!="ball" else "2456b8"}',19,21,True)
+        def mitte(t):
+            if n=='heilSchnee':t.r(0,0,t.w,9,'#eef5ff');[t.r(x,9,5,(x*7)%4,'#eef5ff') for x in range(0,t.w,5)]
+            c=t.w//2;h=t.h;t.r(c-15,5,30,26,f(q,-.5));t.r(c-14,6,28,24,'#fbf7f0');t.r(c-14,28,28,2,'#d6cdc6');im=st['herz' if n!='ball' else 'ball'];t.bild(im,c-im.width//2,17-im.height//2)
+        koerper(s,b,H,T,v,'weiss');quer(s,b,H,T,17,q,mitte=mitte)
+        d=Tex(27,6) # gestreiftes Vordach
+        for i in range(27):d.r(i,0,1,6,'#ffffff' if (i//3)%2 else q)
+        d.r(0,5,27,1,f(q,-.4));s.flaeche((b/2-13.5,28,0),(b/2+13.5,28,0),(b/2-13.5,23,-3),d);return s
     if n in('strohhaus','fischerhaus'):
-        s=n=='strohhaus';W=176;b=Bild(W,164);y1=162;yw=y1-54;wand(b,12,W-12,yw,y1,'putz' if s else 'brett')
-        if s:pfosten(b,12,W-12,yw+3,y1-7,(12,W-17,57,114),'#8a5c38')
-        for x in (26,W-48):fenster(b,x,yw+17,22,15,laden='#4f9a4a' if s else '#3f86c8',kasten=['#ffd23c','#ffffff'] if s else None)
-        tuer(b,W//2-12,y1,q='#4a9a48' if s else '#2f6fc0');walm(b,2,W-2,30,yw+2,'#e8bb45' if s else '#2fb4c4','stroh' if s else 'ziegel');schornstein(b,W-58,16,28,q='#a3a1ae')
-        c=W//2 # Gaube
-        for i in range(-24,25):
-            for j in range(24-abs(i)//1 if abs(i)<24 else 0):b.p(c+i,yw-8-j,'#efe3c8' if s else '#f4f8fa')
-            o=yw-34+abs(i)
-            for t,q in enumerate((.35,.1,-.1,-.4,-.7)):b.p(c+i,o+t,f('#e8bb45' if s else '#2fb4c4',q))
-        fenster(b,c-6,yw-20,12,9)
-        b.r(c-24,yw-8,49,2,'#7a4f34');return b
+        st_=n=='strohhaus';b,H,T=80,34,38;s=Szene(104,96,14,94);v=wand(b,H,'putz' if st_ else 'brett')
+        if st_:
+            for x in (0,b-3,25,b-28):v.r(x,3,3,H-7,'#96623e')
+        for x in (7,b-20):fenster(v,x,14,13,9,kasten=['#ffd23c','#ffffff'] if st_ else None)
+        tuer(v,b/2,'#4a9a48' if st_ else '#2f6fc0');koerper(s,b,H,T,v,'putz' if st_ else 'brett');quer(s,b,H,T,18,'#e2b64e' if st_ else '#3fb0c0','stroh' if st_ else 'ziegel');kasten(s,b*.7,H+8,T*.45,8,15,7,'#a9a4b0',loch=True);return s
 HERZ=['..11111..11111..','.1333331.1333331.','13322223133222231','13222222322222231','13222222222222221','13222222222222221','.132222222222221.','..1322222222221..','...13222222221...','....132222221....','.....1322221.....','......13221......','.......131.......','........1........']
 def herz():
     a=np.zeros((14,17,4),'uint8')
     for y,s in enumerate(HERZ):
         for x,c in enumerate(s):
-            if c!='.':a[y,x]=(*f({'1':'#7d1630','2':'#f0283e','3':'#ff9aa2'}[c]),255)
-    return Image.fromarray(a).resize((34,28),0)
+            if c!='.':a[y,x]=(*f({'1':'#9c1c34','2':'#ee2f40','3':'#ff9aa2'}[c]),255)
+    return Image.fromarray(a)

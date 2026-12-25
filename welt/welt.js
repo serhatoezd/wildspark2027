@@ -36,28 +36,20 @@ bilderBereit.then(() => {
   const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, gesehen, heim })); } catch {} };
 
   // Bilder des Gebiets vormalen. Nur das aktuelle bleibt im Speicher, sonst wird es fürs Handy zu viel.
-  let gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, grasReihen, dingBild, waldBaeume, waldKram;
-  const art = (x, y) => Math.floor(zufallBei(x, y) * baeume.length);
-  // Hohes Gras: die drei Halmreihen eines Feldes. 0 und 1 stehen hinter einer Figur auf dem Feld, 2 davor.
-  const punkt = v => Math.round(v * FELD) / FELD, halme = (x, y) => { const q = zufallBei(x, y); return [[0, y + .42 + q * .12, -.2 + q * .3], [1, y + .74 + q * .1, .2 - q * .35], [0, y + 1.06, .1 - q * .3]].map(([i, u, dx]) => ({ b: gras[(i + (q * 7 | 0)) % 2], u: punkt(u), dx })); };
-  const malHalm = (g, x, { b, u, dx }) => g.drawImage(b.c, punkt(x + .5 - b.w / 2 + dx), u - b.h, b.w, b.h);
-  // Ganze Reihen vormalen, sonst müsste das Handy in jedem Bild über 100 Halme einzeln malen
+  let jung, gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, baumListe, dingBild, waldBaeume, waldKram;
+  const punkt = v => Math.round(v * FELD) / FELD;
   function ladeGebiet() {
     if (gebiet === gebietVon(ich.y) && tageszeit === TAGESZEIT()) return; tageszeit = TAGESZEIT(); if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
-    const teil = (n, sp) => maleTeil(stil, n, sp), schnee = gebiet.id === 'schnee'; boden = maleBoden(gebiet); baeume = [teil(schnee ? 'tanne' : 'baum'), teil(schnee ? 'baum' : 'apfel'), teil('tanne')]; if (schnee) baeume.push(teil('apfel'));
+    const teil = (n, sp) => maleTeil(stil, n, sp), schnee = gebiet.id === 'schnee'; boden = maleBoden(gebiet); baeume = schnee ? [teil('baum'), teil('tanne')] : [teil('baum'), teil('apfel')]; jung = teil('jung'); baumListe = baeumeVon(gebiet.von, gebiet.bis);
     // Im Flüsterwald stehen alte Eichen, am Uferweg Birken
-    waldBaeume = gebiet.id === 'weite' ? [teil('eiche'), baeume[0], teil('eiche', true), baeume[2]] : gebiet.id === 'see' ? [teil('birke'), baeume[0], teil('birke', true), baeume[2]] : null;
+    waldBaeume = gebiet.id === 'weite' ? [teil('eiche'), teil('tanne')] : gebiet.id === 'see' ? [teil('birke'), baeume[0]] : null;
     waldKram = waldBaeume && [teil('stumpf'), teil('pilze')];
     dingBild = DINGE.filter(d => gebietVon(d.y) === gebiet).map(d => ({ d, b: teil(d.teil) }));
     stein = teil('stein'); busch = teil('busch'); zaun = teil('zaun'); schild = { schild: teil('schild') }; if (schnee) Object.assign(schild, { schneemann: teil('schneemann'), laterne: teil('laterne') }); tor = gebiet.tor ? teil('tor') : null;
-    gras = [teil('gras'), teil('gras', true)]; haus = HAEUSER.filter(h => gebietVon(h.y) === gebiet).map(h => ({ ...maleHaus(stil, h), u: h.y + h.h, o: h })); grasReihen = maleReihen();
+    gras = teil('grasvorn'); haus = HAEUSER.filter(h => gebietVon(h.y) === gebiet).map(h => ({ ...maleHaus(stil, h), u: h.y + h.h, o: h }));
   }
-  const GS = FELD; function maleReihen() { const grasReihen = []; for (let y = gebiet.von; y < gebiet.bis; y++) for (let x = 0; x < KW; x++) if (KARTE[y][x] === 'w') {
-    const a = x; while (KARTE[y][x + 1] === 'w') x++; const n = x - a + 1, alle = Array.from({ length: n }, (_, i) => halme(a + i, y).map(k => [a + i, k]));
-    for (const [teile, fuss] of [[[0, 1], y + .8], [[2], y + 1.06]]) { const c = document.createElement('canvas'), oben = punkt(fuss - 1.2); c.width = (n + 2) * GS; c.height = 44; const q = c.getContext('2d'); q.setTransform(GS, 0, 0, GS, -(a - 1) * GS, -oben * GS); for (const t of teile) for (const f of alle) malHalm(q, ...f[t]); grasReihen.push({ c, x: a - 1, y: oben, w: n + 2, fuss, u: teile[0] ? y + 1.06 : y + .8, reihe: y }); }
-  } return grasReihen; }
   ladeGebiet();
-  // Die Welt wird klein gemalt (32 Punkte je Feld) und in ganzen Bildschirmpunkten vergrößert. Schilder mit Schrift liegen scharf darüber (#oben).
+  // Die Welt wird klein gemalt (16 Punkte je Feld) und in ganzen Bildschirmpunkten vergrößert. Schilder mit Schrift liegen scharf darüber (#oben).
   let B = 0, H = 0, F = 48, dpr = 1;
   function groesse() {
     dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; const z = pixelMass(Math.min(68, Math.max(40, Math.min(B / 9, H / 9.5))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD); F = z * FELD;
@@ -329,7 +321,7 @@ bilderBereit.then(() => {
     rand.sort((a, b) => a.y - b.y);
     for (const seite of [false, true]) { let zuletzt = -99; for (const r of rand) if (r.rechts === seite) { r.y = Math.max(r.y, zuletzt + 60); for (const s of belegt) if (r.x > s.l - 34 && r.x < s.r + 34 && r.y > s.o - 34 && r.y < s.u + 34) r.y = s.o - 40 > 172 && s.o - 40 > zuletzt + 60 ? s.o - 40 : s.u + 40; zuletzt = r.y; maleWegweiser(go, r.h, r.x, r.y, Math.atan2(r.ty - r.y, r.tx - r.x), puls); } }
   }
-  function zeichne() {
+  let imGrasPartner; function zeichne() {
     const px = ich.vx + .5, py = ich.vy + .5, bw = cv.width / FELD, bh = cv.height / FELD;
     const mx = (cv.width >> 1) / FELD, my = ((cv.height >> 1) - 6) / FELD, kx = Math.max(0, Math.min(KW - bw, punkt(px) - mx)), ky = Math.max(gebiet.von, Math.min(gebiet.bis - bh, punkt(py) - my));
     const q = FELD, ox = Math.round(kx * q) / q, oy = Math.round(ky * q) / q; kameraX = ox; kameraY = oy;
@@ -341,12 +333,13 @@ bilderBereit.then(() => {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = KARTE[y][x], m = (b, dx, dy, u = y + 1) => dinge.push([u, () => g.drawImage(b.c, punkt(x + dx), punkt(y + dy), b.w, b.h)]);
       if (c === '~') { if (gebiet.id === 'schnee') continue; if (ruhig || (x * 7 + y * 3) % 3) continue; const t = Math.floor(zeit / 260 + zufallBei(x, y) * 40) % 14; if (t < 6) { const n = 2 + (t < 3 ? t : 5 - t) * 2; g.fillStyle = tageszeit === 'tag' ? '#ffffff' : '#b9c8ff'; g.fillRect(x + (16 - n) / FELD, y + (14 + zufallBei(y, x) * 8 | 0) / FELD, n * 2 / FELD, 1 / FELD); } }
-      else if (c === 'T') { const b = waldBaeume && y > gebiet.von + 23 ? waldBaeume[Math.floor(zufallBei(x, y) * 4)] : baeume[art(x, y)]; m(b, .5 - b.w / 2, 1 - b.h, y + .95); }
       else if (c === 'S') { const b = waldKram && y > gebiet.von + 23 && zufallBei(x + 5, y) > .35 ? waldKram[(x + y) % 2] : (x + y) % 2 ? stein : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
       else if (c === 'Z') { if (KARTE[y][x - 1] !== 'Z') m(zaun, 1 - zaun.w / 2, .95 - zaun.h, y + .9); }
-      else if (c === 'w') { const seit = zeit - (wackeln.get(x + ',' + y) ?? -1e9); if (!ruhig && seit < 600) { const k = Math.sin(seit / 45) * .16 * (1 - seit / 600); for (const f of halme(x, y)) dinge.push([f.u + .001, () => { g.save(); g.transform(1, 0, -k, 1, k * f.u, 0); malHalm(g, x, f); g.restore(); }]); } }
     }
-    for (const f of grasReihen) if (f.reihe >= y0 && f.reihe <= y1 && f.x < x1 + 1 && f.x + f.w > x0) { const k = ruhig ? 0 : Math.sin(zeit / 900 + f.reihe * .9) * .035; dinge.push([f.u, () => { g.save(); g.transform(1, 0, -k, 1, k * f.fuss, 0); g.drawImage(f.c, f.x, f.y, f.w, 44 / FELD); g.restore(); }]); }
+    for (const o of baumListe) if (o.y >= y0 && o.y <= y1 + 1 && o.x > x0 - 1 && o.x < x1 + 2) { const wald = waldBaeume && o.y > gebiet.von + 23, q = zufallBei(o.x, o.y), b = o.klein ? jung : wald ? waldBaeume[q > .7 ? 1 : 0] : baeume[q > .82 ? 1 : 0]; dinge.push([o.y + .95, () => g.drawImage(b.c, punkt(o.x - b.w / 2), punkt(o.y + 1 - b.h), b.w, b.h)]); }
+    // Wer im hohen Gras steht, dem gehen die Halme bis über die Füße
+    const imGras = (x, y) => { const r = Math.round(y); for (let a = Math.floor(x + .02); a <= Math.ceil(x - .02); a++) if (KARTE[r]?.[a] === 'w') { const seit = zeit - (wackeln.get(a + ',' + r) ?? -1e9), k = !ruhig && seit < 450 ? Math.round(Math.sin(seit / 45) * 1.4) / FELD : 0; dinge.push([y + .87, () => g.drawImage(gras.c, a + k, r + .5, 1, .5)]); } };
+    if (!ich.sprung) imGras(ich.vx, ich.vy); imGrasPartner = imGras;
     for (const h of haus) {
       // Wer hinter einem hohen Center läuft, bleibt sichtbar: das Haus wird durchsichtig
       const dahinter = h.haus && Math.abs(ich.vx - tuer(h.o).x) < 3.4 && ich.vy < h.o.y + 1 && ich.vy + .9 > h.y + h.rand;
@@ -365,7 +358,7 @@ bilderBereit.then(() => {
       const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * abstandZu(wer().id), y = fy + (fy - ich.vy) * (fy > ich.vy ? abstandHoch(wer().id) : .28), j = (zeit - er.jubel) / 260;
       if (ich.t < 1) er.still = zeit; else if (zeit - er.still > 700) er.dir = zuMir();
       const ph = lauf ? Math.sin(t * Math.PI) * (er.schritt % 2 ? 1 : -1) : 0, hoch = !ruhig && !lauf && j < 3 ? Math.abs(Math.sin(j * Math.PI)) * .28 : 0;
-      dinge.push([y + .84, () => kleinerSpark(g, wer().id, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);
+      imGrasPartner(x, y - .02); dinge.push([y + .84, () => kleinerSpark(g, wer().id, x + .5, y + .84, er.dir, ph, hoch, ruhig || lauf ? 0 : Math.sin(zeit / 380) * .02)]);
     }
     for (const l of leute) { if (zeit > (l.bis ?? 0)) { l.blick = l.dir; if (Math.random() < .5) l.blick = ['left', 'right', 'down', l.dir][(Math.random() * 4) | 0]; l.bis = zeit + 1800 + Math.random() * 3000; } dinge.push([l.y + .85, () => { if (l.id === 'bruno' && l.blick === 'up') { g.beginPath(); g.moveTo(l.x + .7, l.y + .3); g.lineTo(l.x + 1.05, l.y - .75); g.strokeStyle = '#6b4a30'; g.lineWidth = .05; g.stroke(); g.beginPath(); g.moveTo(l.x + 1.05, l.y - .75); g.lineTo(l.x + 1.05, l.y - .35); g.strokeStyle = '#ffffffb0'; g.lineWidth = .015; g.stroke(); ell(g, l.x + 1.05, l.y - .33, .05, .05); malt(g, '#e8705a', INK, .015); } figur(g, l.x + .5, l.y + .85, l.id, l.blick, 0); }]); }
     const phase = ich.t < 1 ? Math.sin(ich.t * Math.PI) * (ich.schritt % 2 ? 1 : -1) : 0;

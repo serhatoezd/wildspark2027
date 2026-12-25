@@ -1,27 +1,30 @@
 """Macht aus den gemalten Vorlagen in welt/bilder die Pixelbilder in welt/pixel und dazu welt/teile.js.
 Aufruf: python3 werkzeug/pixelbau.py   (braucht numpy, scipy und Pillow)
-In der Welt ist ein Bildpunkt 1/32 Feld groß."""
+In der Welt ist ein Bildpunkt 1/16 Feld groß."""
 import glob,os,re,json,sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 from pixel import pixel
-import pixelhaus as ph
-W=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','welt');V=W+'/bilder/';Z=W+'/pixel/';F=32
+import pixelhaus as ph, pixelwelt as pw, pixelfigur as pf
+W=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','welt');V=W+'/bilder/';Z=W+'/pixel/';F=16
 auf=lambda n:Image.open(V+n+'.webp').convert('RGBA')
 def ab(im,n):im.save(Z+n+'.webp','WEBP',lossless=True,quality=90,method=5,exact=False)
 def bogen(im,sp,ze,cw,ch,farben):
     """Bogen mit gleich großen Zellen: jede Zelle genau aufs Raster, eine Palette für alle"""
     return pixel(im,ch*ze,farben,breite=cw*sp)
 def lauf(a):
-    id,fak=a;im=auf(id+'-lauf');q=1.42/236*fak*F;ab(bogen(im,3,3,round(im.width/3*q),round(im.height/3*q),40),id+'-lauf')
+    id,fak=a;im=auf(id+'-lauf');q=1.42/236*fak*F;cw,ch=round(im.width/3*q),round(im.height/3*q);b=bogen(im,3,3,cw,ch,20);B=Image.new('RGBA',b.size)
+    for s in range(3):
+        for z in range(3):B.paste(pf.kontur([b.crop((s*cw,z*ch,(s+1)*cw,(z+1)*ch))])[0],(s*cw,z*ch))
+    ab(B,id+'-lauf')
 def gross(n):
     im=auf(n);im=im.crop(im.getbbox());q=106/(im.width*im.height)**.5;ab(pixel(im,round(im.height*q),40,schaerfe=.7),n)
 def wirkung(n):
     im=auf(n);ab(pixel(im,72,40,False,.5,0,stufen=4),n)
 # Ausschnitte der gemalten Blätter: x, y, Breite, Höhe und dazu die Breite in Feldern
-GRUEN=dict(baum=([2,363,207,230],2.2),apfel=([212,363,207,223],2.2),tanne=([422,363,190,239],2.1),busch=([615,363,205,169],1.35),stein=([823,363,139,112],1.08),zaun=([965,363,220,107],2.1),schild=([2,605,109,157],.9),gras=([114,605,261,122],1.5),tor=([378,605,306,166],3.3),weiss=([687,605,157,118],.8),gelb=([847,605,160,125],.8),rose=([1010,605,135,136],.8))
-SCHNEE=dict(hoehle=([2,358,432,352],6.3),baum=([437,358,194,216],2.2),apfel=([634,358,194,205],2.2),tanne=([831,358,194,245],2.1),busch=([1028,358,189,164],1.35),stein=([2,713,150,133],1.08),zaun=([155,713,243,123],2.1),schild=([401,713,126,176],.95),gras=([530,713,264,134],1.5),schneemann=([797,713,192,185],1.3),weiss=([992,713,143,141],.8),gelb=([2,901,149,183],.7),laterne=([154,901,129,189],.95))
+GRUEN=dict(tor=([378,605,306,166],3.3),rose=([1010,605,135,136],.8))
+SCHNEE=dict(hoehle=([2,358,432,352],6.3),schneemann=([797,713,192,185],1.4),laterne=([154,901,129,189],1.0))
 ORTE=dict(muehle=([435,2,375,445],5.5),leuchtturm=([482,450,227,578],2.6),brunnen=([2,1031,209,208],2.5),stand=([214,1031,230,199],2.4),laterne2=([447,1031,82,222],.8),bank=([532,1031,224,147],1.8),eiche=([759,1031,255,240],2.7),birke=([1017,1031,173,231],1.95),stumpf=([2,1274,216,158],1.4),pilze=([221,1274,182,168],1.15),boot=([406,1274,260,185],2.1),faesser=([669,1274,219,181],1.9),anker=([891,1274,181,180],1.35),schilf=([2,1462,205,197],1.25))
 def leucht(im,n):
     """Was abends leuchtet: Fensterglas und Lampen gemalter Teile"""
@@ -32,17 +35,17 @@ def leucht(im,n):
     if n=='leuchtturm':m&=(y<h*.6)
     o[m]=np.asarray(im)[m] if n!='muehle' else (255,196,92,255);return Image.fromarray(o)
 def teile():
-    s=auf('sparkball');q=s.width//4;k=s.crop((0,0,q,s.height));ball=pixel(k.crop(k.getbbox()),42,24);st={'herz':ph.herz(),'ball':ball}
+    s=auf('sparkball');q=s.width//4;k=s.crop((0,0,q,s.height));ball=pixel(k.crop(k.getbbox()),20,14);st={'herz':ph.herz(),'ball':ball}
     erg={}
     for name,plan in (('gruen',[('teile',GRUEN),('orte',ORTE)]),('schnee',[('schnee',SCHNEE)])):
-        alle={}
+        alle=pw.alles(name)
         for n in (('zuhause','labor','heil','ball','strohhaus','fischerhaus') if name=='gruen' else ('huette','heilSchnee')):alle[n],alle[n+'~']=ph.haus(n,st).fertig()
         for bl,t in plan:
             b=auf(bl)
             for n,([x,y,w,h],feld) in t.items():
-                i=b.crop((x,y,x+w,y+h));i=i.crop(i.getbbox());br=round(feld*F);alle[n]=pixel(i,round(i.height*br/i.width),28,breite=br,schaerfe=.8)
+                i=b.crop((x,y,x+w,y+h));i=i.crop(i.getbbox());br=round(feld*F);alle[n]=pixel(i,round(i.height*br/i.width),18,breite=br,schaerfe=.8)
                 if n in('laterne','laterne2','leuchtturm','muehle','hoehle'):alle[n+'~']=leucht(alle[n],n)
-        x=y=1;reihe=0;pos={};Br=640
+        x=y=1;reihe=0;pos={};Br=512
         for n in sorted(alle,key=lambda n:-alle[n].height):
             i=alle[n]
             if x+i.width+1>Br:x=1;y+=reihe+1;reihe=0
@@ -69,8 +72,17 @@ def boden():
             B[:,i*N:(i+1)*N]=A
         ab(Image.fromarray(B),name)
 def rest():
-    for i in range(1,7):ab(bogen(auf(f'held{i}'),3,3,59,60,48),f'held{i}')
-    for n in ('leute','leute2','leute3'):ab(bogen(auf(n),4,3,61,60,64),n)
+    def zelle(im,sp,s,z):w,h=im.width/sp,im.height/3;return im.crop((round(s*w),round(z*h),round((s+1)*w),round((z+1)*h)))
+    for i,q in enumerate(((120,60,30),(40,120,210),(50,140,60),(130,80,170),(190,90,30),(70,120,220)),1):
+        im=auf(f'held{i}');B=Image.new('RGBA',(96,96))
+        for s in range(3):
+            for z,b in enumerate(pf.person([zelle(im,3,s,z) for z in range(3)],s,augen=q)):B.paste(b,(s*32,z*32))
+        ab(B,f'held{i}')
+    for n in ('leute','leute2','leute3'):
+        im=auf(n);B=Image.new('RGBA',(128,96))
+        for p in range(4):
+            for s in range(3):B.paste(pf.person([zelle(im,4,p,s)],s)[0],(p*32,s*32))
+        ab(B,n)
     im=auf('sparkball');ab(bogen(im,4,1,40,50,32),'sparkball')
     im=Image.open(V+'region.webp').convert('RGB').resize((500,350),Image.LANCZOS);ab(im.quantize(72,Image.MEDIANCUT,dither=0).convert('RGB'),'region')
     teile();boden()
