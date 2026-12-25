@@ -279,7 +279,9 @@
     const D = o.boden ? 820 : 620; szene(D, (g, p) => { const t = p * D, E = D - 290; if (t < 95) feld(g, n, F3[0], z.x, y, s * (.85 + .15 * Math.min(1, t / 40)), { ...ex, w: dreh }); else if (t < E) feld(g, n, F3[1], z.x, y, s * (.72 + .4 * raus((t - 95) / (E - 95))), { ...ex, w: dreh * .5 }); else { const q = (t - E) / 290; feld(g, n, F3[2], z.x, y, s * (1.1 + (o.boden ? .05 : .32) * raus(q)), { ...ex, w: dreh * .5, alpha: 1 - q * q }); } });
   }
   Object.assign(globalThis, {
-    beweg, ruettle, zustandFx, ladeFx, einschlagFx: (e, el, stark, a) => { const m = gemalt(a); m?.t ? malTreffer(m.t, mitte(e), stark, e.id === 'kwild' ? 1 : -1) : einschlag(mitte(e), el, stark); },
+    // Räumt alle laufenden Effekte weg, zum Beispiel wenn die Kamera umspringt
+    fxLeer() { teile.length = 0; for (const s of szenen.splice(0)) s.fertig(); },
+    beweg, ruettle, zustandFx, ladeFx, einschlagFx: (e, el, stark, a) => { const m = gemalt(a); m?.t ? malTreffer(m.t, mitte(e), stark, mitte(e).x >= mitte(document.querySelector(e.id === 'kwild' ? '#kich' : '#kwild')).x ? 1 : -1) : einschlag(mitte(e), el, stark); },
     // Funkeln um eine Figur: Heilung, Level, Fangen
     funkeln: (e, el = 'heilen', n = 18) => { const z = mitte(e); for (let i = 0; i < n; i++) neu({ x: z.x + r(-.45, .45) * z.m, y: z.y + r(-.1, .45) * z.m, vy: -r(.4, 1.3) * z.m, s: r(.025, .055) * Math.max(120, z.m), s2: 1, form: el === 'pflanze' ? 'blatt' : el === 'heilen' && i % 3 === 0 ? 'kreuz' : 'stern', farbe: wahl(F[el] || F.heilen), vd: r(-4, 4), zeit: r(500, 950), alter: -r(0, 260) }); return warte(520); },
     hilfeFx(e, art, el, name) {
