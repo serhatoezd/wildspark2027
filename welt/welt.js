@@ -200,10 +200,12 @@ bilderBereit.then(() => {
     sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Ab jetzt seid ihr ein Team. Dreh dich um und sprich deinen Partner an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Sparks. Wird ${s.name} müde, geht zusammen ins Heilhaus mit dem Herz auf dem Dach.`, `Und nimm diese ${MAX_BAELLE} Sparkbälle mit! Ist ein wilder Spark müde, kannst du ihn damit fangen.`] }));
   });
   const kpBalken = (b, s, id) => { const st = stand[id], p = st.kp / maxKP(s.werte, st.lvl); b.style.width = p * 100 + '%'; b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; };
-  function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
+  function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `bilder/${s.id}.webp`; breitBild(a.querySelector('img')); a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
 
   // Team ansehen und bestimmen, wer zuerst kämpft und wer mitläuft
   const teamBild = $('#team'); const offen = new Set(); let neuDabei = false;
+  // Sparks mit weiten Flügeln bekommen in kleinen Rahmen mehr Breite
+  function breitBild(b) { const p = () => b.classList.toggle('breit', b.naturalWidth > b.naturalHeight * 1.6); b.onload = p; if (b.complete) p(); }
   function maleTeam() {
     const l = $('#tliste'); l.innerHTML = '';
     team.forEach((id, i) => {
@@ -216,7 +218,7 @@ bilderBereit.then(() => {
       b.addEventListener('click', () => { team.splice(i, 1); team.unshift(id); sichern(); zeigeAbzeichen(); maleTeam(); l.querySelector('.erst').focus({ preventScroll: true }); });
       f.addEventListener('click', () => { if (id === folgt) return; folgt = id; neuDabei = true; sichern(); maleTeam(); l.children[i].querySelector('.folge').focus({ preventScroll: true }); }); l.append(k);
     });
-    $('#tbaelle span').textContent = baelle === 1 ? 'Noch 1 Sparkball' : `Noch ${baelle} Sparkbälle`; const g = WILDE.filter(w => team.includes(w.id)).length;
+    l.querySelectorAll('.erst img').forEach(breitBild); $('#tbaelle span').textContent = baelle === 1 ? 'Noch 1 Sparkball' : `Noch ${baelle} Sparkbälle`; const g = WILDE.filter(w => team.includes(w.id)).length;
     $('#tbuch').textContent = g === WILDE.length ? 'Alle wilden Sparks gefangen!' : `Gefangen: ${g} von ${WILDE.length}`; $('#tarten').innerHTML = Object.values(STUFEN).flatMap(s => s.sparks).map(id => WILDE.find(w => w.id === id)).filter(Boolean).map(w => { const da = team.includes(w.id), sf = stufeVon(w.id); return `<figure class="${da ? w.el : ''}"><em class="stufe" style="--s:${sf.farbe}">${sf.name}</em><img class="${da ? '' : 'fremd'}" src="bilder/${w.id}.webp" alt=""><figcaption>${da ? w.name : '???'}</figcaption></figure>`; }).join('');
   }
   $('#ttypen div').innerHTML = Object.entries(SCHLAEGT).map(([a, b]) => `<p><b class="${a}">${ELEMENTE[a]}</b> gegen ${b.map(x => `<b class="${x}">${ELEMENTE[x]}</b>`).join(' ')}</p>`).join('');
