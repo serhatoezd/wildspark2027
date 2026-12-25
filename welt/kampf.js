@@ -40,13 +40,11 @@
   // Schildchen für Zustände und veränderte Werte
   const marken = k => [...Object.keys(k.zustand).map(n => [ZUSTAND[n].name, n]), ...(k.liegt ? [['liegt', 'wirr']] : []), ...(k.muede ? [['müde', 'schlaf']] : []), ...(k.laedt ? [['lädt', 'laehm']] : []), ...(k.schild ? [['Schild ' + k.schild, 'gut']] : []), ...(k.block ? [['im Haus', 'gut']] : []), ...(k.unter ? [['unter der Erde', 'gut']] : []), ...(k.stachel ? [['Stacheln', 'gut']] : []), ...(k.geladen ? [['nächster ×2', 'gut']] : []), ...(k.halb ? [['nächster ½', 'schlecht']] : []), ...Object.keys(WERT).filter(w => k[w]).map(w => [`${WERT[w]} ${(k[w] > 0 ? '▲' : '▼').repeat(Math.abs(k[w]))}`, k[w] > 0 ? 'gut' : 'schlecht'])];
   const maleMarken = (e, k) => { const m = e.querySelector('.marken'); m.innerHTML = ''; for (const [t, art] of marken(k)) { const i = document.createElement('i'); i.className = art; i.textContent = t; m.append(i); } };
-  // Unten auf dem Knopf: erst was die Attacke Besonderes kann, dann wie gut sie hier passt
-  const passt = (a, w) => { if (a.mal) return a.rest ? `noch ${a.rest}×` : 'aufgebraucht'; const k = a.typegal ? Math.max(1, wirkung(a.el, w.el)) : wirkung(a.el, w.el); return (k > 1 ? 'Sehr stark!' : k < 1 ? 'Schwach' : a.prozent ? 'nach KP' : (a.treffer ? 'je Stärke ' : 'Stärke ') + a.staerke) + (a.trifft < 90 ? ' · riskant' : ''); };
   const knopf = (klasse, oben, unten, wert, aus) => { const b = document.createElement('button'); b.className = klasse; b.disabled = aus; const n = document.createElement('b'); n.textContent = oben; b.append(n, ...[].concat(unten).map(t => { const s = document.createElement('small'); s.textContent = t; return s; })); b.addEventListener('click', () => wahlJa?.(wert)); knoepfe.append(b); };
   const fang = $('#kfang'), wechsel = $('#kwechsel'), aktionen = $('#kaktionen');
   const vonHinten = id => `bilder/${id}-hinten.webp`;
   function maleKnoepfe(ich, w, lage) {
-    knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el + (a === ich.att[2] ? ' spezial' : ''), a.name, [a.kurz, passt(a, w)], a, !a.rest));
+    knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el + (a === ich.att[2] ? ' spezial' : ''), a.name, [], a, !a.rest));
     const da = lage.team.includes(w.id); fang.hidden = !!lage.trainer; fang.querySelector('span').textContent = da ? 'Hast du schon' : `Fangen (${lage.baelle})`; fang.disabled = da || !lage.baelle; flucht.textContent = lage.trainer ? 'Aufgeben' : 'Weglaufen';
     wechsel.textContent = 'Wechseln'; wechsel.disabled = !lage.team.some(id => id !== ich.platz && lage.stand[id].kp > 0); flucht.disabled = false;
   }

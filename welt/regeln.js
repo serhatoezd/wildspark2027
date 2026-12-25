@@ -3,7 +3,7 @@ const ELEMENTE = { wasser: 'Wasser', feuer: 'Feuer', pflanze: 'Pflanze', erde: '
 // Jeder Typ ist gegen zwei oder drei andere stark
 const SCHLAEGT = { wasser: ['feuer', 'stein'], feuer: ['pflanze', 'insekt', 'eis'], pflanze: ['wasser', 'erde'], erde: ['blitz', 'stein'], stein: ['feuer', 'wind', 'eis'], insekt: ['pflanze', 'erde'], blitz: ['wasser', 'wind'], wind: ['insekt', 'pflanze'], eis: ['pflanze', 'wind', 'erde'] };
 const wirkung = (att, ziel) => att === 'normal' ? 1 : SCHLAEGT[att].includes(ziel) ? 1.5 : att === ziel || SCHLAEGT[ziel]?.includes(att) ? .65 : 1;
-// Jede Attacke hat eine eigene Wirkung. kurz steht auf dem Knopf, text in der Liste im Team-Bild. staerke 0 = Hilfsattacke, höchstens mal-mal je Kampf.
+// Jede Attacke hat eine eigene Wirkung. Auf dem Knopf im Kampf steht nur der Name, text steht in der Liste im Team-Bild. staerke 0 = Hilfsattacke, höchstens mal-mal je Kampf.
 // Besonderheiten beim Angriff: zuerst/zuletzt (Reihenfolge), sicher (trifft immer), voll (Chance auf Volltreffer), treffer [von, bis] und einzeln (jeder Treffer kann danebengehen),
 // zufall [von, bis] (Stärke), prozent (Anteil der übrigen KP), rueck (Anteil des Schadens an sich selbst), saug (heilt um Anteil des Schadens), heilt (Anteil der eigenen KP),
 // laden (eine Runde sammeln), muede (danach ausruhen), steigert (jedes Mal in Folge stärker), durch (ignoriert Schutz), typegal (nie schwach), schwer/schnell/trotz/frisch/angeschlagen/gegenZustand/gegenBrand/groesser (mal mehr Schaden), flut (mehr Schaden je Stufe eigener Abwehr), zweiter (zweiter Treffer ist ein Volltreffer),
