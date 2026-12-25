@@ -63,6 +63,13 @@ test('Trainer und Arena sind mit passendem Team zu schaffen, aber nicht geschenk
   for (const t of TRAINER) { const l = Math.max(...t.team.map(x => x[1])), q = STARTER.map(s => { let g = 0; for (let i = 0; i < 800; i++) g += spiele(t, s, l); return g / 800; }); const k = STARTER.map(s => { let g = 0; for (let i = 0; i < 400; i++) g += spiele(t, s, l, 3); return g / 400; }); console.log('Trainer', t.nr + 1, 'Siege', q.map(x => (x * 100).toFixed(0) + '%').join(' '), '· drei Level schwächer', k.map(x => (x * 100).toFixed(0) + '%').join(' ')); assert.ok(Math.min(...q) > .7, 'Trainer ' + t.nr); }
 });
 
+test('Trainer nutzen den großen Angriff ab und zu, wilde Sparks nie', () => {
+  const z = zufall(9), ich = R.kaempfer(R.artVon('mudpup'), 12, null, R.ATTACKEN.mudpup), anteil = (g, von = ich) => { let n = 0; for (let i = 0; i < 4000; i++) n += R.wildWahl(g, von, z) === g.att[2]; return n / 4000; };
+  for (let i = 0; i < 300; i++) { const w = R.wildesMonster(5, z); assert.equal(w.att.length, 2); assert.ok(w.att.includes(R.wildWahl(w, ich, z))); }
+  for (const id of Object.keys(R.ATTACKEN)) { const g = R.trainerMonster(id, 12), a = anteil(g); assert.equal(g.att[2].name, R.ATTACKEN[id][2].name); assert.ok(a > .08 && a < .4, id + a); g.zuletztAtt = g.att[2].name; assert.ok(anteil(g) < .14); }
+  const l = R.trainerMonster('lavimp', 12); ich.zustand.brand = 2; assert.ok(anteil(l) > .65);
+});
+
 test('Starter entwickeln sich mit Level 9 und 16, der Stand bleibt lesbar', () => {
   for (const s of STARTER) {
     const st = R.neuerStand(s, 8); assert.equal(R.naechsteForm(s.id, st), null); st.lvl = 9; st.kp = 20; const f = R.entwickle(s.id, st); assert.equal(f.stufe, 1); assert.ok(st.kp > 0 && st.kp <= R.maxKP(f.werte, 9)); assert.equal(R.naechsteForm(s.id, st), null);

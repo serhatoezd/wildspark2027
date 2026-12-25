@@ -140,8 +140,8 @@ const schwaecher = (a, f, trifft) => ({ ...a, staerke: Math.round(a.staerke * f)
 // Erst die Stufe auslosen, dann einen Spark daraus
 const wilderFund = z => { let n = z(); const s = Object.values(STUFEN).find(s => (n -= s.anteil) < 0) || STUFEN.gewoehnlich; const id = s.sparks[Math.floor(z() * s.sparks.length)]; return WILDE.find(w => w.id === id); };
 const wildesMonster = (y, z) => { const m = wilderFund(z), lvl = (y < 9 ? 6 : 3) + Math.floor(z() * 3); const a = ATTACKEN[m.id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .74, 95), schwaecher(a[1], .7, 90)]); };
-// Ein Monster im Team eines Trainers: etwas stärkere Attacken als wilde
-const trainerMonster = (id, lvl) => { const m = artVon(id), a = ATTACKEN[id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .92, 97), schwaecher(a[1], .9, 95)]); };
+// Ein Monster im Team eines Trainers: etwas stärkere Attacken als wilde, dazu der große ★-Angriff
+const trainerMonster = (id, lvl) => { const m = artVon(id), a = ATTACKEN[id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .92, 97), schwaecher(a[1], .9, 95), schwaecher(a[2], .8, a[2].trifft)]); };
 const ruf = k => k.ruf || k.name;
 const ZUSTAND = { brand: { name: 'brennt', runden: 3 }, dorn: { name: 'Dornen', runden: 4 }, laehm: { name: 'gelähmt', runden: 4 }, schlaf: { name: 'schläft', runden: 2 }, wirr: { name: 'verwirrt', runden: 3 } };
 const WERT = { kraft: 'Angriff', schutz: 'Abwehr', eile: 'Tempo', blick: 'Zielen' };
@@ -232,7 +232,11 @@ function fuehreAus(a, von, auf, z) {
   if (auf.stachel && summe && von.kp > 0 && auf.kp > 0) { const n = Math.min(von.kp, Math.max(1, Math.round(summe * .3))); von.kp -= n; folgen.push({ k: von, art: 'schaden', wert: n, text: `${ruf(von)} piekst sich an den Stacheln!` }); }
   return { art: 'treffer', wert: summe, hiebe, wirkung: w, voll: hiebe.some(h => h.voll), folgen };
 }
-const wildWahl = (w, gegner, z) => w.att[wirkung(w.el, gegner.el) < 1 ? (z() < .7 ? 0 : 1) : (z() < .35 ? 0 : 1)];
+// Wann lohnt sich der große Angriff? Trainer passen auf: gegen den falschen Typ selten, bei Brand oder Zustand gern, zweimal hintereinander kaum.
+const grossChance = (w, gegner) => { const a = w.att[2]; if (!a) return 0; if (w.zuletztAtt === a.name) return .1; if (!a.typegal && !a.prozent && wirkung(a.el, gegner.el) < 1) return .12;
+  if (a.prozent && gegner.kp < gegner.max * .35) return .05; if ((a.gegenBrand && gegner.zustand.brand) || (a.gegenZustand && hatZustand(gegner))) return .75; return wirkung(a.el, gegner.el) > 1 ? .25 : .16; };
+// Wahl des Gegners. Wilde Sparks haben keinen großen Angriff.
+const wildWahl = (w, gegner, z) => w.att[2] && z() < grossChance(w, gegner) ? w.att[2] : w.att[wirkung(w.el, gegner.el) < 1 ? (z() < .7 ? 0 : 1) : (z() < .35 ? 0 : 1)];
 // Greift a vor b an? Manche Attacken kommen immer zuerst oder zuletzt.
 const rang = x => x?.zuerst ? 1 : x?.zuletzt ? -1 : 0;
 const zuerst = (a, b, z, xa, xb) => { const r = rang(xa) - rang(xb); if (r) return r > 0; const u = eile(a) - eile(b); return Math.abs(u) < 1e-9 ? z() < .5 : u > 0; };
