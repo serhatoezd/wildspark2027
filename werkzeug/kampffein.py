@@ -1,4 +1,5 @@
 """Schneidet ein feines Kampfblatt aus (oben von hinten, unten von vorn, durchsichtiger Grund) und macht daraus die Kampfbilder.
+Bei Lunignis kommt nur die Vorderansicht aus lunignis.png, die Rückansicht stammt aus lunignis-gerade.png (Punktgröße 5.2).
 Aufruf im Hauptordner: python3 werkzeug/kampffein.py tidrake chompetal lunignis=5.2   (=Zahl: Punktgröße fest, wenn das Blatt kein gleichmäßiges Raster hat)
   liest monster/kampf/fein/<id>.png, schreibt welt/pixel/<id>.webp und <id>-hinten.webp"""
 import sys,numpy as np
