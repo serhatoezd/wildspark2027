@@ -1,5 +1,5 @@
-"""Kleine Figuren für die Welt, eineinhalbmal so fein wie die Umgebung (24 statt 16 Punkte je Feld): Helden, Leute und Laufbilder der Sparks.
-Vorlagen: welt/bilder/*.webp, für Jaro und Tidrake monster/welt/figuren-klein.png. Ergebnis: welt/pixel/*.webp.
+"""Kleine Figuren für die Welt, eineinhalbmal so fein wie die Umgebung (24 statt 16 Punkte je Feld): Held, Leute und Laufbilder der Sparks.
+Vorlagen: welt/bilder/*.webp, für Tidrake monster/welt/figuren-klein.png. Ergebnis: welt/pixel/*.webp.
 Aufruf im Hauptordner: python3 werkzeug/feinfiguren.py"""
 import numpy as np
 from PIL import Image
@@ -32,7 +32,6 @@ def blatt(n,Q,zw,zh,boden,hoehe,mitte=None,rand=None,einzeln=False):
             o.alpha_composite(Image.fromarray(k),(c*zw+x,r*zh+boden-k.shape[0]))
     o.save(f'welt/pixel/{n}.webp',lossless=True);print(n,o.size)
 if __name__=='__main__':
-    blatt('held1',reihe(True),48,48,44,[37]*3)
     blatt('held2',raster('held2',3),48,48,44,[36]*3)
     for n,h in(('leute',[35,33,35,36]),('leute2',[36,35,32,35]),('leute3',[36,35,30,36])):blatt(n,raster(n,4),48,48,44,h,einzeln=True)
     # Breite und Höhe der Zellen und die Mitte je Ansicht bestimmen, wie nah der Spark am Helden läuft

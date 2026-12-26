@@ -6,17 +6,16 @@ bilderBereit.then(() => {
   const istTest = () => location.hash === '#test', test = istTest(); addEventListener('hashchange', () => { if (istTest() !== test) location.reload(); });
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   setzePartner(ich.partner);
-  const istHeld = id => HELDEN.some(h => h.id === id); if (istHeld(ich.held)) setzeHeld(ich.held); else ich.held = null;
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
   ich.vx = ich.x; ich.vy = ich.y;
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   function testStand(s) {
     const partner = STARTER.some(x => x.id === s.partner) ? s.partner : STARTER[0].id, reihe = [partner, ...STARTER.map(x => x.id).filter(id => id !== partner)];
     const team = reihe.flatMap(id => [id, ...(FORMEN[id] || []).filter(Boolean).map(f => f.id)]); // jede Entwicklung als eigener Spark
-    return { x: 20, y: 3, dir: 'up', held: s.held || HELDEN[0].id, partner, folgt: team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999 }])) };
+    return { x: 20, y: 3, dir: 'up', partner, folgt: team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999 }])) };
   }
   function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
-  function ladeEcht() { try { const s = neueNamen(JSON.parse(localStorage.getItem(SPEICHER))); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, held: s.held, stand: s.stand, gewesen: s.gewesen, gesehen: s.gesehen, heim: s.heim, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
+  function ladeEcht() { try { const s = neueNamen(JSON.parse(localStorage.getItem(SPEICHER))); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, stand: s.stand, gewesen: s.gewesen, gesehen: s.gesehen, heim: s.heim, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
   // Level, Erfahrung und KP merkt sich jeder Starter einzeln
   const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])])), team = test ? ich.team : heilesTeam(ich.team, partnerId);
   for (const id of team) stand[id] = heilerStand(artVon(id), ich.stand?.[id]);
@@ -33,7 +32,7 @@ bilderBereit.then(() => {
     er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
-  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, held: ich.held, stand, team, baelle, gesehen, heim })); } catch {} };
+  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, stand, team, baelle, gesehen, heim })); } catch {} };
 
   // Bilder des Gebiets vormalen. Nur das aktuelle bleibt im Speicher, sonst wird es fürs Handy zu viel.
   let jung, gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, baumListe, dingBild, waldBaeume, waldKram;
@@ -70,7 +69,6 @@ bilderBereit.then(() => {
     if (kampfAn) { kampfTaste(e); return; }
     if (!evo.hidden) return;
     if (!wahl.hidden) { wahlTaste(e); return; }
-    if (!heldWahl.hidden) { heldTaste(e); return; }
     if (!teamBild.hidden) { if (e.key === 'Escape' || e.key.toLowerCase() === 't') schliesseTeam(); return; }
     if (!kartenBild.hidden) { if (e.key === 'Escape' || e.key.toLowerCase() === 'k') schliesseKarte(); return; }
     if (e.key.toLowerCase() === 'k' && !rede) { oeffneKarte(); return; }
@@ -134,7 +132,7 @@ bilderBereit.then(() => {
   function wasDa(x, y) { return wasIst(x, y) || (partnerDa(x, y) ? { partner: true, name: wer().name, text: [wer().partner[(Math.random() * 3) | 0]] } : undefined); }
   function sprich(o, danach) { rede = { o, i: 0, n: 0, danach }; rname.textContent = o.name || ''; rname.hidden = !o.name; $('#antwort').hidden = true; box.hidden = false; zeigeText(); }
   function aktion() {
-    if (kampfAn || !evo.hidden || !wahl.hidden || !heldWahl.hidden || !teamBild.hidden || !kartenBild.hidden) return;
+    if (kampfAn || !evo.hidden || !wahl.hidden || !teamBild.hidden || !kartenBild.hidden) return;
     if (rede) return weiter();
     if (ich.t < 1) return;
     const [a, b] = DIR[ich.dir], o = wasDa(ich.x + a, ich.y + b); if (!o) return;
@@ -144,7 +142,6 @@ bilderBereit.then(() => {
     else if (o.heil && partnerId) sprich({ name: o.id === 'berghaus' ? 'Berg-Heilhaus' : 'Heilhaus', text: [team.length > 1 ? 'Willkommen! Wir kümmern uns um dein Team.' : `Willkommen! Wir kümmern uns um ${wer().name}.`, `Alle wieder topfit! Und du hast wieder ${MAX_BAELLE} Sparkbälle.`] }, heilen);
     else if (o.laden && partnerId) sprich({ name: o.id === 'ballstube' ? 'Ballstube' : 'Sparkball-Werkstatt', text: [...o.text, baelle < MAX_BAELLE ? `Bitte schön, deine Tasche ist wieder voll: ${MAX_BAELLE} Sparkbälle!` : `Du hast schon ${MAX_BAELLE} Sparkbälle, mehr passen nicht in deine Tasche.`] }, () => { baelle = MAX_BAELLE; sichern(); });
     else if (o.heilt && partnerId) sprich({ name: o.name, text: [...o.text, 'Alle wieder topfit! Und deine Sparkbälle sind auch wieder voll.'] }, heilen);
-    else if (o.id === 'zuhause') sprich(o, ja => ja && oeffneHeld());
     else if (STARTER.includes(o) && !partnerId) sprich({ name: o.name, text: [...o.text, 'Dr. Linde vor dem Labor kann dir mehr erzählen.'] });
     else sprich(o);
     const l = leute.find(l => l.id === o.id); if (l) { l.blick = { up: 'down', down: 'up', left: 'right', right: 'left' }[ich.dir]; l.bis = Infinity; rede.l = l; }
@@ -233,20 +230,6 @@ bilderBereit.then(() => {
   function oeffneTeam() { if (!team.length || kampfAn || rede) return; loslassen(); maleTeam(); teamBild.hidden = false; teamBild.scrollTop = 0; $('#tzu').focus({ preventScroll: true }); }
   function schliesseTeam() { teamBild.hidden = true; document.activeElement?.blur(); if (neuDabei) { neuDabei = false; er.jubel = zeit; funken(er.x + .5, er.y + .4); } }
   $('#partner').addEventListener('click', oeffneTeam); $('#tzu').addEventListener('click', schliesseTeam);
-
-  // Spielfigur auswählen: beim ersten Start und später zu Hause
-  const heldWahl = $('#held'), helden = $('#helden'); let hNr = 0, hDanach = null;
-  helden.innerHTML = HELDEN.map(h => `<button style="background:${h.farbe}"><i style="background-image:url(pixel/${h.id}.webp)"></i><span>${h.name}</span></button>`).join('');
-  [...helden.children].forEach((b, i) => b.addEventListener('click', () => zeigeHeld(i)));
-  function zeigeHeld(i) { hNr = i; const h = HELDEN[i]; [...helden.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('#hinfo').textContent = `${h.name}: ${h.info}`; $('#hnimm').textContent = h.id === ich.held ? `Bei ${h.name} bleiben` : `Als ${h.name} spielen`; }
-  function oeffneHeld(danach) { loslassen(); hDanach = danach; heldWahl.hidden = false; $('#hzurueck').hidden = !ich.held; zeigeHeld(Math.max(0, HELDEN.findIndex(h => h.id === ich.held))); $('#hnimm').focus({ preventScroll: true }); }
-  function schliesseHeld() { heldWahl.hidden = true; document.activeElement?.blur(); }
-  function heldTaste(e) {
-    const d = tasten[e.key.length === 1 ? e.key.toLowerCase() : e.key], n = HELDEN.length, reihe = getComputedStyle(helden).gridTemplateColumns.split(' ').length;
-    if (d) { e.preventDefault(); zeigeHeld((hNr + { left: n - 1, right: 1, up: n - reihe, down: reihe }[d]) % n); } else if (e.key === 'Escape' && ich.held) schliesseHeld();
-  }
-  $('#hzurueck').addEventListener('click', schliesseHeld);
-  $('#hnimm').addEventListener('click', () => { const h = HELDEN[hNr], neu = h.id !== ich.held; ich.held = h.id; setzeHeld(h.id); sichern(); schliesseHeld(); if (neu) funken(ich.x + .5, ich.y + .3); hDanach?.(); });
 
   // Ortsname einblenden
   const ortEl = $('#ort'); let ort = '', ortUhr;
@@ -378,6 +361,6 @@ bilderBereit.then(() => {
   $('#test').hidden = !test; $('#test').addEventListener('click', () => { location.hash = ''; });
   $('#laden').remove(); ortPruefen(); zeigeAbzeichen();
   const begruesse = () => { if (!partnerId) sprich({ text: ['Heute ist ein großer Tag: Du bekommst deinen ersten Spark!', 'Dr. Linde wartet vor dem Labor auf dich. Folge dem Weg nach rechts bis zum blauen Dach.', ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? [] : ['Tippe auf eine Stelle, um dorthin zu laufen, oder zieh mit dem Finger in eine Richtung.'])] }); };
-  if (ich.held) begruesse(); else oeffneHeld(begruesse);
+  begruesse();
   requestAnimationFrame(bildlauf);
 }).catch(e => { const l = document.querySelector('#laden'); if (l) l.textContent = 'Die Bilder konnten nicht geladen werden. Bitte lade die Seite neu.'; console.error(e); });
