@@ -1,10 +1,14 @@
 """Schneidet ein feines Laufblatt aus und macht daraus welt/pixel/<id>-lauf.webp (Spalten vorne, hinten, Seite nach links; Zeilen stehen, Schritt, anderer Schritt).
-Aufruf im Hauptordner: python3 werkzeug/lauffein.py tidrake=4.6   (=Zahl: Bildpunkte je Punkt; größer macht die Figur kleiner, ohne Zahl gilt das Raster des Blatts)
+Aufruf im Hauptordner: python3 werkzeug/lauffein.py tidrake=8.6   (=Zahl: Bildpunkte je Punkt; größer macht die Figur kleiner, ohne Zahl gilt das Raster des Blatts)
   liest monster/lauf/<id>.png: oben die zwei Kampfbilder (werden übersprungen), darunter 3 mal 3 Laufbilder auf durchsichtigem Grund"""
 import sys,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 from kampffein import staerke,grob
+# In der Welt schauen die Sparks ruhig, der Angriffsblick bleibt dem Kampf vorbehalten. Von Hand gemalte Gesichter in Kaels Schärfe:
+# (Zeile, Spalte, Punkte); vorn die linke Hälfte, sie wird gespiegelt. b blau, k dunkel, w weiß, a Auge, c creme
+RUHIG={'tidrake':{'farben':{'b':(90,162,240),'k':(10,24,40),'w':(253,253,253),'a':(240,140,56),'c':(248,238,190)},
+  'vorn':(13,10,['bbbbbb','bbkkbb','bwakbb','bwakbb','cwaabb','kccccb','kkccck']),'seite':(13,6,['bbbbb','bbkkb','bkawb','bkawb','bcawc'])}}
 def lies(n):
     a=np.array(Image.open(f'monster/lauf/{n}.png').convert('RGBA')).astype(int);l,k=nd.label(a[...,3]>127,np.ones((3,3)));t=[]
     for i in range(1,k+1):
@@ -14,7 +18,7 @@ def lies(n):
         if y>a.shape[0]*.24:t.append((y,x,m))
     assert len(t)==9,len(t);t.sort(key=lambda q:q[0]);t=[q for r in range(3) for q in sorted(t[r*3:r*3+3],key=lambda q:q[1])]
     return a,[q[2] for q in t]
-def bau(n,fest=0,farben=32,hals=.44):
+def bau(n,fest=0,farben=32,hals=.53):
     a,teile=lies(n);c=a[...,:3];kan=[]
     for m in teile:kan.append(((np.abs(np.diff(c,axis=1)).sum(2)*(m[:,1:]&m[:,:-1])).sum(0).astype(float),(np.abs(np.diff(c,axis=0)).sum(2)*(m[1:]&m[:-1])).sum(1).astype(float)))
     S=max(np.arange(3.4,5,.005),key=lambda s:sum(staerke(k,s)[0] for t in kan for k in t));print(n,'Punktgröße',round(S,3));b=[]
@@ -37,6 +41,17 @@ def bau(n,fest=0,farben=32,hals=.44):
         for r in (1,2):  # Kopf genau auf den stehenden Kopf legen, dann den stehenden Kopf übernehmen: so wackelt beim Laufen nichts
             z=min((setz(b[r*3+s],x0+dx,dy) for dx in range(-6,7) for dy in range(-3,1)),key=lambda z:np.abs(z[k:kopf].astype(int)-fuss[k:kopf]).sum());print('Spalte',s,'Zeile',r,'Rest am Kopf',int((np.abs(z[k:kopf].astype(int)-fuss[k:kopf]).sum(2)>60).sum()))
             z[:kopf]=fuss[:kopf];blatt[r*H:r*H+H,s*B:s*B+B]=z
+    if n in RUHIG:
+        R=RUHIG[n];y,x,Z=R['vorn'];u,v,Q=R['seite']
+        for r in range(3):
+            for j,z in enumerate(Z):
+                for i,f in enumerate(z):blatt[r*H+y+j,[x+i,B-1-x-i]]=(*R['farben'][f],255)
+            for j,z in enumerate(Q):
+                for i,f in enumerate(z):blatt[r*H+u+j,2*B+v+i]=(*R['farben'][f],255)
+        m=B//2
+        for r in (1,2):blatt[r*H+20:r*H+22,m-2:m+2]=blatt[20:22,m-2:m+2]  # Hals ohne dunkle Störpunkte
+        blatt[2*H:,2*B:]=blatt[H:2*H,2*B:]  # Seite: beide Schritte sind dieselbe Haltung, der erste ist sauberer gezeichnet
+        f=blatt[...,3]>0;n4=nd.convolve(f.astype(int),np.array([[0,1,0],[1,0,1],[0,1,0]]),mode='constant');blatt[f&(n4<=1)]=0  # abstehende Einzelpunkte
     Image.fromarray(blatt).save(f'welt/pixel/{n}-lauf.webp',lossless=True);print('Zelle',B,H,'Figur',H-k,'hoch')
 if __name__=='__main__':
     for n in sys.argv[1:]:n,_,f=n.partition('=');bau(n,float(f or 0))

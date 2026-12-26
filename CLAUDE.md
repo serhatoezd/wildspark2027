@@ -6,3 +6,8 @@
 - Beide stehen kampfbereit: Beine breit, Körper leicht vorgebeugt, entschlossener Blick. Nicht nur freundlich dastehen.
 - Von vorn und von hinten hat ein Spark dieselben Farben.
 - Neue oder geänderte Kampfbilder immer in einem echten Kampf ansehen, bevor sie online gehen.
+
+## Sparks in der Welt
+
+- Laufbilder (`welt/pixel/<id>-lauf.webp`) haben genau die Schärfe von Kael (1,5 Bildpunkte je Weltpunkt), nicht feiner.
+- In der Welt schauen Sparks ruhig. Kampfhaltung und Angriffsblick gibt es nur im Kampf.

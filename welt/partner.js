@@ -1,6 +1,6 @@
 // Der Spark, der hinter einem herläuft, klein für die Welt. Bilder: Spalten vorne, hinten, Seite (Blick nach links); Zeilen stehen, linker, rechter Schritt.
 {
-  const PX = 1 / FELD, bild = {}, FLIEGT = [], SPRINGT = [], FEINER = { tidrake: 3 }; // Bildpunkte je Weltpunkt, sonst 1,5
+  const PX = 1 / FELD, bild = {}, FLIEGT = [], SPRINGT = [], FEINER = {}; // Bildpunkte je Weltpunkt, sonst 1,5 wie bei Kael
   // Größe je Spark: [Höhe in Feldern, Faktor für das alte Laufbild, nur noch für werkzeug/pixelbau.py]. Der Held ist etwa 1,75 Felder groß, letzte Entwicklungen überragen ihn.
   const GROESSE = { tidrake: [1.28, 1.033], lunignis: [1.6, 1.297], chompetal: [1.3, 1.019] };
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
