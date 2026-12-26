@@ -136,20 +136,3 @@ function maleBoden({ id, stil, von, bis }) {
 // Häuser: Die Tür steht genau auf dem Türfeld
 const maleHaus = (st, h) => { const n = h.heil ? st === STIL.schnee ? 'heilSchnee' : 'heil' : h.laden ? 'ball' : h.teil || h.id, b = maleTeil(st, n === 'zuhause' && st === STIL.schnee ? 'huette' : n); return { ...b, rand: 0, haus: b.h, x: Math.round((tuer(h).x + .5 - b.w / 2) * FELD) / FELD, y: h.y + h.h - b.h + 1 / FELD }; };
 
-// Wegweiser zu den Häusern (in Bildpunkten). Rot heilt, blau gibt Sparkbälle, grün ist das eigene Zuhause.
-const hausArt = h => h.heil ? 'heil' : h.laden ? 'ball' : h.id === 'zuhause' ? 'heim' : '';
-const SCHILDFARBE = { heil: ['#d9303e', '#ffffff'], ball: ['#1f5fe0', '#ffffff'], heim: ['#a9dc7f', INK] };
-const ballBild = new Image(); ballBild.src = 'pixel/sparkball.webp';
-function hausZeichen(g, art, x, y, r) {
-  if (art === 'heil') { const d = Math.round(r * .36), a = Math.round(r * 1.05); g.fillStyle = '#ffffff'; g.fillRect(x - d, y - a, d * 2, a * 2); g.fillRect(x - a, y - d, a * 2, d * 2); }
-  else if (art === 'ball' && ballBild.naturalWidth) { if (r > 1) { ell(g, x, y, r * 1.32, r * 1.32); malt(g, '#ffffff', null); } const s = ballBild.naturalWidth / 4 / 1.094; g.imageSmoothingEnabled = false; g.drawImage(ballBild, s * .047, ballBild.naturalHeight - s * 1.023, s, s, x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); }
-  else if (art === 'ball') { ell(g, x, y, r, r); malt(g, '#2f7fe0', INK, 2); g.beginPath(); g.moveTo(x + r * .25, y - r * .75); g.lineTo(x - r * .4, y + r * .12); g.lineTo(x + r * .02, y + r * .12); g.lineTo(x - r * .25, y + r * .75); g.lineTo(x + r * .42, y - r * .12); g.lineTo(x, y - r * .12); g.closePath(); malt(g, '#ffe28a', null); }
-  else if (art === 'heim') { g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x + r * .7, y); g.lineTo(x + r * .7, y + r * .85); g.lineTo(x - r * .7, y + r * .85); g.lineTo(x - r * .7, y); g.closePath(); malt(g, '#d9705c', INK, 2); }
-}
-// Runder Wegweiser am Bildrand, der Pfeil zeigt zum Haus
-function maleWegweiser(g, h, x, y, winkel, puls) {
-  const art = hausArt(h), heil = art === 'heil' || art === 'ball', r = heil ? 23 : 18;
-  if (heil) { ell(g, x, y, r + 4 + puls * 4, r + 4 + puls * 4); malt(g, '#ffffffb0', null); }
-  g.save(); g.translate(x, y); g.rotate(winkel); g.beginPath(); g.moveTo(r + 11, 0); g.lineTo(r - 3, -10); g.lineTo(r - 3, 10); g.closePath(); malt(g, SCHILDFARBE[art][0], INK, 3); g.restore();
-  ell(g, x, y, r, r); malt(g, SCHILDFARBE[art][0], INK, 3); hausZeichen(g, art, x, y, r * (art === 'ball' ? .62 : .5));
-}
