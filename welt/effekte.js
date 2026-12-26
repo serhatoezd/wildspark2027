@@ -1,7 +1,7 @@
 // Kampfeffekte auf der Leinwand #kfx, im Stil alter Handheld-Spiele: kleine Teile, genau so grob wie die Sparks, aber flüssig und schnell bewegt.
 // Kein Leuchten, keine Durchsichtigkeit, kein Drehen oder Dehnen. attackeFx(...) endet im Moment des Treffers.
 {
-  globalThis.FEIN = 5; // Die scharfen Kampfbilder haben 5 Bildpunkte je Kampfpunkt (wie in werkzeug/animebild.py)
+  globalThis.FEIN = 6; // Die feinen Kampfbilder haben 6 Bildpunkte je Kampfpunkt (wie in werkzeug/animebild.py)
   const fx = document.querySelector('#kfx'), arena = document.querySelector('#arena'), TAU = Math.PI * 2;
   // Einzelteile aus teile.webp: [x, y, Breite, Höhe]. Kommt aus werkzeug/fxteile.py
   const TEIL = {tropfen: [[0, 0, 8, 9], [9, 0, 7, 15], [17, 0, 9, 10]], schwall: [[27, 0, 24, 22], [52, 0, 22, 30]], tropf: [[75, 0, 6, 8], [82, 0, 5, 11]], flamme: [[88, 0, 10, 16], [99, 0, 10, 14]], glut: [[110, 0, 7, 13], [118, 0, 8, 13]], lohe: [[127, 0, 31, 44], [159, 0, 27, 42]], blatt: [[187, 0, 16, 14], [204, 0, 16, 17]], blaettchen: [[221, 0, 6, 7], [228, 0, 9, 14]], stern: [[238, 0, 12, 12], [251, 0, 28, 14]], schlag: [[280, 0, 38, 38]], punkt: [[319, 0, 8, 9]], funke: [[328, 0, 12, 16], [341, 0, 10, 12]], plus: [[0, 45, 15, 15], [16, 45, 12, 13], [29, 45, 9, 10]], staub: [[39, 45, 17, 16], [57, 45, 4, 4]], kralle: [[62, 45, 72, 72], [135, 45, 72, 72], [208, 45, 72, 72]], maul: [[281, 45, 72, 72], [0, 118, 72, 72], [73, 118, 72, 72]], welle: [[146, 118, 113, 72], [0, 191, 113, 72], [114, 191, 114, 72]], sonne: [[229, 191, 38, 38]]};
