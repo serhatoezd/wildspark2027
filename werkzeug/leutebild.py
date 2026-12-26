@@ -68,7 +68,7 @@ def passend(t,m,M,auge,vorne):
                         if e<best[0]:best=(e,X[0],px,nx,Y[0],py,ly)
     e,a,px,nx,b,py,ly=best;print(' Fehler',round(e,1),end='')
     # Weiter oben und unten geht es mit der normalen Punktgröße weiter
-    o,_=zellen(I,linien(a,M,px,nx,w),linien(b,M,py,ly,h),n);r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
+    passend.linien=linien(a,M,px,nx,w),linien(b,M,py,ly,h);o,_=zellen(I,*passend.linien,n);r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
     l,k=nd.label(r[...,3]>0,np.ones((3,3)));r[l!=1+np.argmax(nd.sum(l>0,l,range(1,k+1)))]=0;r=r[r[...,3].any(1)][:,r[...,3].any(0)];return r
 def raster_genau(t,m,M,auge,kanten=None):
     """Für ein gleichmäßig gemaltes Bild: Lage und Weite des Rasters im Gesicht messen und genau dort schneiden."""
@@ -78,7 +78,7 @@ def raster_genau(t,m,M,auge,kanten=None):
         e=np.abs(np.diff(q,axis=ax)).sum(2).sum(1-ax);x=np.arange(len(e))+1+o;z={p:(e*np.exp(2j*np.pi*x/p)).sum() for p in np.arange(M*.975,M*1.025,.01)};p=max(z,key=lambda k:abs(z[k]));L.append((p,np.angle(z[p])*p/2/np.pi%p))
     (px,ax),(py,ay)=L;X=np.arange(ax-px,w+px,px)
     if kanten:X=np.concatenate([np.arange(kanten[0]-px,-px,-px)[::-1],kanten,np.arange(kanten[-1]+px,w+px,px)])
-    o,_=zellen(I,X,np.arange(ay-py,h+py,py),len(P));r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
+    raster_genau.linien=X,np.arange(ay-py,h+py,py);o,_=zellen(I,*raster_genau.linien,len(P));r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
     l,k=nd.label(r[...,3]>0,np.ones((3,3)));r[l!=1+np.argmax(nd.sum(l>0,l,range(1,k+1)))]=0;return r[r[...,3].any(1)][:,r[...,3].any(0)]
 def blatt(quelle,ziel):
     F=lies(quelle);o=Image.new('RGBA',(192,144))

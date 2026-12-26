@@ -1,6 +1,6 @@
 """Letzter Schritt nach feinfiguren.py und lauffein.py: macht das Laufen der Sparks sauber.
 Kopf und Rücken sind in allen drei Bildern gleich, nur Beine und Schwanz bewegen sich, und die Beine wechseln sich ab.
-Aufruf im Hauptordner: python3 werkzeug/laufruhe.py   (nur einmal auf frisch gebaute Laufbilder anwenden)"""
+Aufruf im Hauptordner: python3 werkzeug/laufruhe.py   (nur einmal auf frisch gebaute Laufbilder anwenden; Chompetal macht das schon in chompetalbild.py)"""
 import numpy as np
 from PIL import Image
 V,H,S=0,1,2  # vorn, hinten, Seite nach links
@@ -23,11 +23,8 @@ def tidrake():
     A=['kbbbkkkbbbk','kbbbk.kbbbk','kbddk.kddbk','kkkkk.kkkkk'];L=['kbbbkkkbbbk','kdddk.kbbbk','.kkk..kddbk','......kkkkk']
     for r,Z in enumerate((A,L,[z[::-1] for z in L])):b.male(r,H,7,26,F,['.'+z+'.' for z in Z])
     b.fern(1,S,slice(12,17),26);b.fern(2,S,slice(4,11),25);b.ab()
-def chompetal():
-    b=Blatt('chompetal');b.kopf(H,13);b.kopf(H,17,21);b.kopf(S,12);b.kopf(S,17,21)
-    b.z(2,H)[:]=b.z(1,H);q=b.z(2,H)[26:,11:22];q[:]=q[:,::-1].copy();b.ab()
 def lunignis():
     b=Blatt('lunignis');F={'k':(20,8,12),'y':(255,190,32),'m':(253,240,222)}
     A=['kkm','yyk','yyk','yyk','mmm'];b.male(0,V,17,15,F,A);b.male(0,V,23,15,F,[z[::-1] for z in A])  # wach und ruhig
     b.kopf(V,21);b.kopf(H,25);b.kopf(S,19,24,-1);b.ab()
-if __name__=='__main__':tidrake();chompetal();lunignis()
+if __name__=='__main__':tidrake();lunignis()
