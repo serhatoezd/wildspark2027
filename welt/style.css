@@ -233,3 +233,7 @@ canvas,img,.ball::before{image-rendering:pixelated}
 }
 @media(min-height:481px) and (max-width:600px){#kampf .tafel{width:49%;padding:11px 12px 11px 10px}#kampf #twild{padding-right:32px}#kampf #tich{padding:11px 10px 13px 34px}#kampf .tafel .kp,#kampf .tafel em{margin-top:2px}#kampf .tafel .zahl{margin-top:2px;font-size:13px}}
 @media(min-height:481px) and (min-width:900px){#kampf .tafel b{font-size:23px}#kampf .tafel .lvl{font-size:19px}#kampf .tafel .zahl{font-size:18px}#kampf .tafel .kp,#kampf .tafel em{height:20px}#kampf .tafel em{line-height:20px;font-size:17px}#kampf .tafel .kp{margin-left:calc(22% + 30px)}}
+/* Schild des Gegners: etwas tiefer und größer */
+@media(min-height:481px){#kampf #twild{top:9%;width:min(48%,480px);padding-top:18px;padding-bottom:20px}#kampf.ds #twild{top:calc(var(--buehne)*.13)}#kampf #twild .kp,#kampf #twild em{height:24px;margin-top:8px}#kampf #twild em{line-height:24px;font-size:20px}#kampf #twild b{font-size:28px}#kampf #twild .lvl{font-size:23px}#kampf #twild .kp{margin-left:calc(22% + 35px)}}
+@media(min-height:481px) and (max-width:900px){#kampf #twild b{font-size:24px}#kampf #twild .lvl{font-size:20px}}
+@media(min-height:481px) and (max-width:600px){#kampf #twild{width:57%;padding:15px 36px 16px 12px}#kampf #twild b{font-size:20px}#kampf #twild .lvl{font-size:17px}#kampf #twild .kp,#kampf #twild em{height:19px;margin-top:6px}#kampf #twild em{line-height:19px;font-size:16px;margin-left:12%}#kampf #twild .kp{margin-left:calc(12% + 29px)}}
