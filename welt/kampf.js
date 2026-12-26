@@ -50,7 +50,7 @@
   const vonHinten = id => `pixel/${id}-hinten.webp`;
   function maleKnoepfe(ich, w, lage) {
     knoepfe.style.minHeight = ''; knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el + (a === ich.att[2] ? ' spezial' : ''), a.name, [], a, !a.rest));
-    const da = lage.team.includes(w.id); fang.hidden = !!lage.trainer; fang.querySelector('span').textContent = da ? 'Hast du schon' : `Fangen (${lage.baelle})`; fang.disabled = da || !lage.baelle; flucht.textContent = lage.trainer ? 'Aufgeben' : 'Weglaufen';
+    fang.hidden = !!lage.trainer; fang.querySelector('span').textContent = `Fangen (${lage.baelle})`; fang.disabled = !lage.baelle; flucht.textContent = lage.trainer ? 'Aufgeben' : 'Weglaufen';
     wechsel.textContent = 'Wechseln'; wechsel.disabled = !lage.team.some(id => id !== ich.platz && lage.stand[id].kp > 0); flucht.disabled = false;
   }
   const warteWahl = () => { feld.classList.add('dran'); knoepfe.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); return new Promise(ja => { wahlJa = a => { wahlJa = null; feld.classList.remove('dran'); document.activeElement?.blur(); ja(a); }; }); };
@@ -165,8 +165,11 @@
     if (ende === 'sieg' && t) await sag(`Du hast gegen ${t.name} gewonnen!`);
     else if (ende === 'sieg' || ende === 'gefangen') {
       if (ende === 'sieg') { await umfallen(ew, 1); await sag(`Der wilde ${w.name} zieht sich zurück. Gewonnen!`); }
-      else { await sag(`Geschafft! ${w.name} gehört jetzt zu deinem Team!`); team.push(w.id); stand[w.id] = neuerStand(artVon(w.id), w.lvl); }
-      await erfahrung(1);
+      const doppelt = ende === 'gefangen' && team.includes(w.id);
+      if (ende === 'gefangen' && !doppelt) { await sag(`Geschafft! ${w.name} gehört jetzt zu deinem Team!`); nimmAuf(team, stand, w.id, w.lvl); }
+      if (doppelt) await sag(`Geschafft! ${w.name} mit Level ${w.lvl} ist gefangen!`);
+      await erfahrung(1); // erst danach vergleichen, sonst ginge die Erfahrung des eigenen Sparks verloren
+      if (doppelt) { const vor = stand[w.id].lvl; await sag(nimmAuf(team, stand, w.id, w.lvl) === 'staerker' ? `Er ist stärker als dein ${w.name} mit Level ${vor} und nimmt seinen Platz im Team ein.` : `Dein ${w.name} mit Level ${vor} ist ${vor > w.lvl ? 'stärker' : 'genauso stark'} und bleibt im Team.`); }
     } else if (ende === 'niederlage') await sag('Ihr eilt zurück zum Heilhaus ...');
     feld.hidden = true; document.activeElement?.blur();
     return ende;

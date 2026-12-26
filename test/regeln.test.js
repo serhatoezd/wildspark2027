@@ -123,3 +123,9 @@ test('alte Spielstände: aus Lavimp wird Lunignis, das Level bleibt, die Entwick
   assert.equal(n.partner, 'lunignis'); assert.equal(n.folgt, 'lunignis'); assert.deepEqual(R.heilesTeam(n.team, n.partner), ['tidrake', 'lunignis']); const h = R.heilerStand(R.artVon('lunignis'), n.stand.lunignis); assert.deepEqual(h, { lvl: 17, ep: 5, kp: 40 }); assert.equal(R.artVon('lunignis', h).id, 'lunignis'); assert.equal(n.stand.lavimp, undefined); assert.equal(n.x, 1);
   const neu = { partner: 'tidrake', team: ['tidrake'] }; assert.deepEqual(R.neueNamen(neu), { ...neu, folgt: undefined }); assert.equal(R.neueNamen({}).partner, undefined);
 });
+test('schon gefangene Art: im Team bleibt nur der mit dem höheren Level', () => {
+  const team = ['tidrake'], stand = { tidrake: { lvl: 7, ep: 4, kp: 9 } };
+  assert.equal(R.nimmAuf(team, stand, 'tidrake', 6), 'schwaecher'); assert.equal(R.nimmAuf(team, stand, 'tidrake', 7), 'schwaecher'); assert.deepEqual(stand.tidrake, { lvl: 7, ep: 4, kp: 9 });
+  assert.equal(R.nimmAuf(team, stand, 'tidrake', 10), 'staerker'); assert.deepEqual(stand.tidrake, R.neuerStand(R.artVon('tidrake'), 10)); assert.deepEqual(team, ['tidrake']);
+  assert.equal(R.nimmAuf(team, stand, 'lunignis', 4), 'neu'); assert.deepEqual(team, ['tidrake', 'lunignis']); assert.equal(stand.lunignis.lvl, 4);
+});

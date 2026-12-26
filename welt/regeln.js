@@ -68,6 +68,11 @@ const artVon = (id, st) => (st?.form && FORMEN[id]?.[st.form]) || Object.values(
 // Fangen mit Sparkbällen: je müder das Monster, desto leichter
 const MAX_BAELLE = 6;
 const fangChance = w => Math.max(.15, Math.min(.95, .32 + .6 * (1 - w.kp / w.max) - Math.max(0, w.lvl - 5) * .03 - stufeVon(w.id).fang + (w.zustand && hatZustand(w) ? .1 : 0)));
+// Gefangener Spark kommt ins Team. Jede Art gibt es dort nur einmal: Es bleibt der mit dem höheren Level, bei Gleichstand der eigene. Gibt 'neu', 'staerker' oder 'schwaecher' zurück.
+const nimmAuf = (team, stand, id, lvl) => {
+  if (!team.includes(id)) { team.push(id); stand[id] = neuerStand(artVon(id), lvl); return 'neu'; }
+  if (lvl <= stand[id].lvl) return 'schwaecher'; const { form } = stand[id]; stand[id] = { ...neuerStand(artVon(id, stand[id]), lvl), ...(form && { form }) }; return 'staerker';
+};
 // Team aus dem Spielstand: der Starter ist immer dabei, jede Art höchstens einmal
 const heilesTeam = (team, starter) => { if (!starter) return []; const t = (Array.isArray(team) ? team : []).filter((id, i, a) => a.indexOf(id) === i && (id === starter || WILDE.some(w => w.id === id))); return t.includes(starter) ? t : [starter, ...t]; };
 // Alte Spielstände: diese Sparks heißen jetzt anders. Level, Erfahrung und Entwicklung bleiben.
@@ -193,4 +198,4 @@ function bekommeEP(s, st, ep) {
   if (st.lvl === MAX_LEVEL) st.ep = 0;
   return neu;
 }
-if (typeof module !== 'undefined') module.exports = { wildLevel, gebietBei, ruf, WERT, ZUSTAND, frisch, hatZustand, vorZug, rundenEnde, zwang, eile, SCHLAEGT, STUFEN, ursprung, stufeVon, wilderFund, FORMEN, naechsteForm, entwickle, artVon, MAX_BAELLE, fangChance, heilesTeam, ELEMENTE, wirkung, typText, neueNamen, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
+if (typeof module !== 'undefined') module.exports = { wildLevel, gebietBei, ruf, WERT, ZUSTAND, frisch, hatZustand, vorZug, rundenEnde, zwang, eile, SCHLAEGT, STUFEN, ursprung, stufeVon, wilderFund, FORMEN, naechsteForm, entwickle, artVon, MAX_BAELLE, fangChance, nimmAuf, heilesTeam, ELEMENTE, wirkung, typText, neueNamen, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
