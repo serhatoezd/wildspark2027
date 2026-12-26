@@ -39,8 +39,9 @@ bilderBereit.then(() => {
   let jung, gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, baumListe, dingBild, waldBaeume, waldKram;
   const breit = () => gebiet.breit || KW;
   const punkt = v => Math.round(v * FELD) / FELD;
+  const stunde = () => gebietVon(ich.y).innen ? 'tag' : TAGESZEIT(); // in den Höhlen ist es immer gleich hell
   function ladeGebiet() {
-    if (gebiet === gebietVon(ich.y) && tageszeit === TAGESZEIT()) return; tageszeit = TAGESZEIT(); if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
+    if (gebiet === gebietVon(ich.y) && tageszeit === stunde()) return; tageszeit = stunde(); if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
     const teil = (n, sp) => maleTeil(stil, n, sp), schnee = gebiet.stil === 'schnee'; boden = maleBoden(gebiet); baeume = schnee ? [teil('baum'), teil('tanne')] : [teil('baum'), teil('tanne2')]; jung = teil('jung'); baumListe = baeumeVon(gebiet.von, gebiet.bis);
     // Im Flüsterwald stehen alte Eichen, am Uferweg Birken
     waldBaeume = gebiet.id === 'weite' ? [teil('eiche'), teil('tanne')] : gebiet.id === 'see' ? [teil('birke'), baeume[0]] : ['bluete', 'hain'].includes(gebiet.id) ? [teil('birke'), teil('apfel')] : null;
@@ -116,7 +117,7 @@ bilderBereit.then(() => {
     const ding = wasDa(x, y) && !(x === ich.x && y === ich.y), von = new Map([[ich.x + ',' + ich.y, null]]), reihe = [[ich.x, ich.y]]; let best = null, wert = Infinity;
     for (const [a, b] of reihe) {
       const w = Math.abs(a - x) + Math.abs(b - y); if (w < wert) { wert = w; best = [a, b]; } if (w <= (ding ? 1 : 0)) break;
-      for (const d in DIR) { const u = a + DIR[d][0], v = b + DIR[d][1], k = u + ',' + v; if (!von.has(k) && frei(u, v) && !(gesperrt(u, v) && v < b)) { von.set(k, [a, b, d]); reihe.push([u, v]); } }
+      for (const d in DIR) { const u = a + DIR[d][0], v = b + DIR[d][1], k = u + ',' + v; if (!von.has(k) && !(KARTE[b][a] === 'i' && reihe[0][0] + ',' + reihe[0][1] !== a + ',' + b) && frei(u, v) && !(gesperrt(u, v) && v < b)) { von.set(k, [a, b, d]); reihe.push([u, v]); } }
     }
     for (let p = von.get(best.join()); p; p = von.get(p[0] + ',' + p[1])) route.unshift(p[2]);
     const richtung = ding && wert === 1 ? Object.keys(DIR).find(d => best[0] + DIR[d][0] === x && best[1] + DIR[d][1] === y) : null;
@@ -141,6 +142,7 @@ bilderBereit.then(() => {
     if (o.partner) { er.jubel = zeit; er.dir = zuMir(); }
     if (o.id === 'linde') lindeSpricht(o);
     else if (o.tor) reise('G');
+    else if (o.hinein) reise('H');
     else if (o.fund) { // Schatzkiste
       if (!partnerId || funde.includes(o.fund)) sprich({ text: [partnerId ? 'Die Kiste ist leer.' : 'Eine alte Kiste. Sie klemmt.'] });
       else { funde.push(o.fund); const s = wer(), neu = bekommeEP(s, stand[folgt], o.ep); sichern(); zeigeAbzeichen(); er.jubel = zeit; funken(ich.x + DIR[ich.dir][0] + .5, ich.y + DIR[ich.dir][1] + .3); sprich({ text: ['Du öffnest die alte Kiste. Darin funkelt es!', `Funkelstaub! ${s.name} bekommt ${o.ep} Erfahrung.`, ...(neu.length ? [`${s.name} ist jetzt Level ${neu.at(-1)}!`] : [])] }); }
@@ -277,6 +279,7 @@ bilderBereit.then(() => {
   function betritt() {
     sichern(); ortPruefen(); if ('AWNOPQ'.includes(KARTE[ich.y][ich.x])) { reise(KARTE[ich.y][ich.x]); return; }
     if (KARTE[ich.y][ich.x] === 'w') { wackeln.set(ich.x + ',' + ich.y, zeit); if (!ruhig) for (let i = 0; i < 5; i++) blaetter.push({ x: ich.x + .5, y: ich.y + .5, a: (Math.random() - .5) * 2.4, b: -1.4 - Math.random(), t: 0, r: Math.random() * 6 }); if (partnerId && --ruheSchritte < 0 && Math.random() < .13) begegnung(); }
+    else if (gebiet.innen && '.*'.includes(KARTE[ich.y][ich.x]) && partnerId && --ruheSchritte < -4 && Math.random() < .045) begegnung(); // in den Höhlen überall
   }
   let gedreht = 0;
   function bewege(dt) {
@@ -289,14 +292,16 @@ bilderBereit.then(() => {
         if (ich.t < 1) return; ich.schritt++; betritt();
       }
       let d = rede || kampfAn ? null : daumen || gedrueckt.at(-1) || tipp || route[0]; tipp = null;
+      // Auf dem Eis rutscht man weiter, bis etwas im Weg steht
+      if (KARTE[ich.y][ich.x] === 'i' && ich.rutscht && !kampfAn) { const [a, b] = DIR[ich.dir]; if (frei(ich.x + a, ich.y + b)) { d = ich.dir; route.length = 0; ziel = null; } else ich.rutscht = false; }
       if (!d) { if (ziel && !rede) { const z = ziel; halt(); if (z.dir) { ich.dir = z.dir; aktion(); } } return; }
       { const [a, b] = DIR[d], n = d === daumen && neben && DIR[neben]; if (n && !frei(ich.x + a, ich.y + b) && !wasIst(ich.x + a, ich.y + b) && frei(ich.x + n[0], ich.y + n[1])) d = neben; } // an Ecken entlang rutschen
       if (d !== ich.dir) { ich.dir = d; gedreht = zeit; }
-      const [a, b] = DIR[d], hopp = sprungVon(ich.x, ich.y, d); if (!hopp && !frei(ich.x + a, ich.y + b)) { halt(); if (KARTE[ich.y + b]?.[ich.x + a] === 'G') reise('G'); return; }
+      const [a, b] = DIR[d], hopp = sprungVon(ich.x, ich.y, d); if (!hopp && !frei(ich.x + a, ich.y + b)) { halt(); if (KARTE[ich.y + b]?.[ich.x + a] === 'G') reise('G'); else if (wasIst(ich.x + a, ich.y + b)?.hinein) reise('H'); return; }
       if (gesperrt(ich.x + a, ich.y + b) && ich.y > ich.y + b) { loslassen(); sprich({ name: 'Dr. Linde', text: ['Warte! Ohne Partner ist es im hohen Gras zu gefährlich.', 'Komm zuerst zu mir vor das Labor im Dorf.'] }); return; }
       if (ich.steht && !route.length && zeit - gedreht < 90) return; // kurzer Tipp dreht nur um
       er.ax = er.x; er.ay = er.y; er.x = ich.x; er.y = ich.y; er.schritt++; { const x = er.x - er.ax, y = er.y - er.ay; if (x || y) er.dir = x ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up'; }
-      ich.x += a; ich.y += hopp ? 2 : b; ich.sprung = hopp; ich.t = 0; route.shift();
+      ich.x += a; ich.y += hopp ? 2 : b; ich.sprung = hopp; ich.t = 0; ich.rutscht = KARTE[ich.y][ich.x] === 'i'; route.shift();
     }
   }
   // Vor dem Heilhaus steigen kleine grüne Plus auf, vor dem Ballladen Sterne
@@ -316,7 +321,7 @@ bilderBereit.then(() => {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = KARTE[y][x], m = (b, dx, dy, u = y + 1) => dinge.push([u, () => g.drawImage(b.c, punkt(x + dx), punkt(y + dy), b.w, b.h)]);
       if (c === '~') { if (gebiet.stil === 'schnee') continue; if (ruhig || (x * 7 + y * 3) % 3) continue; const t = Math.floor(zeit / 260 + zufallBei(x, y) * 40) % 14; if (t < 6) { const n = 2 + (t < 3 ? t : 5 - t) * 2; g.fillStyle = gebiet.stil === 'glut' ? '#ffe48a' : tageszeit === 'tag' ? '#ffffff' : '#b9c8ff'; g.fillRect(x + (16 - n) / FELD, y + (14 + zufallBei(y, x) * 8 | 0) / FELD, n * 2 / FELD, 1 / FELD); } }
-      else if (c === 'S') { const b = waldKram && y > gebiet.von + (gebiet.wald ?? 23) && zufallBei(x + 5, y) > .35 ? waldKram[(x + y) % 2] : (x + y) % 2 ? stein : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
+      else if (c === 'S') { const b = waldKram && y > gebiet.von + (gebiet.wald ?? 23) && zufallBei(x + 5, y) > .35 ? waldKram[(x + y) % 2] : gebiet.innen || (x + y) % 2 || [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([i, j]) => KARTE[y + j]?.[x + i] === 'i') ? stein : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
       else if (c === 'Z') { if (KARTE[y][x - 1] !== 'Z') m(zaun, 1 - zaun.w / 2, .95 - zaun.h, y + .9); }
     }
     for (const o of baumListe) if (o.y >= y0 && o.y <= y1 + 1 && o.x > x0 - 1 && o.x < x1 + 2) { const wald = waldBaeume && o.y > gebiet.von + (gebiet.wald ?? 23), q = zufallBei(o.x, o.y), b = o.klein ? jung : wald ? waldBaeume[q > .7 ? 1 : 0] : baeume[q > .82 ? 1 : 0]; dinge.push([o.y + .95, () => g.drawImage(b.c, punkt(o.x - b.w / 2), punkt(o.y + 1 - b.h), b.w, b.h)]); }
@@ -350,7 +355,7 @@ bilderBereit.then(() => {
     const P = 1 / FELD, tupf = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(punkt(x), punkt(y), a * P, b * P); };
     for (const b of blaetter) { const x = b.x + b.a * b.t, y = b.y + b.b * b.t + 3 * b.t * b.t, q = Math.floor(b.r + b.t * 9) % 2; tupf(x, y, q ? 4 : 2, q ? 2 : 4, stil.blatt[1]); tupf(x, y, q ? 3 : 1, q ? 1 : 3, stil.blatt[0]); }
     for (const b of sterne) maleZeichen(g, 'stern', b.x + b.a * b.t, b.y + b.b * b.t);
-    if (gebiet.stil === 'schnee' && !ruhig) for (let i = 0; i < 60; i++) { const a = zufallBei(i, 3), v = .5 + a * .7, h = bh + 1, w = bw + 1, y = ((zufallBei(i, 7) * h + zeit / 1000 * v - oy) % h + h) % h, x = ((zufallBei(i, 11) * w + Math.sin(zeit / 1700 + i) * .35 - ox) % w + w) % w, n = a > .5 ? 3 : 2; tupf(ox + x - .5, oy + y - .5 + P, n, n, '#7fa6cf'); tupf(ox + x - .5, oy + y - .5, n, n, '#ffffff'); }
+    if (gebiet.stil === 'schnee' && !gebiet.innen && !ruhig) for (let i = 0; i < 60; i++) { const a = zufallBei(i, 3), v = .5 + a * .7, h = bh + 1, w = bw + 1, y = ((zufallBei(i, 7) * h + zeit / 1000 * v - oy) % h + h) % h, x = ((zufallBei(i, 11) * w + Math.sin(zeit / 1700 + i) * .35 - ox) % w + w) % w, n = a > .5 ? 3 : 2; tupf(ox + x - .5, oy + y - .5 + P, n, n, '#7fa6cf'); tupf(ox + x - .5, oy + y - .5, n, n, '#ffffff'); }
     if (!partnerId && !rede) { const l = LEUTE[0]; maleZeichen(g, 'ausruf', l.x + .5, l.y - .72 + (ruhig ? 0 : Math.sin(zeit / 220) * .07)); }
     g.setTransform(q * FEIN, 0, 0, q * FEIN, -ox * q * FEIN, -oy * q * FEIN);
     // Hinweis über ansprechbaren Dingen
@@ -364,7 +369,7 @@ bilderBereit.then(() => {
     if (rede && rede.n < rede.voll.length) { rede.n = Math.min(rede.voll.length, rede.n + dt * 45); rtext.textContent = rede.voll.slice(0, rede.n | 0); if (rede.n >= rede.voll.length) textFertig(); }
     for (const b of blaetter) b.t += dt; while (blaetter[0]?.t > .7) blaetter.shift();
     for (const b of sterne) b.t += dt * 1.3; while (sterne[0]?.t >= 1) sterne.shift();
-    if (feldKampf.hidden && ++gezaehlt > 600) { gezaehlt = 0; if (TAGESZEIT() !== tageszeit) ladeGebiet(); }
+    if (feldKampf.hidden && ++gezaehlt > 600) { gezaehlt = 0; if (stunde() !== tageszeit) ladeGebiet(); }
     if (feldKampf.hidden) zeichne(); requestAnimationFrame(bildlauf);
   }
   $('#test').hidden = !test; $('#test').addEventListener('click', () => { location.hash = ''; });

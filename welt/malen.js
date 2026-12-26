@@ -42,12 +42,18 @@ function baueGlutBilder(t, s, fl) {
   farbe(0, t.height, hw, hh, (r, a, b) => { const l = r * .3 + a * .59 + b * .11, v = Math.max(r, a, b); return v - Math.min(r, a, b) > 70 ? [l * .3 + 8, l * .2 + 6, l * .2 + 12] : [l * .74 + 14, l * .5 + 12, l * .38 + 14]; });
   const neu = new Uint8ClampedArray(fl), alt = [[115, 222, 173], [239, 214, 148], [99, 172, 236]], ziel = [[206, 142, 98], [240, 206, 150], [244, 116, 44]];
   for (let i = 0; i < neu.length; i += 4) { const k = Math.min(2, (i / 4 % 288) / 96 | 0); for (let j = 0; j < 3; j++) neu[i + j] = fl[i + j] * ziel[k][j] / alt[k][j]; }
+  // Kristall: aus dem Bild der Kristallhöhle ausgeschnitten
+  { const k = STIL.gruen.kristall = document.createElement('canvas'), q = k.getContext('2d'); k.width = 23; k.height = 32; q.drawImage(s, hx + 70, hy + 39, 23, 32, 0, 0, 23, 32); const b = q.getImageData(0, 0, 23, 32), d = b.data, ist = Array.from({ length: 23 * 32 }, (_, i) => d[i * 4 + 3] && d[i * 4 + 2] > d[i * 4] + 50 && d[i * 4 + 1] > 90 && !(i % 23 < 7 && i < 19 * 23) && !(i % 23 > 17 && i < 8 * 23));
+    for (let i = 0; i < ist.length; i++) { const x = i % 23, y = i / 23 | 0; let nah = false; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) nah ||= x + u >= 0 && x + u < 23 && ist[(y + v) * 23 + x + u]; if (!nah) d[i * 4 + 3] = 0; } q.putImageData(b, 0, 0); }
+  // Hecke: das hohe Gras in Dunkelgrün
+  { const [x, y, w, h] = PIXELTEILE.gruen.gras, q = STIL.gruen.hecke = document.createElement('canvas'); q.width = w; q.height = h; const u = q.getContext('2d'); u.drawImage(t, x, y, w, h, 0, 0, w, h); const b = u.getImageData(0, 0, w, h), d = b.data; for (let i = 0; i < d.length; i += 4) { const l = d[i + 1]; [d[i], d[i + 1], d[i + 2]] = [l * .34, l * .62 + 6, l * .22 + 8]; } u.putImageData(b, 0, 0); }
   // Goldenes Korn: das hohe Gras in Gelb
   { const [x, y, w, h] = PIXELTEILE.gruen.gras, q = STIL.gruen.korn = document.createElement('canvas'); q.width = w; q.height = h; const u = q.getContext('2d'); u.drawImage(t, x, y, w, h, 0, 0, w, h); const b = u.getImageData(0, 0, w, h), d = b.data; for (let i = 0; i < d.length; i += 4) { const l = d[i + 1]; [d[i], d[i + 1], d[i + 2]] = [Math.min(255, l * .95 + 62), Math.min(240, l * .86 + 26), l * .3 + 14]; } u.putImageData(b, 0, 0); }
   Object.assign(STIL.glut, { bild: c, boden: STIL.gruen.boden, flaeche: neu, teile: { ...PIXELTEILE.gruen, mine: [0, t.height, hw, hh] } });
 }
 // Ein Teil in Originalgröße. licht: abends mit leuchtenden Fenstern
 function maleTeil(st, n, spiegel) {
+  if (n === 'kristall') { const c = getoent(STIL.gruen.kristall); return { c, w: c.width / FELD, h: c.height / FELD }; }
   if (!st.teile[n]) st = STIL.gruen; const [x, y, a, b] = st.teile[n], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = a; c.height = b;
   if (spiegel) { g.translate(a, 0); g.scale(-1, 1); } g.drawImage(getoent(st.bild), x, y, a, b, 0, 0, a, b);
   const l = tageszeit !== 'tag' && st.teile[n + '~']; if (l) g.drawImage(st.bild, l[0], l[1], a, b, 0, 0, a, b);
@@ -77,7 +83,7 @@ function baeumeVon(von, bis) {
   for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if (T(x, y) && !da.has(x + ',' + y) && !(!reihe(y) && T(x, y + 1) && !da.has(x + ',' + (y + 1)))) { const frei = ![-1, 1].some(a => T(x + a, y)) && ![-1, 1].some(b => T(x, y + b)); L.push({ x: x + .5, y, klein: !frei }); }
   return L;
 }
-function maleBoden({ id, stil, von, bis }) {
+function maleBoden({ id, stil, von, bis, innen }) {
   const KW = KARTE[von].length;
   const st = STIL[stil], KH = bis - von, B = KW * FELD, H = KH * FELD, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = B; c.height = H;
   const karte = (x, y) => KARTE[Math.max(von, Math.min(bis - 1, y))][Math.max(0, Math.min(KW - 1, x))], z = rnd(5), N = Float32Array.from({ length: 4096 }, z), n = (x, y) => N[((y & 63) << 6) | (x & 63)], FL = st.flaeche;
@@ -85,7 +91,8 @@ function maleBoden({ id, stil, von, bis }) {
   const welle = (x, y) => { const a = x / 11, b = y / 11, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j; return (n(i, j) * (1 - u) + n(i + 1, j) * u) * (1 - v) + (n(i, j + 1) * (1 - u) + n(i + 1, j + 1) * u) * v - .5; };
   // Wie nah ein Punkt an einer Art von Feld liegt: 0 bis 1, dazwischen weich. So werden alle Ränder rund und unregelmäßig.
   const maske = ist => { const m = new Uint8Array((KW + 2) * (KH + 2)); for (let y = -1; y <= KH; y++) for (let x = -1; x <= KW; x++) m[(y + 1) * (KW + 2) + x + 1] = ist(karte(x, y + von), x, y + von) ? 1 : 0; return m; };
-  const weg = maske((k, x, y) => '#BGAWNOX'.includes(k) || dingBei(x, y)?.teil === 'brunnen'), nass = maske(k => k === '~' || k === 'B'), hoch = maske(k => k === 'w');
+  const imSand = (x, y) => [[-1, 0], [1, 0], [0, 1]].every(([i, j]) => { let n = 1; while ('SDH'.includes(karte(x + i * n, y + j * n)) && n < 6) n++; return karte(x + i * n, y + j * n) === '#'; });
+  const weg = maske((k, x, y) => '#BGAWNOX'.includes(k) || ('SDH'.includes(k) && imSand(x, y)) || dingBei(x, y)?.teil === 'brunnen'), nass = maske((k, x, y) => k === '~' || k === 'B' || k === 'i' || (k === 'S' && [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([i, j]) => karte(x + i, y + j) === 'i').length > 2)), hoch = maske(k => k === 'w');
   const bild = g.createImageData(B, H), D = bild.data, farben = Object.fromEntries(['wiese', 'weg', 'rand', 'nass', 'ufer'].map(k => [k, st[k].map(rgbVon)])), W = KW + 2, halb = FELD / 2;
   for (let y = 0, o = 0; y < H; y++) {
     const yy = y + halb, r0 = (yy / FELD | 0) * W, fy = (yy % FELD + .5) / FELD;
@@ -110,10 +117,11 @@ function maleBoden({ id, stil, von, bis }) {
     const a = x * FELD, b = y * FELD, q = zufallBei(x + 2, y + von);
     // hohes Gras, kleine Grasbüschel, Fußspuren
     if (k === 'P' || k === 'Q') { g.fillStyle = '#ffffff50'; for (let j = -7; j < 7; j++) { const w = Math.round(13 * Math.sqrt(1 - (j / 7.5) ** 2)); g.fillRect(a + 8 - w, b + 9 + j, w * 2, 1); } for (let i = 0; i < 8; i++) { const v = i / 8 * 6.283; pilze.push([a + 8 + Math.cos(v) * 25, b + 16 + Math.sin(v) * 17]); } }
-    if (k === 'w' || k === 'k') {
-      if (k === 'k') g.drawImage(STIL.gruen.korn, a, b); else teil('gras', a + 8, b + 16); const R = k === 'k' ? ['#fff0a8', '#a8742c'] : st.grasRand; // ausgefranster Rand mit dunkler Kante
-      for (let i = 0; i < 16; i++) { const e = n(a + i >> 1, b) > .5 ? 1 : 0; if (feld(x, y - 1) !== k) { r(a + i, b, 1, 1 + e, st.wiese[0]); r(a + i, b + 1 + e, 1, 1, R[0]); } if (feld(x, y + 1) !== k) r(a + i, b + 15 - e, 1, 1 + e, R[1]); if (feld(x - 1, y) !== k) { r(a, b + i, e, 1, st.wiese[0]); r(a + e, b + i, 1, 1, R[1]); } if (feld(x + 1, y) !== k) { r(a + 16 - e, b + i, e, 1, st.wiese[0]); r(a + 15 - e, b + i, 1, 1, R[1]); } }
+    if ('wkhy'.includes(k)) { const hoch = 'hy'.includes(k) ? 'hy' : k;
+      if (k === 'k') g.drawImage(STIL.gruen.korn, a, b); else if (k !== 'w') g.drawImage(STIL.gruen.hecke, a, b); else teil('gras', a + 8, b + 16); const R = k === 'k' ? ['#fff0a8', '#a8742c'] : k === 'w' ? st.grasRand : ['#7cc05c', '#123c24']; // ausgefranster Rand mit dunkler Kante
+      for (let i = 0; i < 16; i++) { const e = n(a + i >> 1, b) > .5 ? 1 : 0; if (!hoch.includes(feld(x, y - 1))) { r(a + i, b, 1, 1 + e, st.wiese[0]); r(a + i, b + 1 + e, 1, 1, R[0]); } if (!hoch.includes(feld(x, y + 1))) r(a + i, b + 15 - e, 1, 1 + e, R[1]); if (!hoch.includes(feld(x - 1, y))) { r(a, b + i, e, 1, st.wiese[0]); r(a + e, b + i, 1, 1, R[1]); } if (!hoch.includes(feld(x + 1, y))) { r(a + 16 - e, b + i, e, 1, st.wiese[0]); r(a + 15 - e, b + i, 1, 1, R[1]); } }
     }
+    if (k === 'y') { teil('weiss', a + 5, b + 11); teil('weiss', a + 11, b + 15); }
     if (k === '.' && q > .82 && !FL) for (const [u, v] of [[2, 5], [7, 8], [10, 4]]) { r(a + u, b + v, 1, 2, st.halm); r(a + u + 1, b + v + 1, 1, 2, st.halm); r(a + u + 3, b + v, 1, 2, st.halm); }
     if (k === '#' && q > .86 && !FL) for (const [u, v] of [[3, 5], [8, 8]]) { r(a + u, b + v, 4, 3, st.weg[3]); r(a + u + 1, b + v, 2, 1, st.weg[2]); r(a + u + 1, b + v + 1, 2, 1, st.weg[1]); }
     if (k === 'b') teil(['rot', 'gelb', 'weiss'][y % 3], a + 8, b + 15); // Beete: je Reihe eine Farbe
@@ -129,6 +137,13 @@ function maleBoden({ id, stil, von, bis }) {
     r(a + 1, b + 14, w - 2, 2, st.schatten); r(a, b + 4, w, 10, t); r(a + 1, b + 4, w - 2, 9, m); r(a + 1, b + 10, w - 2, 3, d); for (let i = 3; i < w - 3; i += 6) { r(a + i, b + 5, 1, 7, d); r(a + i + 1, b + 5, 1, 4, h); }
     r(a, b + 1, w, 3, st.wiese[0]); r(a, b + 1, w, 1, st.wiese[2]); for (let i = 0; i < w; i += 4) { r(a + i, b + 4, 3, 1, st.wiese[0]); r(a + i, b + 5, 3, 1, st.rand[2]); r(a + i + 3, b + 4, 1, 1, st.rand[2]); }
   });
+  // Fels in den Höhlen: oben dunkel, vorn eine Wand, davor ein Schatten
+  if (innen) {
+    const [q, p, fw, fh] = st.teile.felsH, [dunkel, fleck, kante] = stil === 'schnee' ? ['#24344e', '#2e4262', '#8fb4dc'] : ['#3a2018', '#4a2a1e', '#b87a50'], M = (x, y) => feld(x, y) === 'M';
+    jedes((x, y, k) => { if (k !== 'M') return; const a = x * FELD, b = y * FELD; r(a, b, 16, 16, dunkel); for (let i = 0; i < 5; i++) if (n(a + i * 7, b + 3) > .6) r(a + (n(a, b + i) * 13 | 0), b + (n(b, a + i) * 14 | 0), 3, 1, fleck); });
+    jedes((x, y, k) => { if (k !== 'M') return; const a = x * FELD, b = y * FELD; if (!M(x, y - 1)) r(a, b, 16, 2, kante); if (!M(x - 1, y)) r(a, b, 2, 16, kante); if (!M(x + 1, y)) r(a + 14, b, 2, 16, kante); });
+    jedes((x, y, k) => { if (k !== 'M' || M(x, y + 1)) return; const a = x * FELD, b = (y + 1) * FELD, s = a % (fw - 16), h = M(x, y - 1) ? fh : 16; g.drawImage(st.bild, q + s, p + fh - h, 16, h, a, b - h, 16, h); r(a, b, 16, 3, st.schatten); });
+  }
   // Felskanten und Grate
   if (FL) for (const [art, a, b0, c0] of FELSEN[id] || []) {
     const [q, p, w, h] = st.teile[art === 'h' ? 'felsH' : 'felsV'];
@@ -136,7 +151,12 @@ function maleBoden({ id, stil, von, bis }) {
     else { const X = a * FELD, E = (b0 + 1) * FELD, Y = (c0 + 1) * FELD - h; r(X, Y + h, E - X, 3, st.schatten); for (let x = X; x < E; x += w) g.drawImage(st.bild, q, p, Math.min(w, E - x), h, x, Y, Math.min(w, E - x), h); r(X - (a > 3 ? 1 : 0), Y + 4, 1, h - 5, '#2e2028'); r(E, Y + 4, 1, h - 5, '#2e2028'); }
   }
   // Brücken aus Brettern
-  for (const [x0, y0, b, h] of { gruen: [[12, 8.8, 2, 2.4]], weite: [[6, 34.8, 2, 2.4], [46, 30.8, 2, 4.4], [46, 38.8, 2, 4.4]], see: [[5, 11.8, 2, 5.2]], bucht: [[14, 27.8, 2, 9.4]], meer: [[14, 3.8, 2, 4.4], [7, 11.8, 2, 4.4], [21, 25.8, 2, 3.4], [14, 33.8, 2, 3.4]] }[id] || []) {
+  for (const [x0, y0, b, h] of (OSTEN[id]?.planken || []).filter(p => p[2] > p[3])) { // quer
+    const a = x0 * FELD, o = y0 * FELD, w = b * FELD, t = h * FELD; r(a + 2, o + 3, w, t + 3, '#1c4a8060');
+    for (let x = 0; x < w; x += 4) { r(a + x, o, 4, t, (x / 4) % 2 ? '#a87a52' : '#b4865c'); r(a + x + 3, o, 1, t, '#6e4a30'); }
+    for (const y of [o - 2, o + t - 1]) { r(a, y, w, 3, '#4e3424'); r(a, y, w, 2, '#8a6040'); for (let x = a; x < a + w; x += 32) { r(x - 1, y - 4, 5, 8, '#38261c'); r(x, y - 3, 3, 6, '#8a6040'); r(x, y - 3, 3, 2, '#c49a70'); } r(a + w - 4, y - 4, 5, 8, '#38261c'); r(a + w - 3, y - 3, 3, 6, '#8a6040'); r(a + w - 3, y - 3, 3, 2, '#c49a70'); }
+  }
+  for (const [x0, y0, b, h] of ({ gruen: [[12, 8.8, 2, 2.4]], weite: [[6, 34.8, 2, 2.4], [46, 30.8, 2, 4.4], [46, 38.8, 2, 4.4]], see: [[5, 11.8, 2, 5.2]], bucht: [[14, 27.8, 2, 9.4]], meer: [[14, 3.8, 2, 4.4], [7, 11.8, 2, 4.4], [21, 25.8, 2, 3.4], [14, 33.8, 2, 3.4]] }[id] || []).concat((OSTEN[id]?.planken || []).filter(p => p[2] <= p[3]).map(([x, y, w, h]) => [x, y - .2, w, h + .4]))) {
     const a = x0 * FELD, o = Math.round(y0 * FELD), w = b * FELD, t = Math.round(h * FELD); r(a - 1, o + 3, w + 4, t, '#1c4a8060');
     for (let y = 0; y < t; y += 4) { r(a, o + y, w, 4, (y / 4) % 2 ? '#a87a52' : '#b4865c'); r(a, o + y + 3, w, 1, '#6e4a30'); }
     for (const x of [a - 2, a + w - 1]) { r(x, o - 3, 3, t + 2, '#4e3424'); r(x, o - 3, 2, t + 1, '#8a6040'); for (const y of [o - 4, o + (t >> 1) - 3, o + t - 5]) { r(x - 1, y - 3, 5, 8, '#38261c'); r(x, y - 2, 3, 6, '#8a6040'); r(x, y - 2, 3, 2, '#c49a70'); } }
@@ -146,10 +166,11 @@ function maleBoden({ id, stil, von, bis }) {
   for (const b of baeumeVon(von, bis)) s(b.x + .12, b.y - von + .9, b.klein ? .5 : .9, b.klein ? .16 : .26); jedes((x, y, k) => { if (k === 'S') s(x + .56, y + .86, .6, .16); });
   for (const d of DINGE) if (d.y >= von && d.y < bis && !['boot', 'schilf'].includes(d.teil)) s(d.x + d.w / 2 + .05, d.y + d.h - von - .14, d.b * .5, d.teil === 'brunnen' ? .4 : .16);
   g.fillStyle = st.schatten; for (const h of HAEUSER) if (gebietVon(h.y).id === id && !['hoehle', 'mine'].includes(h.id)) { const b = h.breit ? 2.5 : h.w; const x = tuer(h).x + .5 - b / 2, y = h.y + h.h - von; g.beginPath(); g.moveTo(x + b - .2, y); g.lineTo(x + b + .55, y); g.lineTo(x + b + .55, y - 2.4); g.lineTo(x + b - .2, y - 2.8); g.fill(); } g.restore();
-  // Abends: alles einfärben, dann Lichtkegel vor Türen und unter Laternen
+  const schein = (x, y, a, f) => { const p = FELD; for (let j = -a * p * .6 | 0; j < a * p * .6; j += 2) for (let i = -a * p | 0; i < a * p; i += 2) { const d = Math.hypot(i / (a * p), j / (a * p * .6)), v = (1 - d) * 1.15 + ((i >> 1) + (j >> 1) & 1 ? .07 : -.07); if (v <= .1) continue; g.globalAlpha = Math.min(4, Math.ceil(v * 4)) / 4 * (tageszeit === 'nacht' ? .5 : .32); g.fillStyle = f; g.fillRect((x * p | 0) + i, (y * p | 0) + j, 2, 2); } g.globalAlpha = 1; };
+  if (innen) { g.globalCompositeOperation = 'multiply'; g.fillStyle = stil === 'schnee' ? '#94aee0' : '#d0b0a4'; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'lighter'; for (const d of DINGE) if (d.y >= von && d.y < bis && d.teil === 'kristall') schein(d.x + d.w / 2, d.y - von + .7, 2.2, '#3f9cff'); if (stil === 'glut') jedes((x, y, k) => { if (k === '~') schein(x + .5, y + .5, 1.6, '#ff7a24'); }); g.globalCompositeOperation = 'source-over'; }
+  // Abends: alles einfärben, dann Lichtkegel vor Türen und unter Laternen. In den Höhlen leuchten die Kristalle
   if (tageszeit !== 'tag') {
     g.globalCompositeOperation = 'multiply'; g.fillStyle = TOENUNG[tageszeit]; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'lighter';
-    const schein = (x, y, a, f) => { const p = FELD; for (let j = -a * p * .6 | 0; j < a * p * .6; j += 2) for (let i = -a * p | 0; i < a * p; i += 2) { const d = Math.hypot(i / (a * p), j / (a * p * .6)), v = (1 - d) * 1.15 + ((i >> 1) + (j >> 1) & 1 ? .07 : -.07); if (v <= .1) continue; g.globalAlpha = Math.min(4, Math.ceil(v * 4)) / 4 * (tageszeit === 'nacht' ? .5 : .32); g.fillStyle = f; g.fillRect((x * p | 0) + i, (y * p | 0) + j, 2, 2); } g.globalAlpha = 1; };
     for (const h of HAEUSER) if (gebietVon(h.y).id === id) schein(tuer(h).x + .5, h.y + h.h - von + .25, 1.5, h.heil ? '#ff8f70' : h.laden ? '#7fa8ff' : h.id === 'hoehle' ? '#5fb8ff' : '#ffab58');
     if (stil === 'glut') jedes((x, y, k) => { if (k === '~') schein(x + .5, y + .5, 1.5, '#ff7a24'); }); // Lava leuchtet nachts
     for (const d of [...DINGE, ...SCHILDER]) if (d.y >= von && d.y < bis && /^laterne/.test(d.teil)) schein(d.x + .5, d.y - von + .85, 1.9, '#ffb560');

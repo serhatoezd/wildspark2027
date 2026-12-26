@@ -3,7 +3,7 @@ const ortFuer = (x, y) => {
   const { id, von } = gebietVon(y);
   if (['weite', 'see', 'bluete'].includes(id) && y < von + 22) return 'dorf';
   if (von >= HAIN && inselOrt(y).stadt) return 'dorf';
-  if (id === 'glut' || id === 'mine') return 'glut';
+  if (['glut', 'mine', 'stollen'].includes(id)) return 'glut'; if (id === 'kristall') return 'tor';
   if (y < 9 || (id === 'schnee' && y >= NORD && y < NORD + 8)) return 'tor'; // im Schnee steht dort die Kristallhöhle
   if ([-3, -2, -1, 1, 2, 3].some(i => KARTE[y + i]?.[x] === '~')) return 'bach';
   if (id === 'schnee' ? y >= NORD + 23 && y < NORD + 32 : id === 'gruen' && y >= 17) return 'dorf';

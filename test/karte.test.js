@@ -5,14 +5,14 @@ const laufe = (...von) => {
   while (offen.length) { const p = offen.pop(); for (const [a, b] of Object.values(DIR)) { const x = p.x + a, y = p.y + b, s = x + ',' + y; if (frei(x, y) && !da.has(s)) { da.add(s); offen.push({ x, y }); } } }
   return da;
 };
-const tal = laufe(START), schnee = laufe(WEGE.see.G), see = laufe(WEGE.weite.G), weite = laufe(WEGE.gruen.G, WEGE.weite.P), bluete = laufe(WEGE.weite.W), hain = laufe(WEGE.bluete.O), quell = laufe(WEGE.hain.G), glut = laufe(WEGE.schnee.O), mine = laufe(WEGE.glut.O), bucht = laufe(WEGE.mine.A), meer = laufe(WEGE.bucht.A), erreicht = new Set([tal, schnee, weite, see, bluete, hain, quell, glut, mine, bucht, meer].flatMap(s => [...s]));
+const tal = laufe(START), schnee = laufe(WEGE.see.G), see = laufe(WEGE.weite.G), weite = laufe(WEGE.gruen.G, WEGE.weite.P), bluete = laufe(WEGE.weite.W), hain = laufe(WEGE.bluete.O, WEGE.hain.P), quell = laufe(WEGE.hain.G), glut = laufe(WEGE.schnee.O), mine = laufe(WEGE.glut.O), bucht = laufe(WEGE.mine.A), meer = laufe(WEGE.bucht.A), kristall = laufe(WEGE.schnee.H), stollen = laufe(WEGE.mine.H), erreicht = new Set([tal, schnee, weite, see, bluete, hain, quell, glut, mine, bucht, meer, kristall, stollen].flatMap(s => [...s]));
 const daneben = o => Object.values(DIR).some(([a, b]) => erreicht.has((o.x + a) + ',' + (o.y + b)));
 test('Karte hat überall die richtige Größe', () => { assert.equal(KARTE.length, KH); assert.ok(GEBIETE.every(g => KARTE.slice(g.von, g.bis).every(r => r.length === (g.breit || KW)))); });
 test('Start ist begehbar', () => assert.ok(frei(START.x, START.y)));
 test('alle Leute, Schilder, Starter und Türen sind erreichbar und haben Text', () => {
   for (const o of [...LEUTE, ...SCHILDER, ...STARTER, ...HAEUSER.map(tuer)]) { assert.ok(daneben(o), JSON.stringify(o)); const w = wasIst(o.x, o.y); assert.ok(w.text.length); }
 });
-test('niemand steht in Wand, Wasser oder Baum', () => { for (const o of [...LEUTE, ...SCHILDER, ...STARTER]) assert.ok('.*#B'.includes(KARTE[o.y][o.x]), JSON.stringify(o)); });
+test('niemand steht in Wand, Wasser oder Baum', () => { for (const o of [...LEUTE, ...SCHILDER, ...STARTER]) assert.ok('.*#Bw'.includes(KARTE[o.y][o.x]), JSON.stringify(o)); });
 test('jedes hohe Gras und das Tor sind erreichbar', () => { KARTE.forEach((r, y) => r.forEach((c, x) => { if (c === 'w') assert.ok(erreicht.has(x + ',' + y), x + ',' + y); })); assert.ok(daneben({ x: 20, y: 1 })); });
 test('man kann die Karte nicht verlassen', () => { for (const s of erreicht) { const [x, y] = s.split(',').map(Number); assert.ok(x > 0 && y > 0 && x < KARTE[y].length - 1 && y < KH - 1); } });
 test('ohne Partner ist der Weg nach Norden zu, mit Partner offen', () => {
@@ -28,7 +28,7 @@ test('die Spielfigur Kael hat ihr Laufbild', () => {
   for (const ordner of ['bilder', 'pixel']) assert.ok(fs.existsSync(path.join(__dirname, '../welt', ordner, HELD + '.webp')), ordner);
 });
 
-const WELT = [['gruen', tal], ['schnee', schnee], ['weite', weite], ['see', see], ['bluete', bluete], ['hain', hain], ['quell', quell], ['glut', glut], ['mine', mine], ['bucht', bucht], ['meer', meer]];
+const WELT = [['gruen', tal], ['schnee', schnee], ['weite', weite], ['see', see], ['bluete', bluete], ['hain', hain], ['quell', quell], ['glut', glut], ['mine', mine], ['bucht', bucht], ['meer', meer], ['kristall', kristall], ['stollen', stollen]];
 test('die Gebiete sind zu Fuß getrennt und liegen lückenlos untereinander', () => {
   for (const [id, weg] of WELT) for (const s of weg) assert.equal(gebietVon(+s.split(',')[1]).id, id, s);
   GEBIETE.forEach((g, i) => assert.equal(g.von, i ? GEBIETE[i - 1].bis : 0)); assert.equal(GEBIETE.at(-1).bis, KH); assert.equal(GEBIETE[1].von, NORD); assert.equal(GEBIETE[2].von, WEITE); assert.equal(GEBIETE[4].von, BLUETE);
@@ -46,7 +46,7 @@ test('von Lichtenau einmal um die Insel und zurück, jeder Weg führt auch wiede
   for (const [a, w] of Object.entries(WEGE)) for (const z of Object.values(w)) assert.ok(Object.values(WEGE[gebietVon(z.y).id]).some(r => gebietVon(r.y).id === a), a);
   assert.equal(WEGE.gruen.A.erst, 'meer');
 });
-test('jedes Gebiet mit einer Stadt hat ein Heilhaus mit freiem Platz davor, in den anderen heilt jemand', () => { for (const g of GEBIETE) { if (['hain', 'mine', 'meer'].includes(g.id)) { assert.ok(LEUTE.some(l => l.heilt && gebietVon(l.y) === g)); continue; } const h = HAEUSER.filter(h => h.heil && gebietVon(h.y) === g); assert.equal(h.length, 1); assert.ok(frei(tuer(h[0]).x, tuer(h[0]).y + 1)); } });
+test('jedes Gebiet mit einer Stadt hat ein Heilhaus mit freiem Platz davor, in den anderen heilt jemand', () => { for (const g of GEBIETE) { if (['hain', 'mine', 'meer', 'kristall', 'stollen'].includes(g.id)) { assert.ok(LEUTE.some(l => l.heilt && gebietVon(l.y) === g)); continue; } const h = HAEUSER.filter(h => h.heil && gebietVon(h.y) === g); assert.equal(h.length, 1); assert.ok(frei(tuer(h[0]).x, tuer(h[0]).y + 1)); } });
 test('die Ruine erreicht man nur durch den Pilzkreis, dort sind die Sparks stärker', () => {
   const { eckeVon } = require('../welt/karte.js'), zuFuss = laufe(WEGE.gruen.G); assert.ok(!zuFuss.has(WEGE.weite.P.x + ',' + WEGE.weite.P.y)); assert.ok(zuFuss.has(WEGE.weite.Q.x + ',' + WEGE.weite.Q.y)); assert.equal(eckeVon(WEGE.weite.P.x, WEGE.weite.P.y).plus, 4);
 });
@@ -69,4 +69,25 @@ test('Weltkarte: jede Reihe hat einen Ort und einen Platz auf der Insel, der Weg
 test('zehn Routen verbinden die Städte, Karte und Ortsnamen im Spiel stimmen überein', () => {
   assert.deepEqual(INSEL.orte.filter(o => o.route && !o.bald).map(o => o.route).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   for (let y = 0; y < KH; y++) assert.equal(ortVon(y).route, inselOrt(y).route, 'Reihe ' + y);
+});
+
+test('Eisrätsel: jede Rutschfläche ist lösbar, und man bleibt nirgends stecken', () => {
+  const { EIS } = require('../welt/osten.js'), D = Object.values(DIR);
+  for (const [name, y0, oben, unten] of [['Rutschsee', NORD, [44, 4], [41, 17]], ['Eiswald', 282, [55, 5], [52, 16]], ['Kristallhöhle', 514, [37, 11], [39, 21]]]) {
+    const rutsch = (x, y, a, b) => { do { if (!frei(x + a, y + b)) return x + ',' + y; x += a; y += b; } while (KARTE[y][x] === 'i'); return x + ',' + y; };
+    const s = ([x, y]) => x + ',' + (y + y0), raus = [s(oben), s(unten)], schritte = new Map([[s(unten), 0]]), reihe = [s(unten)], woher = new Map();
+    assert.ok(raus.every(r => frei(...r.split(',').map(Number)) && KARTE[+r.split(',')[1]][+r.split(',')[0]] !== 'i'), name);
+    for (const p of reihe) { const [x, y] = p.split(',').map(Number); for (const [a, b] of D) { if (KARTE[y][x] !== 'i' && KARTE[y + b]?.[x + a] !== 'i') continue; const n = rutsch(x, y, a, b); woher.set(n, [...(woher.get(n) || []), p]); if (!schritte.has(n)) { schritte.set(n, schritte.get(p) + 1); reihe.push(n); } } }
+    assert.ok(schritte.get(raus[0]) >= 6, name + ' ' + schritte.get(raus[0]));
+    const zurueck = new Set(raus), r = [...raus]; for (const p of r) for (const q of woher.get(p) || []) if (!zurueck.has(q)) { zurueck.add(q); r.push(q); }
+    for (const p of schritte.keys()) assert.ok(zurueck.has(p), name + ': Falle bei ' + p);
+  }
+  assert.equal(Object.keys(EIS).length, 3);
+});
+test('jedes Gebiet ist breiter als früher und hat Schatzkisten, jede Kiste gibt es nur einmal', () => {
+  const kisten = DINGE.filter(d => d.fund); assert.equal(new Set(kisten.map(d => d.fund)).size, kisten.length);
+  for (const g of GEBIETE) { assert.ok(g.breit >= 56, g.id); assert.ok(kisten.some(d => gebietVon(d.y) === g), g.id); }
+});
+test('zwei Höhlen kann man betreten und wieder verlassen', () => {
+  for (const [id, haus] of [['schnee', 'hoehle'], ['mine', 'mine']]) { const h = HAEUSER.find(h => h.id === haus), innen = gebietVon(WEGE[id].H.y), t = tuer(h); assert.ok(h.hinein && innen.innen); assert.deepEqual([WEGE[innen.id].A.x, WEGE[innen.id].A.y], [t.x, t.y + 1]); }
 });
