@@ -10,4 +10,5 @@
 ## Sparks in der Welt
 
 - Laufbilder (`welt/pixel/<id>-lauf.webp`) haben genau die Schärfe von Kael (1,5 Bildpunkte je Weltpunkt), nicht feiner.
+- Erste Entwicklungen sind in der Welt klein: 25 bis 28 Punkte hoch, Kael 35.
 - In der Welt schauen Sparks ruhig. Kampfhaltung und Angriffsblick gibt es nur im Kampf.

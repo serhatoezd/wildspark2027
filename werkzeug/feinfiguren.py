@@ -31,7 +31,15 @@ def blatt(n,Q,zw,zh,boden,hoehe,mitte=None,rand=None,einzeln=False):
             k=klein(Q[r][c],round(Q[r][c].height*s),T[c],rand or [22,19,30]);x=(mitte[c]-k.shape[1]//2) if mitte else zw//2-kopf(k);x=max(0,min(zw-k.shape[1],x));assert k.shape[1]<=zw,(n,k.shape)
             o.alpha_composite(Image.fromarray(k),(c*zw+x,r*zh+boden-k.shape[0]))
     o.save(f'welt/pixel/{n}.webp',lossless=True);print(n,o.size)
+def ruhig(n,zw,zh,kopfhoch,flamme=0):  # vorn in jedem Schritt derselbe Kopf wie im Stehen; flamme: bis zu dieser Zeile wird Lila zu Gelb
+    p=f'welt/pixel/{n}.webp';o=np.array(Image.open(p).convert('RGBA'));c=o.astype(int);lila=(o[...,3]>0)&(c[...,2]>c[...,0]+15)&(c[...,2]>c[...,1]+60)&(np.arange(o.shape[0])[:,None]%zh<flamme);o[lila]=(255,214,96,255)
+    A=o[:zh,:zw].copy();t=np.where(A[...,3].any(1))[0][0];k=A[t:t+kopfhoch]
+    for r in (1,2):
+        z=o[r*zh:r*zh+zh,:zw];u=np.where(z[...,3].any(1))[0][0];dx=min(range(-3,4),key=lambda d:np.abs(np.roll(k,d,1).astype(int)-z[u:u+kopfhoch]).sum());z[u:u+kopfhoch]=np.roll(k,dx,1)
+    Image.fromarray(o).save(p,lossless=True)
 if __name__=='__main__':
     for n,h in(('leute',[35,33,35,36]),('leute2',[36,35,32,35]),('leute3',[36,35,30,36])):blatt(n,raster(n,4),48,48,44,h,einzeln=True)
+    # Erste Entwicklungen sind klein (25 bis 28 Punkte, Kael 35). Tidrake kommt aus werkzeug/lauffein.py.
     # Breite und Höhe der Zellen und die Mitte je Ansicht bestimmen, wie nah der Spark am Helden läuft
-    blatt('tidrake-lauf',reihe(False),38,39,39,[31]*3,[20,19,18],[20,28,66]);blatt('chompetal-lauf',raster('chompetal-lauf',3),38,35,35,[31]*3,[23,23,21],[18,44,30]);blatt('lunignis-lauf',raster('lunignis-lauf',3),51,41,39,[35]*3,[26,26,26],[40,10,20])
+    blatt('chompetal-lauf',raster('chompetal-lauf',3),32,29,29,[25]*3,[19,19,18],[18,44,30]);blatt('lunignis-lauf',raster('lunignis-lauf',3),44,34,32,[28]*3,[22,22,22],[40,10,20])
+    ruhig('chompetal-lauf',32,29,15);ruhig('lunignis-lauf',44,34,16,flamme=10)

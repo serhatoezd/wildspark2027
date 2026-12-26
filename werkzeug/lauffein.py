@@ -1,14 +1,14 @@
 """Schneidet ein feines Laufblatt aus und macht daraus welt/pixel/<id>-lauf.webp (Spalten vorne, hinten, Seite nach links; Zeilen stehen, Schritt, anderer Schritt).
-Aufruf im Hauptordner: python3 werkzeug/lauffein.py tidrake=8.6   (=Zahl: Bildpunkte je Punkt; größer macht die Figur kleiner, ohne Zahl gilt das Raster des Blatts)
+Aufruf im Hauptordner: python3 werkzeug/lauffein.py tidrake=10.8   (=Zahl: Bildpunkte je Punkt; größer macht die Figur kleiner, ohne Zahl gilt das Raster des Blatts)
   liest monster/lauf/<id>.png: oben die zwei Kampfbilder (werden übersprungen), darunter 3 mal 3 Laufbilder auf durchsichtigem Grund"""
 import sys,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 from kampffein import staerke,grob
 # In der Welt schauen die Sparks ruhig, der Angriffsblick bleibt dem Kampf vorbehalten. Von Hand gemalte Gesichter in Kaels Schärfe:
-# (Zeile, Spalte, Punkte); vorn die linke Hälfte, sie wird gespiegelt. b blau, k dunkel, w weiß, a Auge, c creme
+# (Zeile, Spalte, Punkte); vorn die linke Hälfte, sie wird an der Spalte mitte gespiegelt. Gilt für genau diese Größe. b blau, k dunkel, w weiß, a Auge, c creme
 RUHIG={'tidrake':{'farben':{'b':(90,162,240),'k':(10,24,40),'w':(253,253,253),'a':(240,140,56),'c':(248,238,190)},
-  'vorn':(13,10,['bbbbbb','bbkkbb','bwakbb','bwakbb','cwaabb','kccccb','kkccck']),'seite':(13,6,['bbbbb','bbkkb','bkawb','bkawb','bcawc'])}}
+  'mitte':13,'hals':(17,20),'vorn':(11,8,['kbbbbb','kbkkbb','kwakbb','kwakbb','kcccbb','kkkcck']),'seite':(12,4,['kbkkbb','kbkawb','kbkawb'])}}
 def lies(n):
     a=np.array(Image.open(f'monster/lauf/{n}.png').convert('RGBA')).astype(int);l,k=nd.label(a[...,3]>127,np.ones((3,3)));t=[]
     for i in range(1,k+1):
@@ -45,11 +45,11 @@ def bau(n,fest=0,farben=32,hals=.53):
         R=RUHIG[n];y,x,Z=R['vorn'];u,v,Q=R['seite']
         for r in range(3):
             for j,z in enumerate(Z):
-                for i,f in enumerate(z):blatt[r*H+y+j,[x+i,B-1-x-i]]=(*R['farben'][f],255)
+                for i,f in enumerate(z):blatt[r*H+y+j,[x+i,2*R['mitte']-x-i]]=(*R['farben'][f],255)
             for j,z in enumerate(Q):
                 for i,f in enumerate(z):blatt[r*H+u+j,2*B+v+i]=(*R['farben'][f],255)
-        m=B//2
-        for r in (1,2):blatt[r*H+20:r*H+22,m-2:m+2]=blatt[20:22,m-2:m+2]  # Hals ohne dunkle Störpunkte
+        m=R['mitte'];o,u=R['hals']
+        for r in (1,2):blatt[r*H+o:r*H+u,m-2:m+3]=blatt[o:u,m-2:m+3]  # Hals ohne dunkle Störpunkte
         blatt[2*H:,2*B:]=blatt[H:2*H,2*B:]  # Seite: beide Schritte sind dieselbe Haltung, der erste ist sauberer gezeichnet
         f=blatt[...,3]>0;n4=nd.convolve(f.astype(int),np.array([[0,1,0],[1,0,1],[0,1,0]]),mode='constant');blatt[f&(n4<=1)]=0  # abstehende Einzelpunkte
     Image.fromarray(blatt).save(f'welt/pixel/{n}-lauf.webp',lossless=True);print('Zelle',B,H,'Figur',H-k,'hoch')
