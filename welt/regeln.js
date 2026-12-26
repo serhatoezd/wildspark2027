@@ -40,16 +40,8 @@ const ATTACKEN = {
   chompetal: [G.Kopfnuss, G.Blattklinge, A('Schnappbiss', 'pflanze', 60, 85, 'beißt 40 % weg', 'Beißt 40 Prozent der übrigen KP weg, auch bei starken Gegnern.', { prozent: [.4] }),
     G.Sonnenbad],
 };
-// Entwickelte Sparks können dasselbe, nur stärker, und haben einen neuen großen Angriff
-const staerker = (id, basis, plus, gross) => { ATTACKEN[id] = ATTACKEN[basis].map((a, i) => i === 2 ? gross : { ...a, staerke: a.staerke ? a.staerke + Math.round(plus * a.staerke / 44) : 0 }); };
-staerker('runignis', 'lunignis', 4, A('Glutpranke', 'feuer', 64, 85, 'Brand, Angriff rauf', 'Verbrennt immer, und der eigene Angriff steigt manchmal.', { macht: { brand: 1 }, hebt: { kraft: .4 } }));
-staerker('oraclyre', 'lunignis', 9, A('Gedankensturm', 'psycho', 84, 85, 'verwirrt, zielt schlecht', 'Hebt den Gegner nur mit Gedanken hoch. Danach ist ihm schwindelig und er zielt schlechter.', { macht: { wirr: .7 }, senkt: { blick: 1 } }));
-ATTACKEN.oraclyre[3] = H('Orakelblick', 'psycho', 'kraft', 'Angriff + Zielen', 'Sieht voraus, was der Gegner tun wird. Der Angriff steigt, und man trifft besser.', { hebt: { kraft: 1, blick: 1 } });
-// Entwicklungen: ab ist das nötige Level. Zurzeit entwickelt sich nur Lunignis.
-const FORMEN = {
-  lunignis: [null, { id: 'runignis', name: 'Runignis', el: 'feuer', typ: 'Feuer', stufe: 1, ab: 9, werte: { Kraft: 3.5, Angriff: 5.5, Tempo: 4 }, partner: ['Runignis kratzt seltsame Zeichen in den Boden.', 'Runignis schnaubt. Kleine Funken tanzen um dich herum.', 'Runignis stellt sich schützend vor dich.'] },
-    { id: 'oraclyre', name: 'Oraclyre', el: 'feuer', el2: 'psycho', typ: 'Feuer und Psycho', stufe: 2, ab: 16, werte: { Kraft: 5.5, Angriff: 7, Tempo: 4 }, partner: ['Oraclyre schließt die Augen. Er weiß schon, wohin du willst.', 'Kleine Steine schweben um Oraclyre herum.', 'Oraclyre legt einen Flügel um dich. Er ist angenehm warm.'] }],
-};
+// Entwicklungen: ab ist das nötige Level. Zurzeit entwickelt sich keiner. Form: { starter: [null, { id, name, el, typ, stufe: 1, ab, werte, partner }, ...] }
+const FORMEN = {};
 // Im hohen Gras leben zurzeit dieselben drei Sparks, aus denen man am Anfang wählt. ort: lebt nur in diesem Gebiet (siehe GEBIETE in karte.js).
 const WILDE = typeof STARTER !== 'undefined' ? STARTER : require('./karte.js').STARTER;
 // Stufen: anteil ist die Chance der ganzen Stufe im hohen Gras, fang macht das Fangen schwerer

@@ -62,11 +62,8 @@ test('Trainer nutzen den großen Angriff ab und zu, wilde Sparks nie', () => {
   const l = R.trainerMonster('lunignis', 12); ich.zustand.brand = 2; assert.ok(anteil(l) > .65);
 });
 
-test('nur Lunignis entwickelt sich, mit Level 9 und 16, der Stand bleibt lesbar', () => {
-  assert.deepEqual(Object.keys(R.FORMEN), ['lunignis']); const s = R.artVon('lunignis'), st = R.neuerStand(s, 8); assert.equal(R.naechsteForm(s.id, st), null);
-  st.lvl = 9; st.kp = 20; const f = R.entwickle(s.id, st); assert.equal(f.id, 'runignis'); assert.ok(st.kp > 0 && st.kp <= R.maxKP(f.werte, 9)); assert.equal(R.naechsteForm(s.id, st), null);
-  st.lvl = 16; const g = R.entwickle(s.id, st); assert.equal(g.id, 'oraclyre'); assert.equal(R.naechsteForm(s.id, st), null); assert.equal(R.artVon(s.id, st).id, g.id); assert.deepEqual(R.heilerStand(s, st), { lvl: 16, ep: 0, kp: st.kp, form: 2 });
-  for (const id of ['tidrake', 'chompetal']) { const b = R.artVon(id), t = R.neuerStand(b, 30); assert.equal(R.naechsteForm(id, t), null); assert.equal(R.entwickle(id, t), null); }
+test('zurzeit entwickelt sich kein Spark, auch nicht auf dem höchsten Level', () => {
+  assert.deepEqual(R.FORMEN, {}); for (const b of STARTER) { const t = R.neuerStand(b, 30); assert.equal(R.naechsteForm(b.id, t), null); assert.equal(R.entwickle(b.id, t), null); assert.equal(R.artVon(b.id, t), b); }
 });
 test('alte Spielstände mit gelöschten Sparks: der Starter bleibt mit Level, der Rest fällt weg', () => {
   const alt = { partner: 'tidrake', team: ['magmaroc', 'tidrake', 'leafhog'], stand: { tidrake: { lvl: 17, ep: 5, kp: 999, form: 2 }, leafhog: { lvl: 6, ep: 0, kp: 9 } } }, n = R.neueNamen(alt), t = R.heilesTeam(n.team, n.partner); assert.deepEqual(t, ['tidrake']);
@@ -77,25 +74,25 @@ test('zehn Typen: jeder ist gegen zwei oder drei stark, nie in beide Richtungen,
   const t = Object.keys(R.SCHLAEGT); assert.equal(t.length, 10);
   for (const a of t) { assert.ok([2, 3].includes(R.SCHLAEGT[a].length)); assert.ok(R.ELEMENTE[a]); assert.ok(t.some(b => R.SCHLAEGT[b].includes(a)), a); for (const b of R.SCHLAEGT[a]) { assert.ok(!R.SCHLAEGT[b].includes(a), a + b); assert.ok(R.wirkung(a, b) > 1 && R.wirkung(b, a) < 1); } }
 });
-test('fünf Sparks, alle mit Attacken, Bildern, Sprüchen und einer Stufe, und keine Bilder von anderen', () => {
-  const alle = [...STARTER, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.deepEqual(alle.map(s => s.id).sort(), ['chompetal', 'lunignis', 'oraclyre', 'runignis', 'tidrake']); assert.deepEqual(Object.keys(R.ATTACKEN).sort(), alle.map(s => s.id).sort());
+test('drei Sparks, alle mit Attacken, Bildern, Sprüchen und einer Stufe, und keine Bilder von anderen', () => {
+  const alle = [...STARTER, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.deepEqual(alle.map(s => s.id).sort(), ['chompetal', 'lunignis', 'tidrake']); assert.deepEqual(Object.keys(R.ATTACKEN).sort(), alle.map(s => s.id).sort());
   for (const s of alle) { assert.equal(R.ATTACKEN[s.id].length, 4, s.id); assert.equal(s.partner.length, 3, s.id); assert.ok(R.stufeVon(s.id), s.id); assert.ok(R.ELEMENTE[s.el]); }
-  for (const o of ['bilder', 'pixel']) { const da = fs.readdirSync(path.join(__dirname, '../welt', o)); for (const s of alle) for (const t of ['', '-hinten', '-lauf']) assert.ok(da.includes(s.id + t + '.webp'), o + s.id + t); assert.equal(da.filter(f => f.endsWith('-hinten.webp')).length, 5); }
+  for (const o of ['bilder', 'pixel']) { const da = fs.readdirSync(path.join(__dirname, '../welt', o)); for (const s of alle) for (const t of ['', '-hinten', '-lauf']) assert.ok(da.includes(s.id + t + '.webp'), o + s.id + t); assert.equal(da.filter(f => f.endsWith('-hinten.webp')).length, 3); }
 });
 test('im hohen Gras leben Tidrake, Lunignis und Chompetal, etwa gleich oft', () => {
   const z = zufall(3), K = require('../welt/karte.js'); for (const g of K.GEBIETE) { assert.equal(R.gebietBei(g.von), g.id); assert.equal(R.gebietBei(g.bis - 1), g.id); }
   for (const y of [16, 60, 110, 165]) { const n = {}; for (let i = 0; i < 20000; i++) { const w = R.wildesMonster(y, z); n[w.id] = (n[w.id] || 0) + 1 / 20000; } assert.deepEqual(Object.keys(n).sort(), ['chompetal', 'lunignis', 'tidrake']); for (const a of Object.values(n)) assert.ok(a > .3 && a < .37); }
 });
 
-test('jede Entwicklung ist beim Mitlaufen deutlich größer als die Form davor', () => {
-  const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 5);
+test('jeder Spark hat eine passende Größe beim Mitlaufen', () => {
+  const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 3);
   for (const [id, f] of Object.entries(R.FORMEN)) { let v = G[id][0]; const drache = id === 'lunignis'; assert.ok(v < (drache ? 1.65 : 1.35), id); for (const x of f.filter(Boolean)) { assert.ok(G[x.id][0] > v * (drache ? 1.18 : 1.3), x.id); // der Drache trägt schon klein ein hohes Horn
       v = G[x.id][0]; } }
 });
 
 const alleAttacken = () => { const m = new Map(); for (const l of Object.values(R.ATTACKEN)) for (const a of l) if (!m.has(a.name)) m.set(a.name, a); return [...m.values()]; };
 test('jede Attacke hat eine eigene Wirkung, eigene Texte und eine eigene Animation', () => {
-  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 15);
+  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 12);
   for (const { name, el, staerke, trifft, kurz, text, mal, effekt, ...rest } of alle) { const k = (staerke ? 'Angriff ' : 'Hilfe ') + JSON.stringify(rest, (_, v) => typeof v === 'number' ? Math.sign(v) : v); // auch nur andere Zahlen zählen als dasselbe
     assert.ok(!sig.has(k), `${name} macht dasselbe wie ${sig.get(k)}: ${k}`); sig.set(k, name); assert.ok(Object.keys(rest).length, name); assert.ok(kurz && kurz.length <= 27 && text, name); assert.ok(!txt.has(text) && !txt.has(kurz), name); txt.add(text); txt.add(kurz); const m = fx.match(new RegExp(`\\n    '?${name}'?: \\{ (?:t: '(\\w+)', )?b: \\[(.*?)\\], async ${staerke ? 'f' : 'h'}\\(`)); assert.ok(m, 'keine Animation: ' + name); for (const n of [m[1], ...(m[2].match(/\w+/g) || [])]) if (n) assert.ok(fs.existsSync(path.join(__dirname, `../welt/pixel/fx-${n}.webp`)), name + ' ohne Bild ' + n); }
 });
@@ -117,14 +114,12 @@ test('Frieren macht Angriffe schwächer und geht vorbei', () => {
   const neu = () => R.kaempfer(R.artVon('chompetal'), 12, null, R.ATTACKEN.chompetal), f = () => .5; let a = neu(); const v = R.fuehreAus(a.att[0], a, neu(), f).wert; a = neu(); a.zustand.frost = 3; assert.ok(R.fuehreAus(a.att[0], a, neu(), f).wert < v); for (let i = 0; i < 3; i++) R.rundenEnde(a); assert.deepEqual(a.zustand, {});
 });
 
-test('Oraclyre hat zwei Typen, beide zählen beim Schaden', () => {
-  const o = R.artVon('oraclyre'), k = R.kaempfer(o, 16, null, R.ATTACKEN.oraclyre); assert.equal(k.el2, 'psycho'); assert.equal(R.typText(o), 'Feuer und Psycho'); assert.equal(R.typText(R.artVon('lunignis')), 'Feuer');
+test('ein Spark mit zwei Typen: beide zählen beim Schaden', () => {
+  assert.equal(R.typText({ el: 'feuer', el2: 'psycho' }), 'Feuer und Psycho'); assert.equal(R.typText(R.artVon('lunignis')), 'Feuer');
   assert.equal(R.wirkung('wasser', 'feuer', 'psycho'), 1.5); assert.equal(R.wirkung('stein', 'feuer', 'psycho'), 1); assert.equal(R.wirkung('insekt', 'feuer', 'psycho'), 1); assert.equal(R.wirkung('erde', 'feuer', 'psycho'), .65); assert.equal(R.wirkung('normal', 'feuer', 'psycho'), 1);
-  assert.deepEqual(R.ATTACKEN.oraclyre.map(a => a.el), ['normal', 'feuer', 'psycho', 'psycho']);
-  const f = () => .5, b = R.kaempfer({ ...R.artVon('chompetal'), el: 'erde' }, 16, null, R.ATTACKEN.chompetal); assert.equal(R.fuehreAus(k.att[2], k, b, f).wirkung, 1.5);
 });
-test('alte Spielstände: aus Lavimp wird Lunignis, Level und Entwicklung bleiben', () => {
+test('alte Spielstände: aus Lavimp wird Lunignis, das Level bleibt, die Entwicklung fällt weg', () => {
   const st = { lvl: 17, ep: 5, kp: 40, form: 2 }, alt = { x: 1, partner: 'lavimp', folgt: 'lavimp', team: ['tidrake', 'lavimp'], stand: { lavimp: st, tidrake: { lvl: 6, ep: 0, kp: 9 } } }, n = R.neueNamen(alt);
-  assert.equal(n.partner, 'lunignis'); assert.equal(n.folgt, 'lunignis'); assert.deepEqual(R.heilesTeam(n.team, n.partner), ['tidrake', 'lunignis']); const h = R.heilerStand(R.artVon('lunignis'), n.stand.lunignis); assert.deepEqual(h, st); assert.equal(R.artVon('lunignis', h).id, 'oraclyre'); assert.equal(n.stand.lavimp, undefined); assert.equal(n.x, 1);
+  assert.equal(n.partner, 'lunignis'); assert.equal(n.folgt, 'lunignis'); assert.deepEqual(R.heilesTeam(n.team, n.partner), ['tidrake', 'lunignis']); const h = R.heilerStand(R.artVon('lunignis'), n.stand.lunignis); assert.deepEqual(h, { lvl: 17, ep: 5, kp: 40 }); assert.equal(R.artVon('lunignis', h).id, 'lunignis'); assert.equal(n.stand.lavimp, undefined); assert.equal(n.x, 1);
   const neu = { partner: 'tidrake', team: ['tidrake'] }; assert.deepEqual(R.neueNamen(neu), { ...neu, folgt: undefined }); assert.equal(R.neueNamen({}).partner, undefined);
 });
