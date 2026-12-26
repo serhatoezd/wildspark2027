@@ -12,10 +12,12 @@
   const KLEIN = .75; // so groß sind die Sparks im Kampf, 1 würde das Feld fast füllen
   let platz = null; const vor = (a, b) => a.offsetLeft + a.offsetWidth / 2 < b.offsetLeft + b.offsetWidth / 2;
   function stelleAuf() {
-    const w = feld.clientWidth, h = feld.clientHeight, unten = $('#kunten').offsetHeight, hf = h - unten - 10, breit = Math.min(w, 1250), l = (w - breit) / 2, quer = h <= 480;
-    const m = Math.round(Math.min(breit * .4, hf * (quer ? .6 : .43), 330)), mi = Math.round(Math.min(breit * .56, hf * (quer ? .86 : .62), 470));
+    // Hochkant wie auf dem DS: oben die kompakte Szene, darunter Textfeld und Knöpfe
+    { const w = feld.clientWidth, h = feld.clientHeight, ds = h > w * 1.05; feld.classList.toggle('ds', ds); feld.style.setProperty('--buehne', Math.round(Math.min(w * .74, h * .46)) + 'px'); }
+    const ds = feld.classList.contains('ds'), w = feld.clientWidth, h = feld.clientHeight, unten = $('#kunten').offsetHeight, hf = h - unten - (ds ? 0 : 10), breit = Math.min(w, 1250), l = (w - breit) / 2, quer = h <= 480;
+    const m = Math.round(quer ? Math.min(breit * .4, hf * .6, 330) : hf * .5), mi = Math.round(quer ? Math.min(breit * .56, hf * .86, 470) : hf * .82);
     // Schräg gegenüber: der Gegner hinten rechts oben, der eigene Spark vorne links unten
-    const wild = { x: l + breit * (quer ? .8 : .78), y: hf * (quer ? .59 : .49) }, ich = { x: l + (quer ? breit * .2 : Math.max(mi * .4, breit * .235)), y: hf - 5 };
+    const wild = { x: l + breit * (quer ? .8 : .78), y: hf * (quer ? .59 : .61) }, ich = { x: l + (quer ? breit * .2 : Math.max(mi * .4, breit * .235)), y: hf - 5 };
     // Kasten genau so groß wie der gemalte Spark. Er bleibt ganz im Bild (links, rechts, oben) und höchstens so breit wie erlaubt.
     const tw = $('#twild');
     const setze = (e, q, b, max, links, rechts, schild, eigen) => {
@@ -27,8 +29,8 @@
       if (eigen !== undefined && q.y > hf - 6) q.y += Math.round(ho * .3); // der eigene Spark steht ganz vorne, das Textfeld schneidet ihn unten ab
       { const d = devicePixelRatio || 1, n = e.naturalWidth || 1, k = Math.max(1, Math.round(br * d / n)) / d; if (Math.abs(n * k / br - 1) < .045) { br = n * k; ho = br / f; } } // ganze Bildpunkte sind schärfer, aber nur, wenn die Größe dabei fast gleich bleibt
       q.x = Math.max(links + br / 2, Math.min(rechts - br / 2, q.x)); q.br = br; e.style.width = br + 'px'; e.style.height = ho + 'px'; e.style.left = Math.round(q.x - br / 2) + 'px'; e.style.top = Math.round(q.y - ho) + 'px';
-    }, hochkant = w < 600 && !quer;
-    setze($('#kwild'), wild, Math.round(m * (.4 + groesseVon(platz.wild) * .38) * KLEIN), w * .56 * KLEIN, 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (hochkant ? .56 + groesseVon(platz.ich) * .336 : .68 + groesseVon(platz.ich) * .3) * KLEIN), w * (hochkant ? .72 : .56) * KLEIN, 4, w - 4, null, hochkant && h - unten - 22 - $('#tich').offsetHeight); $('#tich').style.bottom = unten + 24 + 'px';
+    }, eng = !quer;
+    setze($('#kwild'), wild, Math.round(m * (eng ? .4 + groesseVon(platz.wild) * .3 : (.4 + groesseVon(platz.wild) * .38) * KLEIN)), w * (eng ? .4 : .56 * KLEIN), 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (eng ? .42 + groesseVon(platz.ich) * .24 : (.68 + groesseVon(platz.ich) * .3) * KLEIN)), eng ? $('#tich').offsetLeft - 4 : w * .56 * KLEIN, 4, w - 4, null, false); $('#tich').style.bottom = unten + (ds ? 14 : 24) + 'px';
     maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat, gebiet: platz.gebiet, boden: platz.boden });
     const d = 1 / kampfMass(); fx.width = Math.ceil(w * d); fx.height = Math.ceil(h * d);
   }
