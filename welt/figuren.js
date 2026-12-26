@@ -9,7 +9,7 @@
   globalThis.figur = (g, x, y, id, dir, phase, hell) => {
     x = raster(x); y = raster(y); g.save(); g.translate(x, y); schattenPunkte(g, 0, 0, id === 'bruno' ? .42 : .34, .12); g.restore();
     const ich = !(id in SPALTE), b = bild[ich ? HELD : SPALTE[id][0]]; if (!b) return;
-    const sicht = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, w = 32, h = 32, k = 1.5; // k: eineinhalbmal so fein gezeichnet wie die Umgebung
+    const sicht = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, w = 32, h = 32, k = b.height / 96; // k: so viel feiner als die Umgebung ist das Blatt gezeichnet (Leute 1,5, Held 3)
     const sx = ich ? sicht : SPALTE[id][1], sy = !ich ? sicht : Math.abs(phase) < .45 ? 0 : phase > 0 ? 1 : 2;
     g.save(); g.translate(x, y); if (dir === 'right') g.scale(-1, 1);
     g.imageSmoothingEnabled = false; g.drawImage(hell ? b : getoent(b, true), sx * w * k, sy * h * k, w * k, h * k, -(w >> 1) * PX, PX * 3 - h * PX, w * PX, h * PX); g.restore();

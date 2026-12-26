@@ -23,9 +23,9 @@ test('ohne Partner ist der Weg nach Norden zu, mit Partner offen', () => {
 });
 test('nur die Lücke im Zaun führt nach Norden', () => { for (let x = 0; x < KW; x++) if (frei(x, 22)) assert.ok(x >= 13 && x <= 16); });
 
-test('die Spielfigur Kael hat ihr Laufbild', () => {
+test('die Spielfigur hat ihr Laufbild', () => {
   const { HELD } = require('../welt/karte.js'), fs = require('node:fs'), path = require('node:path');
-  for (const ordner of ['bilder', 'pixel']) assert.ok(fs.existsSync(path.join(__dirname, '../welt', ordner, HELD + '.webp')), ordner);
+  assert.ok(fs.existsSync(path.join(__dirname, '../welt/pixel', HELD + '.webp')));
 });
 
 const WELT = [['gruen', tal], ['schnee', schnee], ['weite', weite], ['see', see]];

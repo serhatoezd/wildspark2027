@@ -1,47 +1,38 @@
-"""Macht aus einem gemalten Blatt mit 3x2 Figuren (stehend, laufend; vorne, hinten, Seite nach links) das Laufblatt des Helden.
-Geschnitten wird entlang der gemalten Punkte, nichts wird verkleinert oder gemischt.
-Aufruf im Hauptordner: python3 werkzeug/schrittblatt.py  (monster/welt/kael-klein.png -> welt/pixel/held2.webp)"""
+"""Baut das Laufblatt der Spielfigur welt/pixel/held3.webp: Spalten vorne, hinten, Seite nach links; Zeilen stehen, Schritt, anderer Schritt.
+Vorlagen: monster/welt/held-stehen.webp (obere Zeile, fertig ausgeschnitten) und monster/welt/held-laufen.jpg (untere Zeile, gemalt in Punkten von 7,44 Bildpunkten).
+Dreimal so fein wie die Welt. Aufruf im Hauptordner: python3 werkzeug/schrittblatt.py"""
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-MASS=9.07 # so breit ist ein gemalter Punkt im Bild
-def schnitte(k,zahl,zug=.3):  # genau zahl Punkte: Schnittlinien möglichst auf Kanten, Abstände möglichst gleich
-    n=len(k)-1;mass=n/zahl;k=np.minimum(k/np.sort(k)[-zahl:].mean(),1.2);lo,hi=max(2,int(mass*.55)),int(np.ceil(mass*1.5));B=np.full((zahl+1,n+1),-1e9);V=np.zeros((zahl+1,n+1),int);B[0,0]=0
-    for z in range(1,zahl+1):
-        for i in range(lo,n+1):
-            for d in range(lo,min(hi,i)+1):
-                w=B[z-1,i-d]+k[i]-zug*((d-mass)/mass*3)**2
-                if w>B[z,i]:B[z,i]=w;V[z,i]=i-d
-    L=[n]
-    for z in range(zahl,0,-1):L.append(V[z,L[-1]])
-    return L[::-1]
-def figuren(blatt,farben=20):
-    a=np.array(Image.open(blatt).convert('RGBA')).astype(int);v=a[...,3]>200;l,k=nd.label(v);g=nd.sum(v,l,range(1,k+1));K=[(o[0].start//300,o[1].start,j+1,o) for j,o in enumerate(nd.find_objects(l)) if g[j]>9000];assert len(K)==6;roh=[]
-    for _,_,j,o in sorted(K,key=lambda t:t[:2]):
-        t=a[o][...,:3];m=l[o]==j;h,w=m.shape;p=np.pad(np.where(m[...,None],t,[255,0,255]),((1,1),(1,1),(0,0)));p[0]=p[-1]=p[:,0]=p[:,-1]=[255,0,255]
-        X=schnitte(np.abs(np.diff(p[1:-1],axis=1)).sum(2).sum(0).astype(float),round(w/MASS));Y=schnitte(np.abs(np.diff(p[:,1:-1],axis=0)).sum(2).sum(1).astype(float),round(h/MASS));b=np.zeros((len(Y)-1,len(X)-1,4),'uint8')
-        for y in range(len(Y)-1):
-            for x in range(len(X)-1):
-                q=np.s_[Y[y]+2:Y[y+1]-2,X[x]+2:X[x+1]-2]
-                if m[q].mean()>=.5:b[y,x,:3]=np.median(t[q][m[q]],0);b[y,x,3]=255
-        l2,k2=nd.label(b[...,3]>0,np.ones((3,3)));b[l2!=1+np.argmax(nd.sum(l2>0,l2,range(1,k2+1)))]=0
-        roh.append(b);print('Figur',b.shape[1],'x',b.shape[0])
-    al=np.concatenate([b[b[...,3]>0][:,:3] for b in roh]);T=np.array(Image.fromarray(al[None]).quantize(farben,method=Image.MEDIANCUT,dither=0,kmeans=8).getpalette()[:farben*3]).reshape(-1,3)
-    for b in roh:
-        f=b[...,3]>0;b[f,:3]=T[((b[f][:,None,:3].astype(int)-T[None])**2).sum(2).argmin(1)]
-        rand=f&~nd.binary_erosion(np.pad(f,1))[1:-1,1:-1];b[rand,:3]=T[T.sum(1).argmin()]
-    return [Image.fromarray(b) for b in roh]
-def zelle(i,boden):  # Figur in eine Zelle von 48x48 Punkten stellen, der Kopf in der Mitte
-    o=Image.new('RGBA',(48,48));xs=np.where((np.array(i)[:16,:,3]>0).any(0))[0];o.alpha_composite(i,(24-round((xs[0]+xs[-1]+1)/2),boden-i.height));return np.array(o)
-def schritte(steht,geht,sicht):
-    """Beim Laufen bleibt der Kopf ganz ruhig (immer der vom stehenden Bild), nur Arme und Beine bewegen sich.
-    Der zweite Schritt spiegelt Arme und Beine, aber nicht Schal, Gürtel und Haare: Sonst springen sie bei jedem Schritt."""
-    A=zelle(steht,44);B=zelle(geht,45);HALS,HOSE=29,37;eins=B.copy();eins[:HALS]=A[:HALS]
-    if sicht==2:return [A,eins,eins.copy()]
-    f=np.where((B[HALS+2:,:,3]>0).any(0))[0];l,r=f[0],f[-1];M=np.zeros_like(B);M[:,l:r+1]=B[:,l:r+1][:,::-1] # Spiegelachse ist die Mitte des Körpers
-    zwei=eins.copy();zwei[HOSE:]=M[HOSE:];z=zwei[HALS:HOSE];m=M[HALS:HOSE];n=5-sicht;z[:,:l+n]=m[:,:l+n];z[:,r-4:]=m[:,r-4:];return [A,eins,zwei]
+Z=96;MASS=5*2048/1376;FUSS=88
+steht=np.array(Image.open('monster/welt/held-stehen.webp').convert('RGBA'))[:Z];t=np.array(Image.open('monster/welt/held-laufen.jpg').convert('RGB')).astype(int)
+farben=np.unique(steht[steht[...,3]>0][:,:3],axis=0).astype(int)
+def lies(c):  # ein laufendes Bild, Punkt für Punkt
+    x0=c*458;b=np.zeros((78,92,4),'uint8')
+    for y in range(78):
+        for x in range(92):
+            u=(396+(y-1)*5)*MASS/5;v=((230+x0)%5+x0-x0%5+(x+.0)*5)*MASS/5;q=t[int(u+2.5):int(u+5.5),int(v+2.5):int(v+5.5)].reshape(-1,3)
+            if len(q):
+                m=np.median(q,0)
+                if min(m[0],m[2])-m[1]<90:b[y,x]=(*farben[((farben-m)**2).sum(1).argmin()],255)
+    l,k=nd.label(b[...,3]>0,np.ones((3,3)));b[l!=1+np.argmax(nd.sum(l>0,l,range(1,k+1)))]=0
+    f=np.pad(b[...,3]>0,1);r=f[1:-1,1:-1]&~(f[:-2,1:-1]&f[2:,1:-1]&f[1:-1,:-2]&f[1:-1,2:]);b[r&(b[...,:3].astype(int).sum(2)>110)]=(14,14,24,255);return b
+def zelle(b,muster,kopf=20):  # so in die Zelle schieben, dass der Kopf genau auf dem stehenden Kopf liegt
+    gut=None
+    for dy in range(8,24):
+        for dx in range(-20,20):
+            o=np.zeros((Z,Z,4),'uint8');ys,xs=np.where(b[...,3]>0);Y,X=ys+dy,xs+dx;m=(Y<Z)&(X>=0)&(X<Z);o[Y[m],X[m]]=b[ys[m],xs[m]];d=np.abs(o[16:16+kopf].astype(int)-muster[16:16+kopf]).sum()
+            if gut is None or d<gut[0]:gut=(d,o,dx,dy)
+    print('Kopf passt, Rest',gut[0]//255,'Versatz',gut[2:]);return gut[1]
 if __name__=='__main__':
-    F=figuren('monster/welt/kael-klein.png');o=np.zeros((144,144,4),'uint8')
+    o=np.zeros((Z*3,Z*3,4),'uint8')
     for c in range(3):
-        for r,b in enumerate(schritte(F[c],F[c+3],c)):o[r*48:r*48+48,c*48:c*48+48]=b
-    Image.fromarray(o).save('welt/pixel/held2.webp',lossless=True)
+        A=steht[:,c*Z:c*Z+Z];B=zelle(lies(c),A);hals=37;B[:hals]=A[:hals];C=B.copy()
+        if c<2:  # anderer Schritt: Arme und Beine gespiegelt, Kopf und Mitte der Jacke bleiben
+            f=np.where((A[hals:60,:,3]>0).any(0))[0];s=f[0]+f[-1];M=np.zeros_like(B)
+            for x in range(Z):
+                if 0<=s-x<Z:M[:,x]=B[:,s-x]
+            C[hals:]=M[hals:];w=6 if c==0 else 9;m=s//2;C[hals:59 if c==0 else 61,m-w+1:m+w]=A[hals:59 if c==0 else 61,m-w+1:m+w]
+            if c==0:C[54:61,53:58]=B[54:61,53:58];C[54:61,37:44]=B[54:61,37:44]  # Gürteltasche bleibt auf ihrer Seite
+        for r,b in enumerate((A,B,C)):o[r*Z:r*Z+Z,c*Z:c*Z+Z]=b
+    Image.fromarray(o).save('welt/pixel/held3.webp',lossless=True)
