@@ -32,7 +32,6 @@ def blatt(n,Q,zw,zh,boden,hoehe,mitte=None,rand=None,einzeln=False):
             o.alpha_composite(Image.fromarray(k),(c*zw+x,r*zh+boden-k.shape[0]))
     o.save(f'welt/pixel/{n}.webp',lossless=True);print(n,o.size)
 if __name__=='__main__':
-    blatt('held2',raster('held2',3),48,48,44,[36]*3)
     for n,h in(('leute',[35,33,35,36]),('leute2',[36,35,32,35]),('leute3',[36,35,30,36])):blatt(n,raster(n,4),48,48,44,h,einzeln=True)
     # Breite und Höhe der Zellen und die Mitte je Ansicht bestimmen, wie nah der Spark am Helden läuft
     blatt('tidrake-lauf',reihe(False),38,39,39,[31]*3,[20,19,18],[20,28,66]);blatt('chompetal-lauf',raster('chompetal-lauf',3),38,35,35,[31]*3,[23,23,21],[18,44,30]);blatt('lunignis-lauf',raster('lunignis-lauf',3),51,41,39,[35]*3,[26,26,26],[40,10,20])
