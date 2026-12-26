@@ -36,13 +36,13 @@ bilderBereit.then(() => {
   const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, stand, team, baelle, gesehen, heim, funde })); } catch {} };
 
   // Bilder des Gebiets vormalen. Nur das aktuelle bleibt im Speicher, sonst wird es fürs Handy zu viel.
-  let jung, gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, baumListe, dingBild, waldBaeume, waldKram;
+  let jung, gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, baumListe, dingBild, waldBaeume, waldKram, wueste;
   const breit = () => gebiet.breit || KW;
   const punkt = v => Math.round(v * FELD) / FELD;
   const stunde = () => gebietVon(ich.y).innen ? 'tag' : TAGESZEIT(); // in den Höhlen ist es immer gleich hell
   function ladeGebiet() {
     if (gebiet === gebietVon(ich.y) && tageszeit === stunde()) return; tageszeit = stunde(); if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
-    const teil = (n, sp) => maleTeil(stil, n, sp), schnee = gebiet.stil === 'schnee'; boden = maleBoden(gebiet); baeume = schnee ? [teil('baum'), teil('tanne')] : [teil('baum'), teil('tanne2')]; jung = teil('jung'); baumListe = baeumeVon(gebiet.von, gebiet.bis);
+    const teil = (n, sp) => maleTeil(stil, n, sp), schnee = gebiet.stil === 'schnee'; boden = maleBoden(gebiet); wueste = gebiet.stil === 'sand' && ['palme', 'palme2', 'kaktus', 'kugelkaktus', 'saeule'].map(n => teil(n)); baeume = wueste || (schnee ? [teil('baum'), teil('tanne')] : [teil('baum'), teil('tanne2')]); jung = teil('jung'); baumListe = baeumeVon(gebiet.von, gebiet.bis);
     // Im Flüsterwald stehen alte Eichen, am Uferweg Birken
     waldBaeume = gebiet.id === 'weite' ? [teil('eiche'), teil('tanne')] : gebiet.id === 'see' ? [teil('birke'), baeume[0]] : ['bluete', 'hain'].includes(gebiet.id) ? [teil('birke'), teil('apfel')] : null;
     waldKram = waldBaeume && [teil('stumpf'), teil('pilze')];
@@ -324,10 +324,10 @@ bilderBereit.then(() => {
       const c = KARTE[y][x], m = (b, dx, dy, u = y + 1) => dinge.push([u, () => g.drawImage(b.c, punkt(x + dx), punkt(y + dy), b.w, b.h)]);
       if (c === '~') { if (gebiet.stil === 'schnee') continue; if (ruhig || (x * 7 + y * 3) % 3) continue; const t = Math.floor(zeit / 260 + zufallBei(x, y) * 40) % 14; if (t < 6) { const n = 2 + (t < 3 ? t : 5 - t) * 2; g.fillStyle = gebiet.stil === 'glut' ? '#ffe48a' : tageszeit === 'tag' ? '#ffffff' : '#b9c8ff'; g.fillRect(x + (16 - n) / FELD, y + (14 + zufallBei(y, x) * 8 | 0) / FELD, n * 2 / FELD, 1 / FELD); } }
       else if (c === 'q') { if (ruhig || (x * 5 + y * 3) % 4) continue; const t = (zeit / 900 + zufallBei(x, y)) % 1; g.fillStyle = '#f4dca4'; g.fillRect(x + (zufallBei(y, x) * 12 | 0) / FELD, y + (t * 14 | 0) / FELD, 3 / FELD, 1 / FELD); }
-      else if (c === 'S') { const b = waldKram && y > gebiet.von + (gebiet.wald ?? 23) && zufallBei(x + 5, y) > .35 ? waldKram[(x + y) % 2] : gebiet.innen || (x + y) % 2 || KARTE[y][x - 1] === 'q' || KARTE[y][x + 1] === 'q' || [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([i, j]) => KARTE[y + j]?.[x + i] === 'i') ? stein : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
+      else if (c === 'S') { const wq = zufallBei(x + 3, y), b = gebiet.id === 'tempel' ? wueste[4] : waldKram && y > gebiet.von + (gebiet.wald ?? 23) && zufallBei(x + 5, y) > .35 ? waldKram[(x + y) % 2] : gebiet.innen || (x + y) % 2 || KARTE[y][x - 1] === 'q' || KARTE[y][x + 1] === 'q' || [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([i, j]) => KARTE[y + j]?.[x + i] === 'i') ? stein : wueste ? wq < .55 ? wueste[2] : wueste[3] : busch; m(b, .5 - b.w / 2, .97 - b.h, y + .9); }
       else if (c === 'Z') { if (KARTE[y][x - 1] !== 'Z') m(zaun, 1 - zaun.w / 2, .95 - zaun.h, y + .9); }
     }
-    for (const o of baumListe) if (o.y >= y0 && o.y <= y1 + 1 && o.x > x0 - 1 && o.x < x1 + 2) { const wald = waldBaeume && o.y > gebiet.von + (gebiet.wald ?? 23), q = zufallBei(o.x, o.y), b = o.klein ? jung : gebiet.stil === 'sand' ? baeume[0] : wald ? waldBaeume[q > .7 ? 1 : 0] : baeume[q > .82 ? 1 : 0]; dinge.push([o.y + .95, () => g.drawImage(b.c, punkt(o.x - b.w / 2), punkt(o.y + 1 - b.h), b.w, b.h)]); }
+    for (const o of baumListe) if (o.y >= y0 && o.y <= y1 + 1 && o.x > x0 - 1 && o.x < x1 + 2) { const wald = waldBaeume && o.y > gebiet.von + (gebiet.wald ?? 23), q = zufallBei(o.x, o.y), b = o.klein ? jung : wueste ? wueste[q > .55 ? 1 : 0] : wald ? waldBaeume[q > .7 ? 1 : 0] : baeume[q > .82 ? 1 : 0]; dinge.push([o.y + .95, () => g.drawImage(b.c, punkt(o.x - b.w / 2), punkt(o.y + 1 - b.h), b.w, b.h)]); }
     // Wer im hohen Gras steht, dem gehen die Halme bis über die Füße
     const imGras = (x, y) => { const r = Math.round(y); for (let a = Math.floor(x + .02); a <= Math.ceil(x - .02); a++) if (KARTE[r]?.[a] === 'w') { const seit = zeit - (wackeln.get(a + ',' + r) ?? -1e9), k = !ruhig && seit < 450 ? Math.round(Math.sin(seit / 45) * 1.4) / FELD : 0; dinge.push([y + .87, () => g.drawImage(gras.c, a + k, r + .5, 1, .5)]); } };
     if (!ich.sprung) imGras(ich.vx, ich.vy); imGrasPartner = imGras;

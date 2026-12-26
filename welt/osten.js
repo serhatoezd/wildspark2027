@@ -262,17 +262,17 @@ const HOEHLEN = { // auch die Wüste: Gebiete ohne alten Teil. voll: womit das G
       // Treibsand: Steine halten auf, dann kann man zur Seite
       feld(57, 25, 17, 20, 'q'); feld(60, 33, 2, 2, '.'); feld(65, 39, 2, 2, '.');
       setz('S', [[60, 31], [61, 31], [59, 35], [69, 29], [69, 30], [68, 35], [64, 28], [72, 33], [58, 40], [63, 37], [71, 41], [66, 27], [62, 40]]); setz('U', [[69, 38]]);
-      setz('T', [[29, 33], [28, 36], [29, 39], [33, 41], [43, 41], [47, 34], [48, 32], [5, 49], [13, 49], [5, 53], [12, 53]]);
-      setz('S', [[5, 13], [21, 7], [15, 12], [21, 19], [4, 29], [12, 34], [21, 36], [4, 40], [13, 46], [21, 46], [16, 56], [28, 46], [31, 50], [34, 56], [28, 12], [36, 6], [49, 7], [52, 17], [63, 11], [70, 8], [60, 18], [50, 46], [51, 53], [57, 49], [66, 49], [73, 50], [66, 56], [58, 56], [49, 25], [25, 24]]);
+      setz('T', [[29, 33], [28, 36], [29, 39], [33, 41], [43, 41], [47, 35], [50, 34], [5, 49], [13, 49], [5, 53], [12, 53]]);
+      setz('S', [[5, 13], [21, 7], [15, 12], [21, 19], [4, 29], [12, 34], [21, 36], [4, 40], [13, 46], [21, 46], [16, 56], [28, 48], [34, 56], [28, 12], [36, 6], [49, 7], [52, 17], [63, 11], [70, 8], [60, 18], [50, 46], [51, 53], [57, 49], [66, 49], [73, 50], [66, 56], [58, 56], [49, 25], [25, 24]]);
       for (let y = 2; y < KH - 2; y++) for (let x = 2; x < 76; x++) if (k[y][x] === '.' && zufallFeld(x + 40, y) > .94) k[y][x] = '*';
     },
     felsen: [['h', 0, 77, 1], ['v', 0, 2, 28], ['v', 0, 33, 57], ['v', 76, 2, 57], ['h', 0, 77, 59], ['h', 26, 38, 21], ['h', 41, 52, 21], ['h', 26, 35, 45], ['v', 24, 3, 19], ['h', 47, 53, 48]],
     haeuser: [
       { id: 'wuestenhaus', name: 'Heilhaus', teil: 'heilhaus', heil: true, x: 27, y: 26, w: 5, h: 4, text: ['Das Heilhaus von Sandrose. Drinnen ist es angenehm kühl.'] },
-      { id: 'karawane', name: 'Karawanenhaus', teil: 'strohhaus', x: 34, y: 26, w: 5, h: 4, text: ['Das Karawanenhaus. Hier ruhen sich Reisende aus.'] },
+      { id: 'karawane', name: 'Karawanenzelt', teil: 'zelt', x: 34, y: 26, w: 5, h: 4, text: ['Das große Karawanenzelt. Hier ruhen sich Reisende aus.'] },
       { id: 'sandball', name: 'Sandballstube', teil: 'ballladen', laden: true, x: 47, y: 25, w: 6, h: 5, text: ['Die Sandballstube von Sandrose.'] },
-      { id: 'teppichhaus', name: 'Teppichhaus', teil: 'strohhaus', x: 48, y: 37, w: 5, h: 4, text: ['Das Teppichhaus. Auf jedem Teppich ist ein anderer Spark zu sehen.'] },
-      { id: 'tempel', hinein: true, teil: 'mine', x: 36, y: 46, w: 6, h: 5, text: ['Der Sonnentempel.'] },
+      { id: 'teppichhaus', name: 'Teppichhaus', teil: 'lehmhaus', x: 49, y: 37, w: 5, h: 4, text: ['Das Teppichhaus. Auf jedem Teppich ist ein anderer Spark zu sehen.'] },
+      { id: 'tempel', hinein: true, teil: 'tempel', x: 35, y: 46, w: 8, h: 5, text: ['Der Sonnentempel.'] },
     ],
     leute: [
       { id: 'safiya', bild: 'zara', name: 'Safiya', x: 33, y: 32, dir: 'down', text: ['Willkommen in Sandrose, der Stadt an der Oase!', 'Im Norden tobt immer ein Sandsturm. Dort sind die wilden Sparks besonders stark.'] },
@@ -280,9 +280,12 @@ const HOEHLEN = { // auch die Wüste: Gebiete ohne alten Teil. voll: womit das G
       { id: 'noor', bild: 'mila', name: 'Noor', x: 31, y: 41, dir: 'up', text: ['Das Wasser der Oase kommt tief aus der Erde.', 'Meine Oma sagt, unter dem Sand liegt eine ganze Stadt.'] },
       { id: 'tarik', bild: 'bruno', name: 'Tarik', x: 6, y: 32, dir: 'up', text: ['Puh, so viel Sand! Folge dem festen Weg nach Osten, dann kommst du nach Sandrose.', 'Von den Dünen im Norden kannst du herunterspringen. Ganz oben steht eine alte Kiste.'] },
     ],
-    dinge: [{ teil: 'stand', x: 41, y: 29, w: 2, h: 1, b: 2.4, text: ['Datteln, Feigen und kühler Tee.'] }, { teil: 'bank', x: 36, y: 32, w: 2, h: 1, b: 1.8, text: ['Eine Bank mit Blick auf die Oase.'] }, { teil: 'faesser', x: 53, y: 39, w: 2, h: 1, b: 1.9, text: ['Kisten voller bunter Teppiche.'] },
+    dinge: [{ teil: 'stand', x: 41, y: 29, w: 2, h: 1, b: 2.4, text: ['Datteln, Feigen und kühler Tee.'] }, { teil: 'bank', x: 36, y: 32, w: 2, h: 1, b: 1.8, text: ['Eine Bank mit Blick auf die Oase.'] }, { teil: 'kruege', x: 47, y: 40, w: 2, h: 1, b: 1.8, text: ['Große Krüge mit kühlem Wasser.'] }, { teil: 'kruege', x: 33, y: 43, w: 2, h: 1, b: 1.8, text: ['Damit holen die Leute Wasser aus der Oase.'] },
+      ...[[29, 14], [66, 20], [9, 40], [54, 51]].map(([x, y]) => ({ teil: 'knochen', x, y, w: 3, h: 1, b: 3.2, text: ['Alte Knochen. Wie lange die wohl schon hier liegen?'] })),
+      ...[[31, 53], [47, 55], [63, 48], [40, 11]].map(([x, y]) => ({ teil: 'saeulen', x, y, w: 2, h: 1, b: 2.2, text: ['Eine zerbrochene Säule. Hier stand früher eine große Stadt.'] })),
+      ...[[34, 51], [44, 50]].map(([x, y]) => ({ teil: 'feuer', x, y, w: 1, h: 1, b: 1.1, text: ['Das Feuer brennt, obwohl niemand Holz nachlegt.'] })),
       ...[[34, 5], [47, 5], [55, 12], [63, 5], [71, 18], [61, 54], [73, 47], [15, 36], [6, 24]].map(([x, y]) => ({ teil: 'fels', x, y, w: 2, h: 1, b: 1.8, text: ['Ein großer Stein, vom Wind ganz glatt geschliffen.'] }))],
-    laternen: [[26, 29], [43, 29], [42, 32], [47, 42], [43, 50], [38, 24]], schilf: [[31, 34], [44, 38], [36, 39], [11, 50]],
+    laternen: [[26, 29], [43, 29], [42, 32], [47, 43], [38, 24]], schilf: [[31, 34], [44, 38], [36, 39], [11, 50]],
     kisten: [['duene', 5, 4, 120], ['sturm', 72, 4, 200], ['sandinsel', 61, 33, 160], ['felsental', 73, 56, 160], ['quelle', 4, 51, 100]],
     schilder: [{ x: 5, y: 29, text: ['Route 11: Dünenweg', 'Osten: Sandrose, die Stadt an der Oase', 'Westen: zurück nach Sonnenbucht'] }, { x: 41, y: 23, text: ['Norden: Sturmwüste. Augen zu und durch!'] }, { x: 56, y: 22, text: ['Osten: Treibsand', 'Betreten auf eigene Gefahr!'] }, { x: 47, y: 50, text: ['Westen: Sonnentempel'] }],
     ecken: [{ x: 25, y: 2, w: 53, h: 19, name: 'Sturmwüste', plus: 2, sturm: true }, { x: 55, y: 22, w: 23, h: 25, name: 'Treibsand' }, { x: 50, y: 47, w: 28, h: 12, name: 'Felsental', plus: 2 }, { x: 0, y: 22, w: 24, h: 22, name: 'Dünenweg', route: 11 }, { x: 24, y: 44, w: 26, h: 15, name: 'Vor dem Sonnentempel' }] },
@@ -294,11 +297,11 @@ const HOEHLEN = { // auch die Wüste: Gebiete ohne alten Teil. voll: womit das G
       feld(5, 13, 10, 7, '.'); setz('4', [[6, 14]]); setz('5', [[13, 14]]); setz('S', [[9, 16], [10, 16]]);
       feld(21, 13, 10, 7, '.'); setz('6', [[22, 14]]); setz('7', [[29, 14]]); setz('S', [[25, 14], [26, 18]]);
       feld(5, 4, 8, 5, '.'); setz('8', [[6, 5]]);
-      oval(43, 11, 8.6, 6.4, '.'); setz('9', [[43, 16]]); setz('S', [[38, 10], [48, 10], [38, 13], [48, 13]]);
+      oval(43, 11, 8.6, 6.4, '.'); setz('9', [[43, 16]]); setz('S', [[39, 11], [47, 11], [39, 14], [47, 14]]);
       feld(43, 27, 9, 7, '.'); setz('0', [[50, 32]]);
       feld(14, KH - 2, 2, 2, 'A');
     },
-    dinge: [...[[9, 25], [20, 25], [28, 31], [36, 31], [5, 19], [14, 19], [21, 19], [30, 19], [12, 8], [40, 7], [46, 7], [37, 11], [49, 11], [43, 27], [51, 27]].map(([x, y]) => ({ teil: 'laterne2', x, y, w: 1, h: 1, b: .8, text: ['Eine Lampe. Wer hat sie wohl angezündet?'] }))],
+    dinge: [...[[8, 25], [21, 25], [28, 31], [36, 31], [5, 19], [14, 19], [21, 19], [30, 19], [12, 8], [40, 7], [46, 7], [37, 11], [49, 11], [43, 27], [51, 27]].map(([x, y]) => ({ teil: 'feuer', x, y, w: 1, h: 1, b: 1.1, text: ['Eine Feuerschale. Wer hat sie wohl angezündet?'] }))],
     leute: [{ id: 'amina', bild: 'amira', name: 'Forscherin Amina', heilt: true, x: 17, y: 26, dir: 'down', text: ['Unglaublich, oder? Dieser Tempel ist uralt!', 'Die leuchtenden Platten bringen dich in andere Räume. Aber nicht jede ist die richtige.', 'Ruht euch erst mal aus.'] }],
     kisten: [['tempelraum', 9, 5, 160], ['sonne', 43, 8, 300], ['kammer', 47, 28, 240]], schilder: [{ x: 13, y: 31, text: ['Sonnentempel', 'An der Wand steht: „Zweimal die Sonne von rechts, dann öffnet sich ihr Saal.“'] }] },
 };
