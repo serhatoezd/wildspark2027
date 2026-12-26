@@ -50,10 +50,13 @@ bilderBereit.then(() => {
   }
   ladeGebiet();
   // Die Welt wird klein gemalt (16 Punkte je Feld) und in ganzen Bildschirmpunkten vergrößert. Schilder mit Schrift liegen scharf darüber (#oben).
-  const FEIN = 2; // Figuren sind doppelt so fein gezeichnet wie die Umgebung
+  let FEIN = 3; // Leinwandpunkte je Weltpunkt: 3, weil die Figuren eineinhalbmal so fein sind (2 Punkte je Figurenpunkt)
   let B = 0, H = 0, F = 48, dpr = 1, wb = 0, wh = 0;
   function groesse() {
-    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; const z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD, FEIN); F = z * FELD;
+    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; let z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD);
+    // Vielfache von 3 Bildschirmpunkten halten alle Figurenpunkte gleich groß. Weicht das zu stark von der gewünschten Größe ab, bleibt es bei n.
+    { const d = devicePixelRatio || 1, n = Math.round(z * d), m = Math.max(1, Math.round(n / 3)) * 3, deckt = m / d * FELD * KW >= B && m / d * FELD * (gebiet.bis - gebiet.von) >= H; FEIN = Math.abs(m / n - 1) < .24 && deckt ? 3 : n; if (FEIN === 3) z = m / d; }
+    F = z * FELD;
     wb = Math.min(KW * FELD, Math.ceil(B / z)); wh = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); cv.width = wb * FEIN; cv.height = wh * FEIN; cv.style.width = wb * z + 'px'; cv.style.height = wh * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
   }
   addEventListener('resize', groesse); groesse();

@@ -1,4 +1,4 @@
-"""Kleine Figuren für die Welt, doppelt so fein wie die Umgebung (32 statt 16 Punkte je Feld): Helden, Leute und Laufbilder der Sparks.
+"""Kleine Figuren für die Welt, eineinhalbmal so fein wie die Umgebung (24 statt 16 Punkte je Feld): Helden, Leute und Laufbilder der Sparks.
 Vorlagen: welt/bilder/*.webp, für Jaro und Tidrake monster/welt/figuren-klein.png. Ergebnis: welt/pixel/*.webp.
 Aufruf im Hauptordner: python3 werkzeug/feinfiguren.py"""
 import numpy as np
@@ -32,8 +32,8 @@ def blatt(n,Q,zw,zh,boden,hoehe,mitte=None,rand=None,einzeln=False):
             o.alpha_composite(Image.fromarray(k),(c*zw+x,r*zh+boden-k.shape[0]))
     o.save(f'welt/pixel/{n}.webp',lossless=True);print(n,o.size)
 if __name__=='__main__':
-    blatt('held1',reihe(True),64,64,58,[49]*3)
-    for i in range(2,7):blatt(f'held{i}',raster(f'held{i}',3),64,64,58,[48]*3)
-    for n,h in(('leute',[46,44,46,48]),('leute2',[48,46,42,46]),('leute3',[48,46,40,48])):blatt(n,raster(n,4),64,64,58,h,einzeln=True)
+    blatt('held1',reihe(True),48,48,44,[37]*3)
+    for i in range(2,7):blatt(f'held{i}',raster(f'held{i}',3),48,48,44,[36]*3)
+    for n,h in(('leute',[35,33,35,36]),('leute2',[36,35,32,35]),('leute3',[36,35,30,36])):blatt(n,raster(n,4),48,48,44,h,einzeln=True)
     # Breite und Höhe der Zellen und die Mitte je Ansicht bestimmen, wie nah der Spark am Helden läuft
-    blatt('tidrake-lauf',reihe(False),50,52,52,[41]*3,[26,25,24],[20,28,66]);blatt('chompetal-lauf',raster('chompetal-lauf',3),50,46,46,[41]*3,[30,31,28],[18,44,30]);blatt('lunignis-lauf',raster('lunignis-lauf',3),68,54,52,[47]*3,[34,35,34],[40,10,20])
+    blatt('tidrake-lauf',reihe(False),38,39,39,[31]*3,[20,19,18],[20,28,66]);blatt('chompetal-lauf',raster('chompetal-lauf',3),38,35,35,[31]*3,[23,23,21],[18,44,30]);blatt('lunignis-lauf',raster('lunignis-lauf',3),51,41,39,[35]*3,[26,26,26],[40,10,20])
