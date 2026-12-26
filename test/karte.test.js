@@ -18,7 +18,7 @@ test('man kann die Karte nicht verlassen', () => { for (const s of erreicht) { c
 test('ohne Partner ist der Weg nach Norden zu, mit Partner offen', () => {
   const { setzePartner, gesperrt, aufWiese } = require('../welt/karte.js');
   assert.ok(gesperrt(14, 22) && gesperrt(15, 22)); assert.equal(aufWiese().length, 3);
-  setzePartner('lavimp'); assert.ok(!gesperrt(14, 22)); assert.equal(aufWiese().length, 2); assert.ok(frei(13, 27)); assert.equal(wasIst(13, 27), undefined);
+  setzePartner('lunignis'); assert.ok(!gesperrt(14, 22)); assert.equal(aufWiese().length, 2); assert.ok(frei(13, 27)); assert.equal(wasIst(13, 27), undefined);
   setzePartner('quatsch'); assert.ok(gesperrt(14, 22)); assert.equal(aufWiese().length, 3);
 });
 test('nur die Lücke im Zaun führt nach Norden', () => { for (let x = 0; x < KW; x++) if (frei(x, 22)) assert.ok(x >= 13 && x <= 16); });

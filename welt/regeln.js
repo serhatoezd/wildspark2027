@@ -1,8 +1,11 @@
 // Kampfregeln ohne Anzeige. Läuft im Browser und in Node (Tests). z ist immer eine Zufallsfunktion 0..1.
-const ELEMENTE = { wasser: 'Wasser', feuer: 'Feuer', pflanze: 'Pflanze', erde: 'Erde', stein: 'Stein', insekt: 'Insekt', blitz: 'Blitz', wind: 'Wind', eis: 'Eis', normal: 'Normal' };
+const ELEMENTE = { wasser: 'Wasser', feuer: 'Feuer', pflanze: 'Pflanze', erde: 'Erde', stein: 'Stein', insekt: 'Insekt', blitz: 'Blitz', wind: 'Wind', eis: 'Eis', psycho: 'Psycho', normal: 'Normal' };
 // Jeder Typ ist gegen zwei oder drei andere stark
-const SCHLAEGT = { wasser: ['feuer', 'stein'], feuer: ['pflanze', 'insekt', 'eis'], pflanze: ['wasser', 'erde'], erde: ['blitz', 'stein'], stein: ['feuer', 'wind', 'eis'], insekt: ['pflanze', 'erde'], blitz: ['wasser', 'wind'], wind: ['insekt', 'pflanze'], eis: ['pflanze', 'wind', 'erde'] };
-const wirkung = (att, ziel) => att === 'normal' ? 1 : SCHLAEGT[att].includes(ziel) ? 1.5 : att === ziel || SCHLAEGT[ziel]?.includes(att) ? .65 : 1;
+const SCHLAEGT = { wasser: ['feuer', 'stein'], feuer: ['pflanze', 'insekt', 'eis'], pflanze: ['wasser', 'erde'], erde: ['blitz', 'stein'], stein: ['feuer', 'wind', 'eis'], insekt: ['pflanze', 'erde', 'psycho'], blitz: ['wasser', 'wind'], wind: ['insekt', 'pflanze'], eis: ['pflanze', 'wind', 'erde'], psycho: ['stein', 'erde'] };
+const gegenEinen = (att, ziel) => att === 'normal' || !ziel ? 1 : SCHLAEGT[att].includes(ziel) ? 1.5 : att === ziel || SCHLAEGT[ziel]?.includes(att) ? .65 : 1;
+// ziel2 ist der zweite Typ, falls der Spark einen hat. Stark und schwach zusammen heben sich auf.
+const wirkung = (att, ziel, ziel2) => { const w = gegenEinen(att, ziel) * gegenEinen(att, ziel2); return w > .9 && w < 1.1 ? 1 : w; };
+const typText = s => ELEMENTE[s.el] + (s.el2 ? ' und ' + ELEMENTE[s.el2] : '');
 // Jede Attacke hat eine eigene Wirkung. Auf dem Knopf im Kampf steht nur der Name, text steht in der Liste im Team-Bild. staerke 0 = Hilfsattacke, höchstens mal-mal je Kampf.
 // Besonderheiten beim Angriff: zuerst/zuletzt (Reihenfolge), sicher (trifft immer), voll (Chance auf Volltreffer), treffer [von, bis] und einzeln (jeder Treffer kann danebengehen),
 // zufall [von, bis] (Stärke), prozent (Anteil der übrigen KP), rueck (Anteil des Schadens an sich selbst), saug (heilt um Anteil des Schadens), heilt (Anteil der eigenen KP),
@@ -32,7 +35,7 @@ const G = {
 const ATTACKEN = {
   tidrake: [G.Rempler, G.Wasserstrahl, A('Flutwelle', 'wasser', 64, 80, 'stark nach Schutz', 'Je besser man selbst geschützt ist, desto höher die Welle. Erst Wellenschild, dann Flutwelle!', { flut: .35 }),
     G.Wellenschild],
-  lavimp: [G.Kratzer, G.Glutball, A('Lavawirbel', 'feuer', 56, 85, 'doppelt bei Brand', 'Fast doppelt so stark, wenn der Gegner schon brennt. Erst Glutball, dann Lavawirbel!', { gegenBrand: 1.8 }),
+  lunignis: [G.Kratzer, G.Glutball, A('Flammenring', 'feuer', 56, 85, 'doppelt bei Brand', 'Fast doppelt so stark, wenn der Gegner schon brennt. Erst Glutball, dann Flammenring!', { gegenBrand: 1.8 }),
     G.Anheizen],
   chompetal: [G.Kopfnuss, G.Blattklinge, A('Schnappbiss', 'pflanze', 60, 85, 'beißt 40 % weg', 'Beißt 40 Prozent der übrigen KP weg, auch bei starken Gegnern.', { prozent: [.4] }),
     G.Sonnenbad],
@@ -73,8 +76,9 @@ const ATTACKEN = {
 const staerker = (id, basis, plus, gross) => { ATTACKEN[id] = ATTACKEN[basis].map((a, i) => i === 2 ? gross : { ...a, staerke: a.staerke ? a.staerke + Math.round(plus * a.staerke / 44) : 0 }); };
 staerker('surgedrake', 'tidrake', 4, A('Sturmflut', 'wasser', 70, 80, 'nach Schutz, bremst', 'Je besser man geschützt ist, desto stärker. Macht den Gegner langsamer.', { flut: .35, senkt: { eile: 1 } }));
 staerker('tsunadrake', 'tidrake', 9, A('Tsunami', 'wasser', 80, 80, 'reißt alles mit', 'Je besser man geschützt ist, desto stärker. Abwehr und Tempo des Gegners sinken.', { flut: .35, senkt: { schutz: 1, eile: 1 } }));
-staerker('cragoblin', 'lavimp', 4, A('Lavafaust', 'feuer', 64, 85, 'Brand, Angriff rauf', 'Verbrennt immer, und der eigene Angriff steigt manchmal.', { macht: { brand: 1 }, hebt: { kraft: .4 } }));
-staerker('volcogre', 'lavimp', 9, A('Vulkanausbruch', 'feuer', 96, 80, 'verbrennt, kostet KP', 'Riesige Kraft, die immer verbrennt. Man verletzt sich dabei selbst etwas.', { macht: { brand: 1 }, rueck: .15 }));
+staerker('runignis', 'lunignis', 4, A('Glutpranke', 'feuer', 64, 85, 'Brand, Angriff rauf', 'Verbrennt immer, und der eigene Angriff steigt manchmal.', { macht: { brand: 1 }, hebt: { kraft: .4 } }));
+staerker('oraclyre', 'lunignis', 9, A('Gedankensturm', 'psycho', 84, 85, 'verwirrt, zielt schlecht', 'Hebt den Gegner nur mit Gedanken hoch. Danach ist ihm schwindelig und er zielt schlechter.', { macht: { wirr: .7 }, senkt: { blick: 1 } }));
+ATTACKEN.oraclyre[3] = H('Orakelblick', 'psycho', 'kraft', 'Angriff + Zielen', 'Sieht voraus, was der Gegner tun wird. Der Angriff steigt, und man trifft besser.', { hebt: { kraft: 1, blick: 1 } });
 staerker('snapthorn', 'chompetal', 4, A('Doppelbiss', 'pflanze', 66, 85, 'beißt 2 × 30 % weg', 'Zwei Köpfe, zwei Bisse: jeder nimmt 30 Prozent der übrigen KP.', { prozent: [.3, .3] }));
 staerker('rexbloom', 'chompetal', 9, A('Dschungelwut', 'pflanze', 74, 85, '3 Bisse, heilt dich', 'Drei Bisse von je 27 Prozent. Ein Drittel davon heilt einen selbst.', { prozent: [.27, .27, .27], saug: .33 }));
 staerker('bramblehog', 'leafhog', 6, A('Dornenregen', 'pflanze', 20, 90, '3–5 Treffer, Dornen', 'Trifft drei- bis fünfmal und lässt Dornen stecken.', { treffer: [3, 5], macht: { dorn: 1 } }));
@@ -113,8 +117,8 @@ staerker('blizzowl', 'flakeowl', 10, A('Polarsturm', 'eis', 70, 80, 'blendet, fr
 const FORMEN = {
   tidrake: [null, { id: 'surgedrake', name: 'Surgedrake', el: 'wasser', typ: 'Wasser', stufe: 1, ab: 9, werte: { Kraft: 4, Angriff: 4, Tempo: 5 }, partner: ['Surgedrake lässt eine kleine Welle um deine Füße kreisen.', 'Surgedrake reckt stolz die Hörner.', 'Surgedrake möchte am liebsten sofort zum Bach.'] },
     { id: 'tsunadrake', name: 'Tsunadrake', el: 'wasser', typ: 'Wasser', stufe: 2, ab: 16, werte: { Kraft: 6, Angriff: 5.5, Tempo: 6 }, partner: ['Tsunadrake schaut ruhig auf dich herab. Du fühlst dich sicher.', 'Hinter Tsunadrake rauscht es wie am Meer.', 'Tsunadrake stupst dich ganz vorsichtig an.'] }],
-  lavimp: [null, { id: 'cragoblin', name: 'Cragoblin', el: 'feuer', typ: 'Feuer', stufe: 1, ab: 9, werte: { Kraft: 3.5, Angriff: 5.5, Tempo: 4 }, partner: ['Cragoblin schlägt die Fäuste zusammen. Es funkt!', 'Cragoblin grinst: Wer ist der Nächste?', 'Cragoblin wärmt dir mit den Fäusten den Rücken.'] },
-    { id: 'volcogre', name: 'Volcogre', el: 'feuer', typ: 'Feuer', stufe: 2, ab: 16, werte: { Kraft: 5.5, Angriff: 7, Tempo: 4 }, partner: ['Volcogre brummt zufrieden. Eine Rauchwolke steigt auf.', 'Der Boden bebt ein bisschen, wenn Volcogre sich freut.', 'Volcogre passt auf, dass er nichts zertritt.'] }],
+  lunignis: [null, { id: 'runignis', name: 'Runignis', el: 'feuer', typ: 'Feuer', stufe: 1, ab: 9, werte: { Kraft: 3.5, Angriff: 5.5, Tempo: 4 }, partner: ['Runignis kratzt seltsame Zeichen in den Boden.', 'Runignis schnaubt. Kleine Funken tanzen um dich herum.', 'Runignis stellt sich schützend vor dich.'] },
+    { id: 'oraclyre', name: 'Oraclyre', el: 'feuer', el2: 'psycho', typ: 'Feuer und Psycho', stufe: 2, ab: 16, werte: { Kraft: 5.5, Angriff: 7, Tempo: 4 }, partner: ['Oraclyre schließt die Augen. Er weiß schon, wohin du willst.', 'Kleine Steine schweben um Oraclyre herum.', 'Oraclyre legt einen Flügel um dich. Er ist angenehm warm.'] }],
   chompetal: [null, { id: 'snapthorn', name: 'Snapthorn', el: 'pflanze', typ: 'Pflanze', stufe: 1, ab: 9, werte: { Kraft: 5.5, Angriff: 4, Tempo: 3 }, partner: ['Die zwei Blüten streiten sich um eine Mücke.', 'Snapthorn raschelt mit der Blättermähne.', 'Snapthorn schnuppert neugierig im Gras.'] },
     { id: 'rexbloom', name: 'Rexbloom', el: 'pflanze', typ: 'Pflanze', stufe: 2, ab: 16, werte: { Kraft: 7.5, Angriff: 5.5, Tempo: 3.5 }, partner: ['Rexbloom gähnt laut. Alle drei Blüten gähnen mit.', 'Rexbloom hält dir ein Blatt als Schirm über den Kopf.', 'Rexbloom stapft neben dir her wie ein kleiner Wald.'] }],
   leafhog: [null, { id: 'bramblehog', name: 'Bramblehog', el: 'pflanze', stufe: 1, ab: 12, werte: { Kraft: 6, Angriff: 4, Tempo: 3 }, partner: ['Bramblehog schüttelt sich. Es regnet Eicheln!', 'Bramblehog passt auf, dass dich keine Dornen pieksen.', 'Bramblehog brummt gemütlich.'] },
@@ -174,7 +178,7 @@ const STUFEN = {
   gewoehnlich: { name: 'Gewöhnlich', farbe: '#747985', anteil: .55, fang: 0, sparks: ['leafhog', 'bubbletoad', 'grubble', 'mudpup', 'nacrab', 'frostbun'] },
   ungewoehnlich: { name: 'Ungewöhnlich', farbe: '#23823b', anteil: .3, fang: .06, sparks: ['mosskit', 'swirlsnail', 'coalchick', 'pebbladillo', 'newtide', 'shagling'] },
   selten: { name: 'Selten', farbe: '#2f6fd6', anteil: .15, fang: .12, sparks: ['embermoth', 'fizzferret', 'galewisp', 'flakeowl'] },
-  besonders: { name: 'Besonders', farbe: '#8a45c9', anteil: 0, fang: 0, sparks: ['tidrake', 'lavimp', 'chompetal'] },
+  besonders: { name: 'Besonders', farbe: '#8a45c9', anteil: 0, fang: 0, sparks: ['tidrake', 'lunignis', 'chompetal'] },
 };
 // Entwicklungen behalten die Stufe ihres ersten Sparks
 const ursprung = id => Object.keys(FORMEN).find(k => FORMEN[k].some(f => f?.id === id)) || id;
@@ -195,9 +199,12 @@ const MAX_BAELLE = 6;
 const fangChance = w => Math.max(.15, Math.min(.95, .32 + .6 * (1 - w.kp / w.max) - Math.max(0, w.lvl - 5) * .03 - stufeVon(w.id).fang + (w.zustand && hatZustand(w) ? .1 : 0)));
 // Team aus dem Spielstand: der Starter ist immer dabei, jede Art höchstens einmal
 const heilesTeam = (team, starter) => { if (!starter) return []; const t = (Array.isArray(team) ? team : []).filter((id, i, a) => a.indexOf(id) === i && (id === starter || WILDE.some(w => w.id === id))); return t.includes(starter) ? t : [starter, ...t]; };
+// Alte Spielstände: diese Sparks heißen jetzt anders. Level, Erfahrung und Entwicklung bleiben.
+const UMBENANNT = { lavimp: 'lunignis', cragoblin: 'runignis', volcogre: 'oraclyre' };
+const neueNamen = s => { const n = id => Object.hasOwn(UMBENANNT, id) ? UMBENANNT[id] : id, t = { ...s, partner: n(s.partner), folgt: n(s.folgt) }; if (Array.isArray(s.team)) t.team = s.team.map(n); if (s.stand && typeof s.stand === 'object') t.stand = Object.fromEntries(Object.entries(s.stand).map(([id, v]) => [n(id), v])); return t; };
 // Kämpfer für einen Kampf. kraft, schutz, eile und blick sind Stufen von -3 bis 3, zustand zählt die Runden; frisch löscht alles beim Wechseln, was nicht hängen bleibt.
 const frisch = k => Object.assign(k, { kraft: 0, schutz: 0, eile: 0, blick: 0, schild: 0, stachel: 0, serie: 0, zuletztAtt: null, block: false, unter: false, geladen: false, halb: false, liegt: false, muede: false, laedt: null, nachhall: 0, zustand: { ...(k.zustand?.brand && { brand: k.zustand.brand }), ...(k.zustand?.dorn && { dorn: k.zustand.dorn }), ...(k.zustand?.laehm && { laehm: k.zustand.laehm }), ...(k.zustand?.frost && { frost: k.zustand.frost }) } });
-const kaempfer = (m, lvl, kp, attacken) => frisch({ id: m.id, name: m.name, el: m.el, lvl, max: maxKP(m.werte, lvl), kp: kp ?? maxKP(m.werte, lvl), ang: 8 + m.werte.Angriff + lvl, ver: 8 + m.werte.Kraft * .8 + lvl, tempo: m.werte.Tempo * 2 + lvl, zustand: {}, att: attacken.map(a => ({ ...a, rest: a.mal ?? Infinity })) });
+const kaempfer = (m, lvl, kp, attacken) => frisch({ id: m.id, name: m.name, el: m.el, el2: m.el2, lvl, max: maxKP(m.werte, lvl), kp: kp ?? maxKP(m.werte, lvl), ang: 8 + m.werte.Angriff + lvl, ver: 8 + m.werte.Kraft * .8 + lvl, tempo: m.werte.Tempo * 2 + lvl, zustand: {}, att: attacken.map(a => ({ ...a, rest: a.mal ?? Infinity })) });
 // Dieselben Attacken mit denselben Wirkungen, nur schwächer
 const schwaecher = (a, f, trifft) => ({ ...a, staerke: Math.round(a.staerke * f), trifft: a.sicher ? 100 : trifft });
 // Erst die Stufe auslosen, dann einen Spark daraus. Wer nur in diesem Gebiet lebt, kommt dort dreimal so oft wie die anderen.
@@ -270,7 +277,7 @@ function fuehreAus(a, von, auf, z) {
   if (!a.einzeln && !getroffen()) return { art: 'daneben' };
   if (auf.block && !a.durch) { auf.block = false; return { art: 'daneben', text: `Der Angriff prallt an ${ruf(auf)} ab!` }; } auf.block = false;
   if (a.weg) { const v = auf.kraft > 0 || auf.schutz > 0 || auf.eile > 0 || auf.schild || auf.stachel || auf.geladen; for (const w of ['kraft', 'schutz', 'eile']) auf[w] = Math.min(0, auf[w]); auf.schild = auf.stachel = 0; auf.geladen = false; if (v) folgen.push({ k: auf, art: 'wert', hoch: false, kurz: 'weggepustet', text: `Alle Verstärkungen von ${ruf(auf)} sind weggepustet!` }); }
-  let w = wirkung(a.el, auf.el); if (a.typegal) w = Math.max(1, w);
+  let w = wirkung(a.el, auf.el, auf.el2); if (a.typegal) w = Math.max(1, w);
   if (a.trotz) kraft *= 1 + a.trotz * (1 - von.kp / von.max); if (a.frisch && von.kp > von.max * .7) kraft *= a.frisch; if (a.angeschlagen && auf.kp <= auf.max / 2) kraft *= a.angeschlagen; if (a.gegenZustand && hatZustand(auf)) kraft *= a.gegenZustand; if (a.gegenBrand && auf.zustand.brand) kraft *= a.gegenBrand; if (a.flut) kraft *= 1 + a.flut * Math.max(0, von.schutz);
   if (a.groesser && auf.max > von.max) kraft *= a.groesser; if (a.schnell) kraft *= Math.max(.9, Math.min(1.5, 1 + (eile(von) - eile(auf)) * .035)); if (a.steigert) kraft *= 1 + a.steigert * Math.min(von.serie, 4);
   const ang = (a.schwer ? von.ver * 1.05 : von.ang) * stufe(von.kraft), ver = auf.ver * (a.durch ? Math.min(1, stufe(auf.schutz)) : stufe(auf.schutz));
@@ -300,10 +307,10 @@ function fuehreAus(a, von, auf, z) {
   return { art: 'treffer', wert: summe, hiebe, wirkung: w, voll: hiebe.some(h => h.voll), folgen };
 }
 // Wann lohnt sich der große Angriff? Trainer passen auf: gegen den falschen Typ selten, bei Brand oder Zustand gern, zweimal hintereinander kaum.
-const grossChance = (w, gegner) => { const a = w.att[2]; if (!a) return 0; if (w.zuletztAtt === a.name) return .1; if (!a.typegal && !a.prozent && wirkung(a.el, gegner.el) < 1) return .12;
-  if (a.prozent && gegner.kp < gegner.max * .35) return .05; if ((a.gegenBrand && gegner.zustand.brand) || (a.gegenZustand && hatZustand(gegner))) return .75; return wirkung(a.el, gegner.el) > 1 ? .25 : .16; };
+const grossChance = (w, gegner) => { const a = w.att[2]; if (!a) return 0; if (w.zuletztAtt === a.name) return .1; if (!a.typegal && !a.prozent && wirkung(a.el, gegner.el, gegner.el2) < 1) return .12;
+  if (a.prozent && gegner.kp < gegner.max * .35) return .05; if ((a.gegenBrand && gegner.zustand.brand) || (a.gegenZustand && hatZustand(gegner))) return .75; return wirkung(a.el, gegner.el, gegner.el2) > 1 ? .25 : .16; };
 // Wahl des Gegners. Wilde Sparks haben keinen großen Angriff.
-const wildWahl = (w, gegner, z) => w.att[2] && z() < grossChance(w, gegner) ? w.att[2] : w.att[wirkung(w.el, gegner.el) < 1 ? (z() < .7 ? 0 : 1) : (z() < .35 ? 0 : 1)];
+const wildWahl = (w, gegner, z) => w.att[2] && z() < grossChance(w, gegner) ? w.att[2] : w.att[wirkung(w.el, gegner.el, gegner.el2) < 1 ? (z() < .7 ? 0 : 1) : (z() < .35 ? 0 : 1)];
 // Greift a vor b an? Manche Attacken kommen immer zuerst oder zuletzt.
 const rang = x => x?.zuerst ? 1 : x?.zuletzt ? -1 : 0;
 const zuerst = (a, b, z, xa, xb) => { const r = rang(xa) - rang(xb); if (r) return r > 0; const u = eile(a) - eile(b); return Math.abs(u) < 1e-9 ? z() < .5 : u > 0; };
@@ -314,4 +321,4 @@ function bekommeEP(s, st, ep) {
   if (st.lvl === MAX_LEVEL) st.ep = 0;
   return neu;
 }
-if (typeof module !== 'undefined') module.exports = { wildLevel, gebietBei, ruf, WERT, ZUSTAND, frisch, hatZustand, vorZug, rundenEnde, zwang, eile, SCHLAEGT, STUFEN, ursprung, stufeVon, wilderFund, FORMEN, naechsteForm, entwickle, artVon, MAX_BAELLE, fangChance, heilesTeam, ELEMENTE, wirkung, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
+if (typeof module !== 'undefined') module.exports = { wildLevel, gebietBei, ruf, WERT, ZUSTAND, frisch, hatZustand, vorZug, rundenEnde, zwang, eile, SCHLAEGT, STUFEN, ursprung, stufeVon, wilderFund, FORMEN, naechsteForm, entwickle, artVon, MAX_BAELLE, fangChance, heilesTeam, ELEMENTE, wirkung, typText, neueNamen, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, fuehreAus, wildWahl, zuerst, bekommeEP };

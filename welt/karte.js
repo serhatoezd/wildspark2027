@@ -31,7 +31,7 @@ const HELDEN = [
   { id: 'held6', name: 'Luma', info: 'Ruhig, klug und lieb zu Sparks.', farbe: '#bfe6ea' },
 ];
 const LEUTE = [
-  { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Sparks.', 'Tidrake, Lavimp und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },
+  { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Sparks.', 'Tidrake, Lunignis und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },
   { id: 'mila', name: 'Mila', x: 11, y: 33, dir: 'right', text: ['Hallo! Willkommen in Lichtenau.', 'Im Norden beginnt Route 1, die Raschelwiese. Im hohen Gras bewegt sich immer etwas ...'] },
   { id: 'bruno', name: 'Bruno', x: 8, y: 11, dir: 'up', text: ['Pssst! Du verscheuchst mir die Fische.', 'Im Silberbach glitzert es manchmal blau. Ob das ein Wasser-Spark ist?'] },
   { id: 'tara', name: 'Tara', x: 19, y: 4, dir: 'left', text: ['Hinter dem Waldtor beginnt Route 2, der Flüsterwald. Dort wohnt niemand, es ist richtige Wildnis!', 'Die wilden Sparks dort haben Level 8 bis 10. Auf der anderen Seite liegt die Stadt Goldhain.', 'Wenn du so weit bist, lauf einfach in das Tor hinein.'] },
@@ -83,8 +83,8 @@ const SCHILDER = [
 const STARTER = [
   { id: 'tidrake', name: 'Tidrake', el: 'wasser', typ: 'Wasser', x: 11, y: 25, info: 'Ein fröhlicher kleiner Drache. Seine Flügel sind zwei Wellen, die nie ganz trocken werden.', werte: { Kraft: 3, Angriff: 3, Tempo: 4 },
     text: ['Tidrake spritzt dich mit seinen Wellenflügeln nass!'], partner: ['Tidrake planscht mit den Flügeln. Jetzt hast du nasse Füße.', 'Tidrake schaut neugierig zum Wasser.', 'Tidrake reibt den Kopf an deinem Bein.'] },
-  { id: 'lavimp', name: 'Lavimp', el: 'feuer', typ: 'Feuer', x: 13, y: 27, info: 'Ein frecher Kobold aus Vulkangestein. Je mehr er lacht, desto heller glüht sein Bauch.', werte: { Kraft: 2, Angriff: 5, Tempo: 3 },
-    text: ['Lavimp grinst frech. Auf seinem Kopf knistert ein Flämmchen.'], partner: ['Lavimp kichert und lässt Funken sprühen.', 'Lavimp wärmt dir die Hände.', 'Lavimp hüpft von einem Bein aufs andere. Er will los!'] },
+  { id: 'lunignis', name: 'Lunignis', el: 'feuer', typ: 'Feuer', x: 13, y: 27, info: 'Ein stolzer kleiner Drache mit einem Horn wie ein Mond. In Vollmondnächten glüht es.', werte: { Kraft: 2, Angriff: 5, Tempo: 3 },
+    text: ['Lunignis schaut dich lange an. Dann nickt er.'], partner: ['Lunignis pustet einen kleinen Rauchring.', 'Lunignis wärmt dir die Hände.', 'Lunignis schaut zum Himmel. Sucht er den Mond?'] },
   { id: 'chompetal', name: 'Chompetal', el: 'pflanze', typ: 'Pflanze', x: 11, y: 29, info: 'Ein sanfter kleiner Dino. Nur seine Schnappblüte am Schwanz hat immer Hunger.', werte: { Kraft: 5, Angriff: 3, Tempo: 2 },
     text: ['Chompetal gähnt. Seine Schnappblüte schnappt nach einer Mücke.'], partner: ['Chompetal streckt sich gemütlich in der Sonne.', 'Die Schnappblüte zupft an deinem Rucksack. Riecht es da nach Kuchen?', 'Chompetal schnuppert an einer Blume.'] },
 ];
