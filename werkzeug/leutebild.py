@@ -1,6 +1,9 @@
 """Macht aus einem Blatt von ElevenLabs (5x3 Figuren auf Magenta, Spalte 1 ist Kael als Muster) ein Leuteblatt fürs Spiel.
 Es wird nur entlang der gemalten Punkte geschnitten, nichts von Hand gemalt. Zeilen: vorne, hinten, Seite nach links.
-Aufruf im Hauptordner: python3 werkzeug/leutebild.py leute1 leute   (monster/leute/leute1.png -> welt/pixel/leute.webp)"""
+Aufruf im Hauptordner (monster/leute/leute1.png -> welt/pixel/leute.webp und so weiter):
+  python3 werkzeug/leutebild.py leute1 leute
+  python3 werkzeug/leutebild.py leute2 leute2 kksskkskkskk
+  python3 werkzeug/leutebild.py leute3 leute3 skkkkkkkkskk"""
 import sys,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -19,14 +22,19 @@ def punkte(t,m,M):
 def lies(blatt):
     a=np.array(Image.open(f'monster/leute/{blatt}.png').convert('RGB')).astype(int);R,G,B=a[...,0],a[...,1],a[...,2]
     v=~((R>150)&(B>150)&(G<110)&(abs(R-B)<90));l,k=nd.label(v,np.ones((3,3)));g=nd.sum(v,l,range(1,k+1));K=[(o[0].stop*3//(a.shape[0]+9),o[1].start,j+1,o) for j,o in enumerate(nd.find_objects(l)) if g[j]>6000];assert len(K)==15,len(K)
-    M=mass(a);print('Punkt',round(M,2));return [[(lambda t,m:(punkte(t,m,M),t,m))(a[o],l[o]==j) for _,_,j,o in sorted(K,key=lambda t:t[:2])[r*5:r*5+5]] for r in range(3)]
-def blatt(quelle,ziel):
+    kael=nd.find_objects(l)[sorted(K,key=lambda t:t[:2])[0][2]-1][0];M=(kael.stop-kael.start)/35;g=mass(a);M=g if abs(g-M)<.2 else M;print('gemalt',round(g,2),'im Spiel',round(M,2))  # Kael ist im Spiel 35 Punkte hoch, danach richtet sich alles
+    return [[(lambda t,m:(punkte(t,m,M),t,m,M))(a[o],l[o]==j) for _,_,j,o in sorted(K,key=lambda t:t[:2])[r*5:r*5+5]] for r in range(3)]
+def blatt(quelle,ziel,ART='sssssssss'*2):
+    # ART: je Person drei Buchstaben (vorne, hinten, Seite). s schneidet an den gemalten Punkten, k nimmt die häufigste Farbe je Punkt
     F=lies(quelle);o=Image.new('RGBA',(192,144))
     for c in range(1,5):
         S=[F[r][c][0] for r in range(3)];h=S[0].shape[0]
+        for r in range(3):
+            if ART[(c-1)*3+r]=='k':t,m=F[r][c][1:3];i=np.dstack([t,m*255]).astype('uint8');S[r]=klein(i,round(i.shape[0]/F[r][c][3]),tafel([i],40),[14,14,24])
+        h=S[0].shape[0]
         for r in (1,2):  # eine Ansicht zu groß gemalt: auf die Größe von vorne verkleinern
             if S[r].shape[0]>h+3:
-                t,m=F[r][c][1:];S[r]=klein(np.dstack([t,m*255]).astype('uint8'),h,tafel([np.dstack([t,m*255]).astype('uint8')],18),[14,14,24])
+                t,m=F[r][c][1:3];S[r]=klein(np.dstack([t,m*255]).astype('uint8'),h,tafel([np.dstack([t,m*255]).astype('uint8')],18),[14,14,24])
         T=tafel(S,56);dunkel=T[T.sum(1).argmin()]
         for r,b in enumerate(S):
             f=b[...,3]>0;b=b.copy();b[f,:3]=T[((b[f][:,None,:3].astype(int)-T[None])**2).sum(2).argmin(1)];b[f&~nd.binary_erosion(np.pad(f,1))[1:-1,1:-1],:3]=dunkel
@@ -34,4 +42,4 @@ def blatt(quelle,ziel):
             o.alpha_composite(Image.fromarray(b),((c-1)*48+x,r*48+44-b.shape[0]));print(c,r,b.shape[1],'x',b.shape[0],end=' | ')
         print()
     print('Kael',[F[r][0][0].shape[:2] for r in range(3)]);o.save(f'welt/pixel/{ziel}.webp',lossless=True)
-if __name__=='__main__':blatt(*sys.argv[1:3])
+if __name__=='__main__':blatt(*sys.argv[1:])

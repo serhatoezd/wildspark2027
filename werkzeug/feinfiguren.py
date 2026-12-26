@@ -38,7 +38,7 @@ def ruhig(n,zw,zh,kopfhoch,flamme=0):  # vorn in jedem Schritt derselbe Kopf wie
         z=o[r*zh:r*zh+zh,:zw];u=np.where(z[...,3].any(1))[0][0];dx=min(range(-3,4),key=lambda d:np.abs(np.roll(k,d,1).astype(int)-z[u:u+kopfhoch]).sum());z[u:u+kopfhoch]=np.roll(k,dx,1)
     Image.fromarray(o).save(p,lossless=True)
 if __name__=='__main__':
-    for n,h in(('leute',[35,33,35,36]),('leute2',[36,35,32,35]),('leute3',[36,35,30,36])):blatt(n,raster(n,4),48,48,44,h,einzeln=True)
+    # Die Leute kommen aus werkzeug/leutebild.py
     # Erste Entwicklungen sind klein (25 bis 28 Punkte, Kael 35). Tidrake kommt aus werkzeug/lauffein.py.
     # Breite und Höhe der Zellen und die Mitte je Ansicht bestimmen, wie nah der Spark am Helden läuft
     blatt('chompetal-lauf',raster('chompetal-lauf',3),32,29,29,[25]*3,[19,19,18],[18,44,30]);blatt('lunignis-lauf',raster('lunignis-lauf',3),44,34,32,[28]*3,[22,22,22],[40,10,20])
