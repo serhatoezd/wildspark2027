@@ -178,12 +178,12 @@ bilderBereit.then(() => {
 
   // Starter auswählen
   const wahl = $('#wahl'), karten = $('#karten'); let gewaehlt = 0;
-  karten.innerHTML = STARTER.map(s => `<button class="${s.el}"><img src="pixel/${s.id}.webp" alt=""><span>${s.name}</span></button>`).join('');
+  karten.innerHTML = STARTER.map(s => `<button class="${s.el}"><img src="pixel/${s.id}-ruhig.webp" alt=""><span>${s.name}</span></button>`).join('');
   [...karten.children].forEach((b, i) => b.addEventListener('click', () => zeigeWahl(i)));
   function zeigeWahl(i) {
     gewaehlt = i; const s = STARTER[i]; wahl.className = s.el;
     [...karten.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-    const b = $('#gross'); b.src = `pixel/${s.id}.webp`; b.alt = s.name; b.style.animation = 'none'; b.offsetWidth; b.style.animation = '';
+    const b = $('#gross'); b.src = `pixel/${s.id}-ruhig.webp`; b.alt = s.name; b.style.animation = 'none'; b.offsetWidth; b.style.animation = '';
     $('#wname').textContent = s.name; $('#wtyp').textContent = s.typ; $('#winfo').textContent = s.info;
     $('#werte').innerHTML = Object.entries(s.werte).map(([n, v]) => `<dt>${n}</dt><dd aria-label="${v} von 5">${'<i class="an"></i>'.repeat(v)}${'<i></i>'.repeat(5 - v)}</dd>`).join('');
     $('#nimm').textContent = s.id === partnerId ? `Bei ${s.name} bleiben` : `${s.name} wählen`;
@@ -199,7 +199,7 @@ bilderBereit.then(() => {
     sprich({ name: s.name, text: [`${s.name} ist jetzt dein Partner!`, 'Ab jetzt seid ihr ein Team. Dreh dich um und sprich deinen Partner an!'] }, () => sprich({ name: 'Dr. Linde', text: ['Eine gute Wahl! Die Raschelwiese im Norden steht euch jetzt offen.', `Im hohen Gras warten wilde Sparks. Wird ${s.name} müde, geht zusammen ins Heilhaus mit dem roten Dach und dem Plus.`, `Und nimm diese ${MAX_BAELLE} Sparkbälle mit! Ist ein wilder Spark müde, kannst du ihn damit fangen.`] }));
   });
   const kpBalken = (b, s, id) => { const st = stand[id], p = st.kp / maxKP(s.werte, st.lvl); b.style.width = p * 100 + '%'; b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; };
-  function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `pixel/${s.id}.webp`; breitBild(a.querySelector('img')); a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
+  function zeigeAbzeichen() { const s = team.length ? artVon(team[0], stand[team[0]]) : null, a = $('#partner'); a.hidden = !s; if (s) { a.className = s.el; a.querySelector('img').src = `pixel/${s.id}-ruhig.webp`; breitBild(a.querySelector('img')); a.querySelector('b').textContent = s.name; a.querySelector('span').textContent = 'Level ' + stand[team[0]].lvl + (team.length > 1 ? ` · Team ${team.length}` : ''); kpBalken(a.querySelector('.kp i'), s, team[0]); } }
 
   // Team ansehen und bestimmen, wer zuerst kämpft und wer mitläuft
   // Weltkarte
@@ -214,7 +214,7 @@ bilderBereit.then(() => {
     const l = $('#tliste'); l.innerHTML = '';
     team.forEach((id, i) => {
       const st = stand[id], s = artVon(id, st), k = document.createElement('div'), mit = id === folgt; k.className = 'tkarte ' + s.el;
-      k.innerHTML = `<button class="erst"><img src="pixel/${s.id}.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span></button><details class="kann"><summary>Attacken</summary></details><button class="folge"></button>`;
+      k.innerHTML = `<button class="erst"><img src="pixel/${s.id}-ruhig.webp" alt=""><span><b></b><small></small><i class="kp"><i></i></i><small></small></span></button><details class="kann"><summary>Attacken</summary></details><button class="folge"></button>`;
       const [b, d, f] = k.children, [n, a] = b.querySelectorAll('b,small'), z = b.querySelectorAll('small')[1]; b.setAttribute('aria-pressed', i === 0); f.setAttribute('aria-pressed', mit);
       n.textContent = s.name; a.textContent = `Level ${st.lvl} · ${typText(s)}`; const sf = stufeVon(id), c = document.createElement('em'); c.className = 'stufe'; c.textContent = sf.name; c.style.setProperty('--s', sf.farbe); n.append(' ', c); z.textContent = (st.kp ? `${st.kp} / ${maxKP(s.werte, st.lvl)} KP` : 'erschöpft') + (i ? '' : ' · kämpft zuerst'); kpBalken(b.querySelector('.kp i'), s, id);
       d.open = offen.has(id); d.addEventListener('toggle', () => { d.open ? offen.add(id) : offen.delete(id); }); for (const x of ATTACKEN[s.id]) { const q = document.createElement('p'), y = document.createElement('b'), g = document.createElement('small'); y.textContent = x.name; if (x === ATTACKEN[s.id][2]) q.className = 'spezial'; g.textContent = x.mal ? ` · Hilfe, ${x.mal}× je Kampf` : x.prozent ? ' · Stärke nach KP' : ` · Stärke ${x.staerke}`; if (q.className) g.textContent += ` · kann nur ${s.name}`; q.append(y, g, document.createElement('br'), x.text); d.append(q); }
@@ -223,7 +223,7 @@ bilderBereit.then(() => {
       f.addEventListener('click', () => { if (id === folgt) return; folgt = id; neuDabei = true; sichern(); maleTeam(); l.children[i].querySelector('.folge').focus({ preventScroll: true }); }); l.append(k);
     });
     l.querySelectorAll('.erst img').forEach(breitBild); $('#tbaelle span').textContent = baelle === 1 ? 'Noch 1 Sparkball' : `Noch ${baelle} Sparkbälle`; const g = WILDE.filter(w => team.includes(w.id)).length;
-    $('#tbuch').textContent = g === WILDE.length ? 'Alle Sparks gefangen!' : `Im Team: ${g} von ${WILDE.length}`; $('#tarten').innerHTML = Object.values(STUFEN).flatMap(s => s.sparks).map(id => WILDE.find(w => w.id === id)).filter(Boolean).map(w => { const da = team.includes(w.id), sf = stufeVon(w.id); return `<figure class="${da ? w.el : ''}"><em class="stufe" style="--s:${sf.farbe}">${sf.name}</em><img class="${da ? '' : 'fremd'}" src="pixel/${w.id}.webp" alt=""><figcaption>${da ? w.name : '???'}</figcaption></figure>`; }).join('');
+    $('#tbuch').textContent = g === WILDE.length ? 'Alle Sparks gefangen!' : `Im Team: ${g} von ${WILDE.length}`; $('#tarten').innerHTML = Object.values(STUFEN).flatMap(s => s.sparks).map(id => WILDE.find(w => w.id === id)).filter(Boolean).map(w => { const da = team.includes(w.id), sf = stufeVon(w.id); return `<figure class="${da ? w.el : ''}"><em class="stufe" style="--s:${sf.farbe}">${sf.name}</em><img class="${da ? '' : 'fremd'}" src="pixel/${w.id}-ruhig.webp" alt=""><figcaption>${da ? w.name : '???'}</figcaption></figure>`; }).join('');
   }
   const typDa = new Set(Object.keys(ATTACKEN).map(id => artVon(id)).flatMap(s => [s.el, s.el2])); // nur Typen zeigen, die es im Spiel gibt
   $('#ttypen div').innerHTML = Object.entries(SCHLAEGT).filter(([a]) => typDa.has(a)).map(([a, b]) => [a, b.filter(x => typDa.has(x))]).filter(([, b]) => b.length).map(([a, b]) => `<p><b class="${a}">${ELEMENTE[a]}</b> gegen ${b.map(x => `<b class="${x}">${ELEMENTE[x]}</b>`).join(' ')}</p>`).join('');
@@ -256,7 +256,7 @@ bilderBereit.then(() => {
   }
   async function zeigeEntwicklung(id, alt) {
     loslassen(); const st = stand[id], neu = entwickle(id, st), a = $('#evoalt'), n = $('#evoneu'), tx = $('#evotext'), pause = ms => new Promise(ja => setTimeout(ja, ruhig ? 100 : ms)); delete st.nein; sichern();
-    a.src = `pixel/${alt.id}.webp`; n.src = `pixel/${neu.id}.webp`; n.alt = neu.name; const g = s => [.62, .82, 1][s.stufe || 0]; a.style.scale = g(alt); n.style.scale = g(neu); evo.className = neu.el; tx.textContent = `${alt.name} entwickelt sich ...`; $('#evozu').hidden = true; evo.hidden = false;
+    a.src = `pixel/${alt.id}-ruhig.webp`; n.src = `pixel/${neu.id}-ruhig.webp`; n.alt = neu.name; const g = s => [.62, .82, 1][s.stufe || 0]; a.style.scale = g(alt); n.style.scale = g(neu); evo.className = neu.el; tx.textContent = `${alt.name} entwickelt sich ...`; $('#evozu').hidden = true; evo.hidden = false;
     await Promise.all([a.decode(), n.decode()].map(p => p.catch(() => {}))); await pause(900); evo.classList.add('hell'); await pause(800);
     if (!ruhig) for (let i = 0, d = 420; i < 13; i++, d = Math.max(70, d * .8)) { evo.classList.toggle('tausch', i % 2 === 0); await pause(d); }
     evo.classList.add('tausch', 'blitz'); await pause(420); evo.classList.remove('hell'); evo.classList.add('fertig'); tx.textContent = `Dein ${alt.name} ist jetzt ${neu.name}!`; zeigeAbzeichen(); er.jubel = zeit; await pause(700); $('#evozu').hidden = false; $('#evozu').focus({ preventScroll: true });

@@ -77,7 +77,7 @@ test('zehn Typen: jeder ist gegen zwei oder drei stark, nie in beide Richtungen,
 test('drei Sparks, alle mit Attacken, Bildern, Sprüchen und einer Stufe, und keine Bilder von anderen', () => {
   const alle = [...STARTER, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.deepEqual(alle.map(s => s.id).sort(), ['chompetal', 'lunignis', 'tidrake']); assert.deepEqual(Object.keys(R.ATTACKEN).sort(), alle.map(s => s.id).sort());
   for (const s of alle) { assert.equal(R.ATTACKEN[s.id].length, 4, s.id); assert.equal(s.partner.length, 3, s.id); assert.ok(R.stufeVon(s.id), s.id); assert.ok(R.ELEMENTE[s.el]); }
-  for (const o of ['bilder', 'pixel']) { const da = fs.readdirSync(path.join(__dirname, '../welt', o)); for (const s of alle) for (const t of ['', '-hinten', '-lauf']) assert.ok(da.includes(s.id + t + '.webp'), o + s.id + t); assert.equal(da.filter(f => f.endsWith('-hinten.webp')).length, 3); }
+  for (const o of ['bilder', 'pixel']) { const da = fs.readdirSync(path.join(__dirname, '../welt', o)); for (const s of alle) for (const t of ['', '-hinten', '-lauf', ...(o === 'pixel' ? ['-ruhig'] : [])]) assert.ok(da.includes(s.id + t + '.webp'), o + s.id + t); assert.equal(da.filter(f => f.endsWith('-hinten.webp')).length, 3); }
 });
 test('im hohen Gras leben Tidrake, Lunignis und Chompetal, etwa gleich oft', () => {
   const z = zufall(3), K = require('../welt/karte.js'); for (const g of K.GEBIETE) { assert.equal(R.gebietBei(g.von), g.id); assert.equal(R.gebietBei(g.bis - 1), g.id); }

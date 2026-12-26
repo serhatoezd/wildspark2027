@@ -15,7 +15,7 @@
   function waehle(o) {
     $k('#kwo').textContent = o === hier ? 'Du bist hier:' : o.route ? 'Route:' : 'Ort:'; $k('#kort').textContent = mitRoute(o); $k('#kinfo').textContent = info(o);
     const da = o.wild ? WILDE.filter(w => !w.ort || w.ort === gebietBei(o.wild[0])).sort((a, b) => !!b.ort - !!a.ort) : [];
-    $k('#ksparks').innerHTML = da.map(w => { const hab = dabei.includes(w.id); return `<li class="${hab ? '' : 'fremd'}"><img src="pixel/${w.id}.webp" alt="${hab ? w.name : 'Noch nicht gefangen'}"></li>`; }).join('');
+    $k('#ksparks').innerHTML = da.map(w => { const hab = dabei.includes(w.id); return `<li class="${hab ? '' : 'fremd'}"><img src="pixel/${w.id}-ruhig.webp" alt="${hab ? w.name : 'Noch nicht gefangen'}"></li>`; }).join('');
     INSEL.orte.forEach((x, i) => { $k('#knamen').children[i].firstChild.setAttribute('aria-pressed', x === o); $k(`#klinien [data-i="${i}"]`).classList.toggle('an', x === o); });
   }
   for (const o of INSEL.orte) {
