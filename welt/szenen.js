@@ -2,6 +2,8 @@
 const ortFuer = (x, y) => {
   const { id, von } = gebietVon(y);
   if (['weite', 'see', 'bluete'].includes(id) && y < von + 22) return 'dorf';
+  if (von >= HAIN && inselOrt(y).stadt) return 'dorf';
+  if (id === 'glut' || id === 'mine') return 'glut';
   if (y < 9 || (id === 'schnee' && y >= NORD && y < NORD + 8)) return 'tor'; // im Schnee steht dort die Kristallhöhle
   if ([-3, -2, -1, 1, 2, 3].some(i => KARTE[y + i]?.[x] === '~')) return 'bach';
   if (id === 'schnee' ? y >= NORD + 23 && y < NORD + 32 : id === 'gruen' && y >= 17) return 'dorf';
@@ -9,7 +11,7 @@ const ortFuer = (x, y) => {
   return b >= 3 ? 'wald' : 'wiese';
 };
 // Boden unter den Füßen: Weg, Brücke oder sonst Wiese
-const bodenFuer = (x, y) => gebietVon(y).stil === 'schnee' ? 'schnee' : { '#': 'sand', B: 'holz' }[KARTE[y]?.[x]] || 'gras';
+const bodenFuer = (x, y) => gebietVon(y).stil === 'schnee' ? 'schnee' : gebietVon(y).stil === 'glut' && KARTE[y]?.[x] !== '#' ? 'glut' : { '#': 'sand', B: 'holz' }[KARTE[y]?.[x]] || 'gras';
 const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
 {
   // Streifen von oben nach unten, die vierte Farbe beginnt am Horizont
@@ -21,10 +23,12 @@ const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
     tor: ['#78b8e4', '#b0d8ec', '#f0ecd8', '#d0c4a8', '#98c89c', '#6cc498'],
     schnee: ['#80b0e8', '#b0d0f4', '#f4faff', '#dce8f8', '#c4d8f0', '#a8c4e8'],
   };
+  FARBEN.glut = ['#f0945c', '#f8c488', '#fce8b8', '#e8b080', '#d09064', '#b87048'];
   // hell, mitte, dunkel, Fläche in der Mitte, Rand oben und unten, Umriss
   const BODEN = {
     gras: ['#a4f0b8', '#64d094', '#3ca078', '#50b888', '#b4a88c', '#80745c', '#1c5048'], wald: ['#84d484', '#4caa6c', '#2c7c58', '#3c9464', '#a08c6c', '#6c5c48', '#143c38'],
     sand: ['#fcecb8', '#ecd494', '#c8a468', '#e4c888', '#b89464', '#846444', '#5c4434'], holz: ['#e4b478', '#c89058', '#a06c40', '#b87c4c', '#885834', '#643c28', '#402820'],
+    glut: ['#f8b878', '#e08a50', '#a85430', '#c87040', '#9c6040', '#6c3c28', '#48201c'],
     schnee: ['#ffffff', '#e4f0fc', '#b0c8e8', '#d4e4f8', '#9cb4d8', '#7088b4', '#405484'],
   };
   // Abends und nachts färbt sich der Ort um: erst mal TON, dann ein Stück in Richtung HIMMEL
@@ -45,7 +49,7 @@ const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
     if (art === 'wald') for (let x = 0; x < W + 40; x += 22 * e) teil(z() > .5 ? 'tanne' : 'baum', x, (50 + z() * 26) * e); else if (art === 'dorf') { let i = z() * 3 | 0; for (let x = 10; x < W + 60; x += 92 * e) teil(['zuhause', 'heilhaus', 'labor'][i++ % 3], x, 84 * e); } else if (art !== 'tor') for (let x = z() * 40; x < W + 30; x += (34 + z() * 50) * e) teil('baum', x, (26 + z() * 14) * e);
     if (art === 'tor' || schnee) { q.fillStyle = css(mische(f[0], f[3], .45)); for (let x = 0; x < W + 60; x += 58 * e) { const h = (36 + z() * 30) * e; q.beginPath(); q.moveTo(x - h, horizont); q.lineTo(x, horizont - h); q.lineTo(x + h, horizont); q.fill(); } }
     // Ein Hauch der Bodenfarbe darüber, damit die Streifen klar bleiben
-    if (art !== 'dorf' && art !== 'tor' && !schnee) { q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .45; q.fillStyle = css(toene(rgbVon(art === 'wald' ? '#2c8c5c' : '#4cbc7c'), zeit)); q.fillRect(0, horizont - 24 * e, W, 24 * e); q.globalCompositeOperation = 'source-over'; }
+    if (art !== 'dorf' && art !== 'tor' && art !== 'glut' && !schnee) { q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .45; q.fillStyle = css(toene(rgbVon(art === 'wald' ? '#2c8c5c' : '#4cbc7c'), zeit)); q.fillRect(0, horizont - 24 * e, W, 24 * e); q.globalCompositeOperation = 'source-over'; }
     q.globalAlpha = 1;
     // Dann alles waagerecht verwischen, jede Zeile ein wenig anders verschoben und heller oder dunkler
     kq.imageSmoothingQuality = 'high'; kq.drawImage(L, 0, 0, S, H); g.imageSmoothingEnabled = true;
@@ -54,7 +58,7 @@ const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
     for (let i = 0; i < H * .8; i++) { const b = W * (.12 + z() * .55), y = z() * H; g.globalAlpha = .05 + z() * .08; r(z() * (W + b) - b, y, b, 1 + z() * 2.4, z() > .5 ? '#ffffff' : '#103050'); } g.globalAlpha = 1;
     if (zeit === 'nacht') for (let i = 0; i < 30; i++) { const x = z() * W, y = z() * horizont * .7; r(x, y, 1, 1, '#dce4ff'); }
     // Der Boden unter jedem Spark
-    const art2 = o.boden === 'gras' && art === 'wald' ? 'wald' : o.boden, gras = art2 === 'gras' || art2 === 'wald', [hell, mitte, tief, flach, oben, unten, linie] = BODEN[art2].map(c => css(toene(rgbVon(c), zeit)));
+    const art2 = o.boden === 'gras' && art === 'wald' ? 'wald' : o.boden, gras = ['gras', 'wald', 'glut'].includes(art2), [hell, mitte, tief, flach, oben, unten, linie] = BODEN[art2].map(c => css(toene(rgbVon(c), zeit)));
     const platte = (X, Y, a, b) => {
       const R = 16, c = document.createElement('canvas'), k = c.getContext('2d'), w = Math.ceil(a) * 2 + R * 2, h = Math.ceil(b) * 2 + R * 2; c.width = w; c.height = h; const mx = w >> 1, my = h >> 1;
       const p = (x, y, n, m, q) => { k.fillStyle = q; k.fillRect(Math.round(x), Math.round(y), n, m); };

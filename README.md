@@ -1,6 +1,6 @@
 # Wildspark
 
-Monster-Abenteuer für den Browser (im Aufbau): drei Städte und vier Routen: Dorf Lichtenau, Route 1 (Raschelwiese), Route 2 (Flüsterwald), Goldhain, Route 3 (Uferweg), Perlhafen, Route 4 (Frostgipfel) und die Kristallhöhle.
+Monster-Abenteuer für den Browser (im Aufbau): eine Insel als Rundweg mit sieben Städten und zehn Routen: Dorf Lichtenau, Goldhain, Perlhafen, Blütental, Winterquell, Glutstein und Sonnenbucht, dazu Kristallhöhle, Blumenhain, Alte Mine und Muschelinsel.
 
 - **Spielen:** https://serhatoezd.github.io/wildspark2027/welt/
 - **Testmodus:** https://serhatoezd.github.io/wildspark2027/welt/#test (alle Sparks, Start vor dem Waldtor, speichert nichts)

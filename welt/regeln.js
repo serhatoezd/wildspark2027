@@ -84,11 +84,13 @@ const kaempfer = (m, lvl, kp, attacken) => frisch({ id: m.id, name: m.name, el: 
 // Dieselben Attacken mit denselben Wirkungen, nur schwächer
 const schwaecher = (a, f, trifft) => ({ ...a, staerke: Math.round(a.staerke * f), trifft: a.sicher ? 100 : trifft });
 // Erst die Stufe auslosen, dann einen Spark daraus. Wer nur in diesem Gebiet lebt, kommt dort dreimal so oft wie die anderen.
-const gebietBei = y => y >= 184 ? 'bluete' : y >= 134 ? 'see' : y >= 82 ? 'weite' : y >= 44 ? 'schnee' : 'gruen';
+// Ab welcher Reihe welches Gebiet beginnt und welches Level die wilden Sparks dort mindestens haben, von hinten nach vorn
+const ZONEN = [[470, 'meer', 19], [430, 'bucht', 19], [386, 'mine', 16], [334, 'glut', 14], [282, 'quell', 13], [236, 'hain', 11], [184, 'bluete', 9], [134, 'see', 10], [82, 'weite', 8], [44, 'schnee', 12], [9, 'gruen', 3], [0, 'gruen', 6]], zone = y => ZONEN.find(z => y >= z[0]);
+const gebietBei = y => zone(y)[1];
 const wilderFund = (z, y = 16) => { let n = z(); const s = Object.values(STUFEN).find(s => (n -= s.anteil) < 0) || STUFEN.besonders; const l = s.sparks.map(id => WILDE.find(w => w.id === id)).filter(w => !w.ort || w.ort === gebietBei(y)).flatMap(w => w.ort ? [w, w, w] : [w]); return l[Math.floor(z() * l.length)]; };
 // Im ersten Gebiet greifen wilde Sparks schwächer an, weil dort jeder dritte dem eigenen Starter überlegen ist.
 // Niedrigstes Level der wilden Sparks an dieser Stelle, dazu kommen 0 bis 2
-const wildLevel = y => y >= 184 ? 9 : y >= 134 ? 10 : y >= 82 ? 8 : y >= 44 ? 12 : y < 9 ? 6 : 3;
+const wildLevel = y => zone(y)[2];
 const wildesMonster = (y, z) => { const m = wilderFund(z, y), lvl = wildLevel(y) + Math.floor(z() * 3); const a = ATTACKEN[m.id], f = gebietBei(y) === 'gruen' ? .86 : 1; return kaempfer(m, lvl, null, [schwaecher(a[0], .74 * f, 95), schwaecher(a[1], .7 * f, 90)]); };
 // Ein Monster im Team eines Trainers: etwas stärkere Attacken als wilde, dazu der große ★-Angriff
 const trainerMonster = (id, lvl) => { const m = artVon(id), a = ATTACKEN[id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .92, 97), schwaecher(a[1], .9, 95), schwaecher(a[2], .8, a[2].trifft)]); };
