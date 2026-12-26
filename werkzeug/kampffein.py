@@ -13,7 +13,7 @@ def grob(m,c,S,farben):  # Bild ohne festes Raster: erst wenige Farben, dann gew
             q=np.s_[round(y0+y*S):round(y0+y*S+S),round(x0+x*S):round(x0+x*S+S)]
             if m[q].size and m[q].mean()>=.5:o[y,x]=(*T[(np.bincount(idx[q][m[q]],minlength=farben)*gew).argmax()],255)
     l,k=nd.label(o[...,3]>0,np.ones((3,3)));o[l!=1+np.argmax(nd.sum(l>0,l,range(1,k+1)))]=0;return o
-def bau(n,fest=0,farben=28):
+def bau(n,fest=0,farben=48):
     a=np.array(Image.open(f'monster/kampf/fein/{n}.png').convert('RGBA')).astype(int);l,k=nd.label(a[...,3]>127,np.ones((3,3)));gr=nd.sum(l>0,l,range(1,k+1));zwei=sorted(1+np.argsort(gr)[-2:],key=lambda i:nd.center_of_mass(l==i)[0]);teile=[]
     for i in zwei:
         m=l==i;c=a[...,:3];kx=(np.abs(np.diff(c,axis=1)).sum(2)*(m[:,1:]&m[:,:-1])).sum(0).astype(float);ky=(np.abs(np.diff(c,axis=0)).sum(2)*(m[1:]&m[:-1])).sum(1).astype(float);teile.append((m,c,kx,ky))
