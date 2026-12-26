@@ -2,7 +2,7 @@
 {
   const PX = 1 / FELD, bild = {}, FLIEGT = [], SPRINGT = []; 
   // Größe je Spark: [Höhe in Feldern, Faktor für sein Laufbild, den braucht werkzeug/pixelbau.py]. Der Held ist etwa 1,75 Felder groß, letzte Entwicklungen überragen ihn.
-  const GROESSE = { tidrake: [1.28, 1.033], lunignis: [1.6, 1.297], runignis: [2.05, 1.475], oraclyre: [2.45, 1.851], chompetal: [1.3, 1.019] };
+  const GROESSE = { tidrake: [1.28, 1.033], lunignis: [1.6, 1.297], chompetal: [1.3, 1.019] };
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   // Jedes Laufbild wird erst geladen, wenn der Spark zum ersten Mal zu sehen ist
   const hole = id => { if (!(id in bild)) { bild[id] = null; const b = new Image(); b.onload = () => { bild[id] = b; }; b.src = `pixel/${id}-lauf.webp`; } return bild[id]; };
