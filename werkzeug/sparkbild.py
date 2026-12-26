@@ -7,6 +7,7 @@ from PIL import Image
 from scipy import ndimage as nd
 import leutebild as lb
 from feinfiguren import tafel
+from kampffein import palette,GRAU
 from schrittblatt import schnitte
 MENUE,LAUF=6/1.4,11/1.4  # Bildpunkte je gemaltem Punkt, wie in der Vorlage
 # kopf: bis zu dieser Zeile von oben bleibt beim Laufen das stehende Bild (vorne, hinten, Seite); rand: Farbe des Umrisses; mund: Lage im Menübild (Anteil der Breite von, bis, Anteil der Höhe von, bis)
@@ -31,11 +32,13 @@ def aus(t,m,M,P,d,mund=None):
             r[y,x]=(*P[(np.bincount(I[q][m[q]],minlength=len(P))*np.where(dunkel,g,1)).argmax()],255)
     f=r[...,3]>0;q,k=nd.label(f,np.ones((3,3)));r[q!=1+np.argmax(nd.sum(f,q,range(1,k+1)))]=0;r=r[r[...,3].any(1)][:,r[...,3].any(0)]
     f=r[...,3]>0;r[(f&~nd.binary_erosion(np.pad(f,1))[1:-1,1:-1])|(f&(r[...,:3].sum(2)<75))]=(*d,255);return r
-def farben(S,n):return tafel([lb.innen(t,m) for t,m in S],n).astype(float)
+def farben(S,n,grau=0):
+    if grau:return palette(np.concatenate([t[m] for t,m in S]),n,grau).astype(float)
+    return tafel([lb.innen(t,m) for t,m in S],n).astype(float)
 def bau(n):
-    ruhig,L=teile(n);K,d=D[n]['kopf'],D[n]['rand'];i=Image.fromarray(aus(*ruhig,D[n].get('menue',MENUE),farben([ruhig],40),d,D[n].get('mund')));print(n,'ruhig',i.size);assert i.width<=54 and i.height<=66
+    ruhig,L=teile(n);K,d=D[n]['kopf'],D[n]['rand'];i=Image.fromarray(aus(*ruhig,D[n].get('menue',MENUE),farben([ruhig],40,GRAU.get(n,0)),d,D[n].get('mund')));print(n,'ruhig',i.size);assert i.width<=54 and i.height<=66
     z=Image.new('RGBA',(54,66));z.paste(i,((54-i.width)//2,66-i.height));z.save(f'welt/pixel/{n}-ruhig.webp',lossless=True)
-    F=farben([q for s in L for q in s],36);b=[[aus(*q,D[n].get('lauf',LAUF),F,d) for q in L[s]] for s in range(3)];print(' Laufbilder',[[q.shape[:2] for q in s] for s in b])
+    F=farben([q for s in L for q in s],36,GRAU.get(n,0));b=[[aus(*q,D[n].get('lauf',LAUF),F,d) for q in L[s]] for s in range(3)];print(' Laufbilder',[[q.shape[:2] for q in s] for s in b])
     H=max(q.shape[0] for s in b for q in s)+1;B=max(q.shape[1] for s in b for q in s)+6;B+=B%2;blatt=np.zeros((H*3,B*3,4),'uint8')
     for s in range(3):
         def setz(o,x,y):z=np.zeros((H,B,4),'uint8');ys,xs=np.where(o[...,3]>0);Y,X=ys+y,xs+x;g=(Y>=0)&(Y<H)&(X>=0)&(X<B);z[Y[g],X[g]]=o[ys[g],xs[g]];return z
