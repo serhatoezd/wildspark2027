@@ -1,6 +1,6 @@
 // Der Spark, der hinter einem herläuft, klein für die Welt. Bilder: Spalten vorne, hinten, Seite (Blick nach links); Zeilen stehen, linker, rechter Schritt.
 {
-  const PX = 1 / FELD, bild = {}, FLIEGT = [], SPRINGT = []; 
+  const PX = 1 / FELD, bild = {}, FLIEGT = [], SPRINGT = [], FEINER = { tidrake: 3 }; // Bildpunkte je Weltpunkt, sonst 1,5
   // Größe je Spark: [Höhe in Feldern, Faktor für das alte Laufbild, nur noch für werkzeug/pixelbau.py]. Der Held ist etwa 1,75 Felder groß, letzte Entwicklungen überragen ihn.
   const GROESSE = { tidrake: [1.28, 1.033], lunignis: [1.6, 1.297], chompetal: [1.3, 1.019] };
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -17,8 +17,8 @@
     if (fliegt) hoch += .22 + Math.sin(t / 420) * .05; else if (SPRINGT.includes(id)) hoch += p * .24;
     x = raster(x); y = raster(y); g.save(); g.translate(x, y); schattenPunkte(g, 0, 0, br - hoch * .25, br * .31 - hoch * .08); g.restore();
     const b = hole(id); if (!b) return;
-    const sp = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, z = fliegt ? Math.floor(t / (p ? 130 : 230)) % 2 : p < .45 ? 0 : phase > 0 ? 1 : 2, B = b.width / 3, H = b.height / 3, h = H * PX / 1.5, w = B * PX / 1.5; // eineinhalbmal so fein wie die Umgebung
+    const sp = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, z = fliegt ? Math.floor(t / (p ? 130 : 230)) % 2 : p < .45 ? 0 : phase > 0 ? 1 : 2, B = b.width / 3, H = b.height / 3, k = FEINER[id] ?? 1.5, h = H * PX / k, w = B * PX / k;
     g.save(); g.translate(x, raster(y - hoch - (p > .45 && !fliegt ? .06 : 0))); if (dir === 'right') g.scale(-1, 1);
-    g.imageSmoothingEnabled = false; g.drawImage(getoent(b, true), sp * B, z * H, B, H, -(B >> 1) * PX / 1.5, PX - h, w, h); g.restore();
+    g.imageSmoothingEnabled = false; g.drawImage(getoent(b, true), sp * B, z * H, B, H, -(B >> 1) * PX / k, PX - h, w, h); g.restore();
   };
 }
