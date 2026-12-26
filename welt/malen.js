@@ -48,6 +48,8 @@ const ZEICHEN = {
   plus: ausZeichen(['..ddd..', '..dhd..', 'dddhddd', 'dhhhhgd', 'dddgddd', '..dgd..', '..ddd..'], { d: '#1f7a48', h: '#a8ffb0', g: '#58dc70' }),
   stern: ausZeichen(['...a...', '..aga..', 'aagggaa', '.agwga.', 'aagggaa', '..aga..', '...a...'], PF),
 };
+// Bewegtes (Kamera, Held, Sparks) rückt in Leinwandpunkten weiter, feiner als ein Weltpunkt: Sonst ruckelt das Laufen
+let RASTER = FELD * 3; const raster = v => Math.round(v * RASTER) / RASTER;
 const maleZeichen = (g, n, x, y) => { const c = ZEICHEN[n]; g.drawImage(c, Math.round(x * FELD - c.width / 2) / FELD, Math.round(y * FELD - c.height) / FELD, c.width / FELD, c.height / FELD); };
 // Schatten aus ganzen Punkten: Mitte und Radien in Feldern
 function schattenPunkte(g, x, y, a, b, farbe = '#12302e50') { const P = 1 / FELD, n = Math.max(1, Math.round(b * FELD)), X = Math.round(x * FELD), Y = Math.round(y * FELD); g.fillStyle = farbe; for (let j = -n; j < n; j++) { const w = Math.round(a * FELD * Math.sqrt(1 - ((j + .5) / n) ** 2)); g.fillRect((X - w) * P, (Y + j) * P, 2 * w * P, P); } }

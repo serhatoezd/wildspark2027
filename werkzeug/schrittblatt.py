@@ -31,9 +31,17 @@ def figuren(blatt,farben=20):
         f=b[...,3]>0;b[f,:3]=T[((b[f][:,None,:3].astype(int)-T[None])**2).sum(2).argmin(1)]
         rand=f&~nd.binary_erosion(np.pad(f,1))[1:-1,1:-1];b[rand,:3]=T[T.sum(1).argmin()]
     return [Image.fromarray(b) for b in roh]
+def zelle(i,boden):  # Figur in eine Zelle von 48x48 Punkten stellen, der Kopf in der Mitte
+    o=Image.new('RGBA',(48,48));xs=np.where((np.array(i)[:16,:,3]>0).any(0))[0];o.alpha_composite(i,(24-round((xs[0]+xs[-1]+1)/2),boden-i.height));return np.array(o)
+def schritte(steht,geht,sicht):
+    """Beim Laufen bleibt der Kopf ganz ruhig (immer der vom stehenden Bild), nur Arme und Beine bewegen sich.
+    Der zweite Schritt spiegelt Arme und Beine, aber nicht Schal, Gürtel und Haare: Sonst springen sie bei jedem Schritt."""
+    A=zelle(steht,44);B=zelle(geht,45);HALS,HOSE=29,37;eins=B.copy();eins[:HALS]=A[:HALS]
+    if sicht==2:return [A,eins,eins.copy()]
+    f=np.where((B[HALS+2:,:,3]>0).any(0))[0];l,r=f[0],f[-1];M=np.zeros_like(B);M[:,l:r+1]=B[:,l:r+1][:,::-1] # Spiegelachse ist die Mitte des Körpers
+    zwei=eins.copy();zwei[HOSE:]=M[HOSE:];z=zwei[HALS:HOSE];m=M[HALS:HOSE];n=5-sicht;z[:,:l+n]=m[:,:l+n];z[:,r-4:]=m[:,r-4:];return [A,eins,zwei]
 if __name__=='__main__':
-    F=figuren('monster/welt/kael-klein.png');s=lambda i:i.transpose(Image.FLIP_LEFT_RIGHT);Q=[F[:3],F[3:],[s(F[3]),s(F[4]),F[5]]];o=Image.new('RGBA',(144,144))
-    for r in range(3):
-        for c in range(3):
-            i=Q[r][c];xs=np.where((np.array(i)[:16,:,3]>0).any(0))[0];x=24-round((xs[0]+xs[-1]+1)/2);o.alpha_composite(i,(c*48+x,r*48+44-i.height))
-    o.save('welt/pixel/held2.webp',lossless=True)
+    F=figuren('monster/welt/kael-klein.png');o=np.zeros((144,144,4),'uint8')
+    for c in range(3):
+        for r,b in enumerate(schritte(F[c],F[c+3],c)):o[r*48:r*48+48,c*48:c*48+48]=b
+    Image.fromarray(o).save('welt/pixel/held2.webp',lossless=True)

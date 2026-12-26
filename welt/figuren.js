@@ -7,11 +7,11 @@
   const bild = {};
   for (const n of [HELD, 'leute', 'leute2', 'leute3']) { const b = new Image(); b.onload = () => { bild[n] = b; }; b.src = `pixel/${n}.webp`; }
   globalThis.figur = (g, x, y, id, dir, phase, hell) => {
-    schattenPunkte(g, x, y, id === 'bruno' ? .42 : .34, .12);
+    x = raster(x); y = raster(y); g.save(); g.translate(x, y); schattenPunkte(g, 0, 0, id === 'bruno' ? .42 : .34, .12); g.restore();
     const ich = !(id in SPALTE), b = bild[ich ? HELD : SPALTE[id][0]]; if (!b) return;
     const sicht = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, w = 32, h = 32, k = 1.5; // k: eineinhalbmal so fein gezeichnet wie die Umgebung
     const sx = ich ? sicht : SPALTE[id][1], sy = !ich ? sicht : Math.abs(phase) < .45 ? 0 : phase > 0 ? 1 : 2;
-    g.save(); g.translate(Math.round(x * FELD) / FELD, Math.round(y * FELD) / FELD); if (dir === 'right') g.scale(-1, 1);
+    g.save(); g.translate(x, y); if (dir === 'right') g.scale(-1, 1);
     g.imageSmoothingEnabled = false; g.drawImage(hell ? b : getoent(b, true), sx * w * k, sy * h * k, w * k, h * k, -(w >> 1) * PX, PX * 3 - h * PX, w * PX, h * PX); g.restore();
   };
 }

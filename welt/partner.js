@@ -15,10 +15,10 @@
   globalThis.kleinerSpark = (g, id, x, y, dir, phase, hoch = 0) => {
     const br = .19 + GROESSE[id][0] * .14, p = Math.abs(phase), fliegt = FLIEGT.includes(id), t = ruhig ? 0 : performance.now();
     if (fliegt) hoch += .22 + Math.sin(t / 420) * .05; else if (SPRINGT.includes(id)) hoch += p * .24;
-    schattenPunkte(g, x, y, br - hoch * .25, br * .31 - hoch * .08);
+    x = raster(x); y = raster(y); g.save(); g.translate(x, y); schattenPunkte(g, 0, 0, br - hoch * .25, br * .31 - hoch * .08); g.restore();
     const b = hole(id); if (!b) return;
     const sp = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, z = fliegt ? Math.floor(t / (p ? 130 : 230)) % 2 : p < .45 ? 0 : phase > 0 ? 1 : 2, B = b.width / 3, H = b.height / 3, h = H * PX / 1.5, w = B * PX / 1.5; // eineinhalbmal so fein wie die Umgebung
-    g.save(); g.translate(Math.round(x * FELD) / FELD, Math.round((y - hoch - (p > .45 && !fliegt ? .06 : 0)) * FELD) / FELD); if (dir === 'right') g.scale(-1, 1);
+    g.save(); g.translate(x, raster(y - hoch - (p > .45 && !fliegt ? .06 : 0))); if (dir === 'right') g.scale(-1, 1);
     g.imageSmoothingEnabled = false; g.drawImage(getoent(b, true), sp * B, z * H, B, H, -(B >> 1) * PX / 1.5, PX - h, w, h); g.restore();
   };
 }

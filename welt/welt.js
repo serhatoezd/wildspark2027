@@ -56,7 +56,7 @@ bilderBereit.then(() => {
     // Vielfache von 3 Bildschirmpunkten halten alle Figurenpunkte gleich groß. Weicht das zu stark von der gewünschten Größe ab, bleibt es bei n.
     { const d = devicePixelRatio || 1, n = Math.round(z * d), m = Math.max(1, Math.round(n / 3)) * 3, deckt = m / d * FELD * KW >= B && m / d * FELD * (gebiet.bis - gebiet.von) >= H; FEIN = Math.abs(m / n - 1) < .24 && deckt ? 3 : n; if (FEIN === 3) z = m / d; }
     F = z * FELD;
-    wb = Math.min(KW * FELD, Math.ceil(B / z)); wh = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); cv.width = wb * FEIN; cv.height = wh * FEIN; cv.style.width = wb * z + 'px'; cv.style.height = wh * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
+    wb = Math.min(KW * FELD, Math.ceil(B / z)); wh = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); RASTER = FELD * FEIN; cv.width = wb * FEIN; cv.height = wh * FEIN; cv.style.width = wb * z + 'px'; cv.style.height = wh * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
   }
   addEventListener('resize', groesse); groesse();
 
@@ -296,11 +296,11 @@ bilderBereit.then(() => {
     for (let i = 0; i < 3; i++) { const t = (zeit / 2600 + i / 3) % 1; if (t < .85) maleZeichen(g, h.heil ? 'plus' : 'stern', x + [-1.05, .95, -.8][i] + Math.round(Math.sin(t * 6 + i) * 2) / FELD, y - t * 1.6); }
   }
   let imGrasPartner; function zeichne() {
-    const px = ich.vx + .5, py = ich.vy + .5, bw = wb / FELD, bh = wh / FELD;
-    const mx = (wb >> 1) / FELD, my = ((wh >> 1) - 6) / FELD, kx = Math.max(0, Math.min(KW - bw, punkt(px) - mx)), ky = Math.max(gebiet.von, Math.min(gebiet.bis - bh, punkt(py) - my));
-    const q = FELD, ox = Math.round(kx * q) / q, oy = Math.round(ky * q) / q; kameraX = ox; kameraY = oy;
+    const px = raster(ich.vx + .5), py = raster(ich.vy + .5), beiMir = (x, y) => [px + raster(x - ich.vx), py + raster(y - ich.vy + .35)], bw = wb / FELD, bh = wh / FELD;
+    const mx = (wb >> 1) / FELD, my = ((wh >> 1) - 6) / FELD, kx = Math.max(0, Math.min(KW - bw, px - mx)), ky = Math.max(gebiet.von, Math.min(gebiet.bis - bh, py - my));
+    const q = FELD, ox = raster(kx), oy = raster(ky); kameraX = ox; kameraY = oy;
     g.setTransform(q * FEIN, 0, 0, q * FEIN, -ox * q * FEIN, -oy * q * FEIN); g.imageSmoothingEnabled = false;
-    const sw = Math.min(bw, KW - ox), sh = Math.min(bh, gebiet.bis - oy), bs = FELD; g.drawImage(boden.c, ox * bs, (oy - gebiet.von) * bs, sw * bs, sh * bs, ox, oy, sw, sh);
+    const bs = FELD, bx = Math.floor(ox * bs + .01) / bs, by = Math.floor(oy * bs + .01) / bs, sw = Math.min(bw + 1 / bs, KW - bx), sh = Math.min(bh + 1 / bs, gebiet.bis - by); g.drawImage(boden.c, bx * bs, (by - gebiet.von) * bs, sw * bs, sh * bs, bx, by, sw, sh);
     const x0 = Math.max(0, Math.floor(ox) - 1), x1 = Math.min(KW - 1, Math.ceil(ox + bw) + 1), y0 = Math.max(gebiet.von, Math.floor(oy) - 1), y1 = Math.min(gebiet.bis - 1, Math.ceil(oy + bh) + 2), dinge = [];
     g.lineCap = 'round';
     if (ziel) { const k = ruhig ? 0 : Math.round(Math.sin(zeit / 160)) / FELD; schattenPunkte(g, ziel.x + .5, ziel.y + .72, .38 + k, .2 + k / 2, '#ffffff'); schattenPunkte(g, ziel.x + .5, ziel.y + .72, .3 + k, .13 + k / 2, '#f2c14e'); }
@@ -332,11 +332,11 @@ bilderBereit.then(() => {
       const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * abstandZu(wer().id), y = fy + (fy - ich.vy) * (fy > ich.vy ? abstandHoch(wer().id) : .28), j = (zeit - er.jubel) / 260;
       if (ich.t < 1) er.still = zeit; else if (zeit - er.still > 700) er.dir = zuMir();
       const ph = lauf ? Math.sin(t * Math.PI) * (er.schritt % 2 ? 1 : -1) : 0, hoch = !ruhig && !lauf && j < 3 ? Math.abs(Math.sin(j * Math.PI)) * .28 : 0;
-      imGrasPartner(x, y - .02); dinge.push([y + .84, () => kleinerSpark(g, wer().id, x + .5, y + .84, er.dir, ph, hoch)]);
+      imGrasPartner(x, y - .02); dinge.push([y + .84, () => kleinerSpark(g, wer().id, ...beiMir(x, y), er.dir, ph, hoch)]);
     }
     for (const l of leute) { if (zeit > (l.bis ?? 0)) { l.blick = l.dir; if (Math.random() < .5) l.blick = ['left', 'right', 'down', l.dir][(Math.random() * 4) | 0]; l.bis = zeit + 1800 + Math.random() * 3000; } dinge.push([l.y + .85, () => { if (l.id === 'bruno' && l.blick === 'up') { g.beginPath(); g.moveTo(l.x + .7, l.y + .3); g.lineTo(l.x + 1.05, l.y - .75); g.strokeStyle = '#6b4a30'; g.lineWidth = .05; g.stroke(); g.beginPath(); g.moveTo(l.x + 1.05, l.y - .75); g.lineTo(l.x + 1.05, l.y - .35); g.strokeStyle = '#ffffffb0'; g.lineWidth = .015; g.stroke(); ell(g, l.x + 1.05, l.y - .33, .05, .05); malt(g, '#e8705a', INK, .015); } figur(g, l.x + .5, l.y + .85, l.id, l.blick, 0); }]); }
     const phase = ich.t < 1 ? Math.sin(ich.t * Math.PI) * (ich.schritt % 2 ? 1 : -1) : 0;
-    dinge.push([ich.vy + .86, () => figur(g, ich.vx + .5, ich.vy + .85 - (ich.sprung && ich.t < 1 ? Math.sin(ich.t * Math.PI) * .55 : 0), 'held', ich.dir, phase)]);
+    dinge.push([ich.vy + .86, () => figur(g, px, py + raster(.35 - (ich.sprung && ich.t < 1 ? Math.sin(ich.t * Math.PI) * .55 : 0)), 'held', ich.dir, phase)]);
     dinge.sort((a, b) => a[0] - b[0]); for (const d of dinge) d[1]();
     const P = 1 / FELD, tupf = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(punkt(x), punkt(y), a * P, b * P); };
     for (const b of blaetter) { const x = b.x + b.a * b.t, y = b.y + b.b * b.t + 3 * b.t * b.t, q = Math.floor(b.r + b.t * 9) % 2; tupf(x, y, q ? 4 : 2, q ? 2 : 4, stil.blatt[1]); tupf(x, y, q ? 3 : 1, q ? 1 : 3, stil.blatt[0]); }
