@@ -18,7 +18,8 @@ def tidrake():
 def feuer():
     q=raster('lunignis-lauf',3)[0][0];o=klein(q,H,tafel([q],28),[40,10,20])
     c=o.astype(int);o[(o[...,3]>0)&(c[...,2]>c[...,1]+60)&(c[...,2]>c[...,0]+15)&(np.arange(H)[:,None]<17)]=(255,214,96,255)
-    male(o,12,28,21,{'m':(253,240,222),'k':(20,8,12),'y':(255,190,32),'o':(248,146,16),'w':(255,255,255)},['mmmmmmm','mkkkkkm','kyokkkm','kyykwkm','myykkkm','mmyyymm','mmmmmmm']);return o
+    male(o,12,28,21,{'m':(253,240,222),'k':(20,8,12),'y':(255,190,32),'o':(248,146,16),'w':(255,255,255)},['mkkmmmm','kyykkkm','kyyokkm','kyykwkm','myykkkm','mmyyymm','mmmmmmm'])
+    o[36,[18,24]]=(20,8,12,255);o[37,19:24]=(20,8,12,255);return o  # leichtes Lächeln, damit er nicht traurig wirkt
 def pflanze():q=raster('chompetal-lauf',3)[0][0];return klein(q,H,tafel([q],28),[18,44,30])
 if __name__=='__main__':
     for n,f in (('tidrake',tidrake),('chompetal',pflanze),('lunignis',feuer)):i=Image.fromarray(f());i=i.crop(i.getbbox());i.save(f'welt/pixel/{n}-ruhig.webp',lossless=True);print(n,i.size)
