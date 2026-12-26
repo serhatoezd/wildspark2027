@@ -1,6 +1,6 @@
 # Wildspark
 
-Monster-Abenteuer für den Browser (im Aufbau): eine Insel als Rundweg mit sieben Städten und zehn Routen: Dorf Lichtenau, Goldhain, Perlhafen, Blütental, Winterquell, Glutstein und Sonnenbucht, dazu Kristallhöhle, Blumenhain, Alte Mine und Muschelinsel. Kristallhöhle und Alte Mine kann man betreten, überall gibt es versteckte Schatzkisten.
+Monster-Abenteuer für den Browser (im Aufbau): eine Insel als Rundweg mit acht Städten und elf Routen: Dorf Lichtenau, Goldhain, Perlhafen, Blütental, Winterquell, Glutstein, Sonnenbucht und Sandrose in der Wüste, dazu Kristallhöhle, Blumenhain, Alte Mine und Muschelinsel. Kristallhöhle, Alte Mine und Sonnentempel kann man betreten, überall gibt es versteckte Schatzkisten.
 
 - **Spielen:** https://serhatoezd.github.io/wildspark2027/welt/
 - **Testmodus:** https://serhatoezd.github.io/wildspark2027/welt/#test (alle Sparks, Start vor dem Waldtor, speichert nichts)

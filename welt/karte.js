@@ -1,13 +1,13 @@
 // Karte aller Gebiete, ohne Anzeige. Läuft im Browser und in Node (Tests).
 // Die Gebiete liegen in KARTE untereinander. Zu Fuß sind sie getrennt, durch die Tore geht es weiter: Tal, Flüsterwald mit Goldhain, Uferweg mit Perlhafen, Frostgipfel, Honigwiese mit Blütental (zweigt im Flüsterwald nach Westen ab), Blumenhain, Winterquell, Glutstein, Alte Mine, Sonnenbucht, Muschelinsel. Vom Meer geht es zurück ins Dorf: Die Insel ist ein Rundweg.
-const KW = 30, KH = 590;
+const KW = 30, KH = 690;
 // Der Osten der Gebiete und die Höhlen von innen stehen in osten.js
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./osten.js'));
 // tor: linkes Feld des Tors ganz oben, stil: Bilder und Farben, breit: Breite, wenn es mehr als KW Felder sind, wald: ab welcher Reihe Waldbäume stehen (sonst 23)
 const GEBIETE = [{ id: 'gruen', stil: 'gruen', von: 0, bis: 44, tor: 20 }, { id: 'schnee', stil: 'schnee', von: 44, bis: 82 }, { id: 'weite', stil: 'gruen', von: 82, bis: 134, tor: 14, breit: 72 }, { id: 'see', stil: 'gruen', von: 134, bis: 184, tor: 14 }, { id: 'bluete', stil: 'gruen', von: 184, bis: 236 },
   { id: 'hain', stil: 'gruen', von: 236, bis: 282, tor: 14, wald: 0 }, { id: 'quell', stil: 'schnee', von: 282, bis: 334, tor: 14 }, { id: 'glut', stil: 'glut', von: 334, bis: 386 }, { id: 'mine', stil: 'glut', von: 386, bis: 430 }, { id: 'bucht', stil: 'gruen', von: 430, bis: 470 }, { id: 'meer', stil: 'gruen', von: 470, bis: 514 },
-  { id: 'kristall', stil: 'schnee', von: 514, bis: 552, innen: true }, { id: 'stollen', stil: 'glut', von: 552, bis: 590, innen: true }], NORD = GEBIETE[1].von, WEITE = GEBIETE[2].von, SEE = GEBIETE[3].von, BLUETE = GEBIETE[4].von, [HAIN, QUELL, GLUT, MINE, BUCHT, MEER] = GEBIETE.slice(5).map(g => g.von);
-const KRISTALL = 514, STOLLEN = 552;
+  { id: 'kristall', stil: 'schnee', von: 514, bis: 552, innen: true }, { id: 'stollen', stil: 'glut', von: 552, bis: 590, innen: true }, { id: 'wueste', stil: 'sand', von: 590, bis: 650 }, { id: 'tempel', stil: 'sand', von: 650, bis: 690, innen: true }], NORD = GEBIETE[1].von, WEITE = GEBIETE[2].von, SEE = GEBIETE[3].von, BLUETE = GEBIETE[4].von, [HAIN, QUELL, GLUT, MINE, BUCHT, MEER] = GEBIETE.slice(5).map(g => g.von);
+const KRISTALL = 514, STOLLEN = 552, WUESTE = 590, TEMPEL = 650;
 for (const g of GEBIETE) { const o = OSTEN[g.id] || HOEHLEN[g.id]; if (o) g.breit = o.breit; }
 const gebietVon = y => GEBIETE.find(g => y < g.bis);
 const HAEUSER = [
@@ -202,7 +202,7 @@ const ORTE = [
   { bis: GLUT + 23, name: 'Glutstein', heil: 'gluthaus' }, { bis: MINE - 1, name: 'Ascheweg', route: 8 },
   { bis: MINE + 10, name: 'Minenpfad', route: 9 }, { bis: MINE + 19, name: 'Alte Mine' }, { bis: BUCHT - 1, name: 'Minenpfad', route: 9 },
   { bis: MEER - 1, name: 'Sonnenbucht', heil: 'buchthaus' },
-  { bis: MEER + 15, name: 'Meeressteg', route: 10 }, { bis: MEER + 25, name: 'Muschelinsel' }, { bis: KRISTALL - 1, name: 'Meeressteg', route: 10 }, { bis: STOLLEN - 1, name: 'Kristallhöhle' }, { bis: 999, name: 'Alte Mine' },
+  { bis: MEER + 15, name: 'Meeressteg', route: 10 }, { bis: MEER + 25, name: 'Muschelinsel' }, { bis: KRISTALL - 1, name: 'Meeressteg', route: 10 }, { bis: STOLLEN - 1, name: 'Kristallhöhle' }, { bis: WUESTE - 1, name: 'Alte Mine' }, { bis: WUESTE + 21, name: 'Dünenweg', route: 11, heil: 'wuestenhaus' }, { bis: WUESTE + 43, name: 'Sandrose', heil: 'wuestenhaus' }, { bis: TEMPEL - 1, name: 'Dünenweg', route: 11, heil: 'wuestenhaus' }, { bis: 999, name: 'Sonnentempel', heil: 'wuestenhaus' },
 ];
 
 // Felder: . Wiese, # Weg, ~ Wasser, B Brücke, w hohes Gras, * Blumen, T Baum, S Stein, Z Zaun, H Haus, G Tor, A Ausgang zurück zum Tor, K Kante (nur nach unten springen), D Ding aus DINGE, b Blumenbeet, N O W Weg nach Norden, Osten, Westen ins nächste Gebiet, X Weg am Rand, nicht begehbar, k hohes Korn, P Q Pilzkreise, h Hecke, y Hecke mit Geheimtür, i Eis zum Rutschen, M Fels in den Höhlen
@@ -424,7 +424,7 @@ for (const g of GEBIETE) {
   DINGE.push(...hin(o.dinge), ...licht(g.von, o.laternen || []), ...(o.schilf || []).map(([x, y]) => ({ teil: 'schilf', x, y: g.von + y, w: 1, h: 1, b: 1.25, text: ['Im Schilf quakt etwas. Oder war das ein Spark?'] })), ...(o.kisten || []).map(([fund, x, y, ep]) => ({ teil: 'faesser', fund, ep, x, y: g.von + y, w: 1, h: 1, b: 1.9 })));
   for (const [art, a, b, c] of o.felsen || []) { const f = (FELSEN[g.id] ||= []).find(f => f[0] === 'h' && f[2] === 27 && f[3] === c); if (f && a === 28) f[2] = b; else FELSEN[g.id].push([art, a, b, c]); }
 }
-const KARTE = [...baueGruen(), ...baueSchnee(), ...baueWeite(), ...baueSee(), ...baueBluete(), ...baueHain(), ...baueQuell(), ...baueGlut(), ...baueMine(), ...baueBucht(), ...baueMeer(), ...Object.values(HOEHLEN).flatMap(h => { const k = Array.from({ length: h.hoch }, () => Array(h.breit).fill('M')); h.bau(werkzeug(k, h.breit, 'M')); return k; })];
+const KARTE = [...baueGruen(), ...baueSchnee(), ...baueWeite(), ...baueSee(), ...baueBluete(), ...baueHain(), ...baueQuell(), ...baueGlut(), ...baueMine(), ...baueBucht(), ...baueMeer(), ...Object.values(HOEHLEN).flatMap(h => { const k = Array.from({ length: h.hoch }, () => Array(h.breit).fill(h.voll || 'M')); h.bau(werkzeug(k, h.breit, 'M')); return k; })];
 for (const g of GEBIETE) if (OSTEN[g.id]) baueOsten(g, OSTEN[g.id]);
 // Setzt den Osten rechts an ein Gebiet an und nimmt an den offenen Stellen den alten Rand weg
 function baueOsten(g, o) {
@@ -451,7 +451,10 @@ const WEGE = {
   quell: { A: { x: 14, y: HAIN + 3, dir: 'down' }, G: { x: 3, y: NORD + 11, dir: 'right' } },
   glut: { A: { x: 63, y: NORD + 21, dir: 'left' }, O: { x: 14, y: MINE + 3, dir: 'down' } },
   mine: { H: { x: 14, y: STOLLEN + 34, dir: 'up' }, N: { x: 63, y: GLUT + 9, dir: 'left' }, A: { x: 14, y: BUCHT + 3, dir: 'down' } },
-  bucht: { N: { x: 14, y: MINE + 40, dir: 'up' }, A: { x: 14, y: MEER + 3, dir: 'down' } },
+  // Platten im Tempel: 3 und dann 7 führen in den Sonnensaal
+  wueste: { W: { x: 63, y: BUCHT + 9, dir: 'left' }, H: { x: 14, y: TEMPEL + 36, dir: 'up' }, U: { x: 47, y: TEMPEL + 31, dir: 'down' } },
+  tempel: { A: { x: 39, y: WUESTE + 51, dir: 'down' }, 1: { x: 10, y: TEMPEL + 18, dir: 'up' }, 2: { x: 15, y: TEMPEL + 29, dir: 'up' }, 3: { x: 24, y: TEMPEL + 18, dir: 'up' }, 4: { x: 32, y: TEMPEL + 29, dir: 'up' }, 5: { x: 9, y: TEMPEL + 7, dir: 'up' }, 6: { x: 10, y: TEMPEL + 18, dir: 'up' }, 7: { x: 43, y: TEMPEL + 14, dir: 'up' }, 8: { x: 32, y: TEMPEL + 29, dir: 'up' }, 9: { x: 32, y: TEMPEL + 29, dir: 'up' }, 0: { x: 15, y: TEMPEL + 29, dir: 'up' } },
+  bucht: { O: { x: 3, y: WUESTE + 30, dir: 'right' }, N: { x: 14, y: MINE + 40, dir: 'up' }, A: { x: 14, y: MEER + 3, dir: 'down' } },
   meer: { N: { x: 14, y: BUCHT + 36, dir: 'up' }, A: { x: 14, y: 40, dir: 'up' } },
   bluete: { O: { x: 14, y: HAIN + 42, dir: 'up' }, A: { x: 3, y: WEITE + 40, dir: 'right' } },
 };
@@ -464,6 +467,8 @@ const GRUSS = {
   bucht: ['Das Meer! Vor dir liegt Sonnenbucht, die Stadt am Strand.'],
   kristall: ['Es ist ganz still. Überall an den Wänden leuchten Kristalle!', 'In der Höhle gibt es kein hohes Gras. Wilde Sparks können hier überall auftauchen, mit Level 14 bis 16.'],
   stollen: ['Alte Gänge führen in alle Richtungen. Von irgendwo hörst du ein Klopfen.', 'Wilde Sparks können hier überall auftauchen, mit Level 18 bis 20.'],
+  wueste: ['Sand, so weit du schauen kannst! Das ist Route 11, der Dünenweg.', 'Folge dem Weg nach Osten bis zur Oasenstadt Sandrose. Die wilden Sparks haben Level 20 bis 22.'],
+  tempel: ['Im Sonnentempel ist es kühl und still. Auf dem Boden leuchten seltsame Platten.', 'Wilde Sparks können hier überall auftauchen, mit Level 22 bis 24.'],
   meer: ['Du läufst übers Meer! Das ist Route 10. Die wilden Sparks haben Level 19 bis 21.', 'Folge den Stegen über die Muschelinsel, dann kommst du zurück nach Lichtenau.'],
 };
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -474,7 +479,9 @@ const aufWiese = () => STARTER.filter(s => s.id !== partnerId);
 // Ohne Partner geht es am Zaun nicht weiter nach Norden
 const gesperrt = (x, y) => !partnerId && y === 22 && KARTE[y][x] !== 'T';
 const amOrt = (liste, x, y) => liste.find(o => o.x === x && o.y === y);
-const frei = (x, y) => x > 0 && y >= 0 && y < KH - 1 && x < KARTE[y].length && '.#B w*iyAWNOPQ'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, aufWiese()].some(l => amOrt(l, x, y));
+// Felder, die einen woanders hinbringen, sobald man darauf tritt
+const TRITT = 'AWNOPQU0123456789';
+const frei = (x, y) => x > 0 && y >= 0 && y < KH - 1 && x < KARTE[y].length && ('.#B w*iyq' + TRITT).includes(KARTE[y][x]) && ![LEUTE, SCHILDER, aufWiese()].some(l => amOrt(l, x, y));
 // Über eine Kante springt man nach unten, wenn dahinter Platz ist
 const sprungVon = (x, y, d) => d === 'down' && KARTE[y + 1]?.[x] === 'K' && frei(x, y + 2);
 // Was steht auf diesem Feld zum Ansprechen?
@@ -487,7 +494,7 @@ function wasIst(x, y) {
   if (KARTE[y]?.[x] === 'G') return { tor: true, text: ['Das Tor ist fest verschlossen.'] };
   if (KARTE[y]?.[x] === 'k') return { text: ['Goldenes Korn, höher als du. Hier kommst du nicht durch.'] };
   if (KARTE[y]?.[x] === 'h') return { text: ['Eine dichte Hecke, sauber geschnitten.'] };
-  if (KARTE[y]?.[x] === 'M') return { text: ['Harter Fels.'] };
+  if (KARTE[y]?.[x] === 'M') return { text: [gebietVon(y).id === 'tempel' ? 'Eine Wand aus altem Sandstein. Jemand hat Sonnen hineingeritzt.' : 'Harter Fels.'] };
   if (KARTE[y]?.[x] === 'b') return { text: ['Ein Blumenbeet. Es duftet süß, und überall summt es.'] };
   if (KARTE[y]?.[x] === '~') return { text: [{ schnee: 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.', glut: 'Heiße Lava! Bloß nicht anfassen!' }[gebietVon(y).stil] || 'Das Wasser ist klar und kalt.'] };
 }
@@ -514,11 +521,14 @@ const INSEL = {
     { name: 'Eispfad', route: 7, von: QUELL, bis: QUELL + 25, wild: [QUELL + 5], schild: [912, 130], linie: [[725, 175], [1100, 175]] },
     { name: 'Ascheweg', route: 8, von: GLUT + 24, bis: MINE - 1, wild: [GLUT + 40], schild: [1158, 493], linie: [[1100, 450], [1300, 450]] },
     { name: 'Glutstein', stadt: true, von: GLUT, bis: GLUT + 23, schild: [1300, 499], punkt: [1300, 450], linie: [[1300, 450], [1300, 440]], info: 'Heiße Stadt mit Heilhaus und Glutballwerk' },
-    { name: 'Alte Mine', von: MINE + 11, bis: MINE + 19, schild: [1310, 722], punkt: [1300, 675], linie: [[1300, 726], [1300, 610]], info: 'Alte Gänge, ein Labyrinth und Kristalle', innen: [STOLLEN, KH - 1] },
+    { name: 'Alte Mine', von: MINE + 11, bis: MINE + 19, schild: [1310, 722], punkt: [1300, 675], linie: [[1300, 726], [1300, 610]], info: 'Alte Gänge, ein Labyrinth und Kristalle', innen: [STOLLEN, WUESTE - 1] },
     { name: 'Minenpfad', route: 9, von: MINE, bis: BUCHT - 1, wild: [MINE + 30], schild: [1168, 706], linie: [[1100, 875], [1100, 750], [1300, 750], [1300, 450]] },
     { name: 'Sonnenbucht', stadt: true, von: BUCHT, bis: MEER - 1, schild: [1100, 924], punkt: [1100, 875], linie: [[1100, 875], [1100, 865]], info: 'Stadt am Strand mit Heilhaus und Wellenballstube' },
     { name: 'Muschelinsel', von: MEER + 16, bis: MEER + 25, schild: [675, 965], punkt: [675, 925], linie: [[583, 925], [787, 925]], info: 'Eine kleine Insel mitten im Meer' },
     { name: 'Meeressteg', route: 10, von: MEER, bis: KRISTALL - 1, wild: [MEER + 30], schild: [537, 882], linie: [[275, 825], [275, 925], [430, 925], [925, 925], [925, 875], [1100, 875]], see: 3 },
+    { name: 'Sandrose', stadt: true, von: WUESTE + 22, bis: WUESTE + 43, schild: [1345, 924], punkt: [1345, 875], linie: [[1199, 875], [1335, 875]], info: 'Stadt an der Oase mit Heilhaus und Sandballstube' },
+    { name: 'Dünenweg', route: 11, von: WUESTE, bis: TEMPEL - 1, wild: [WUESTE + 30], schild: [1222, 906], linie: [[1100, 875], [1360, 875], [1360, 770]] },
+    { name: 'Sonnentempel', von: 9999, bis: 9999, schild: [1345, 830], punkt: [1360, 780], linie: [[1360, 790], [1360, 770]], info: 'Uralter Tempel mit leuchtenden Platten', innen: [TEMPEL, KH - 1] },
     { name: 'Waldtor', schild: [354, 640], punkt: [275, 650], info: 'Das Tor zwischen Route 1 und Route 2' },
   ],
 };
@@ -531,4 +541,4 @@ function inselPunkt(x, y) {
   let rest = (bis - y) / (bis - von) * lang.reduce((a, b) => a + b, 0), i = 0; while (i < lang.length - 1 && rest > lang[i]) rest -= lang[i++];
   const t = Math.min(1, rest / lang[i]); return [l[i][0] + (l[i + 1][0] - l[i][0]) * t, l[i][1] + (l[i + 1][1] - l[i][1]) * t];
 }
-if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, BLUETE, HAIN, QUELL, GLUT, MINE, BUCHT, MEER, KRISTALL, STOLLEN, GRUSS, ECKEN, eckeVon, sprungVon, WEGE, gebietVon, HELD, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, mitRoute, setzePartner, aufWiese, gesperrt };
+if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, BLUETE, HAIN, QUELL, GLUT, MINE, BUCHT, MEER, KRISTALL, STOLLEN, WUESTE, TEMPEL, TRITT, GRUSS, ECKEN, eckeVon, sprungVon, WEGE, gebietVon, HELD, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, mitRoute, setzePartner, aufWiese, gesperrt };

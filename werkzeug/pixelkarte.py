@@ -46,12 +46,13 @@ def karte(pfad):
     schnee=gr&(((X-300)/118)**2+((Y-52+welle*8-4)/62)**2<1)|gr&(X>205)&(X<440-(Y-20)*.24)&(Y<72+np.maximum(0,(X-300))*.35+welle*10-5)&(Y<118)
     schnee=nd.binary_opening(schnee,iterations=3);setze(schnee,'#eef4fc');setze(schnee&~nd.binary_erosion(schnee),'#b4cce4')
     fels=gr&(X>424)&(Y>118)&(Y<214+welle*10);setze(fels,'#c8a070');setze(fels&~nd.binary_erosion(fels),'#94704c')
-    for q,m in (('#5cc498',gr&~schnee&~fels),('#d4e0f0',schnee),('#b08858',fels)):
+    wueste=gr&~fels&(X>np.where(Y>302,356,392)+welle*14)&(Y>226+welle*20);setze(wueste,'#e8c484');setze(wueste&~nd.binary_erosion(wueste),'#b48c50') # im Südosten
+    for q,m in (('#5cc498',gr&~schnee&~fels&~wueste),('#c89c5c',wueste),('#d4e0f0',schnee),('#b08858',fels)):
         ys,xs=np.where(nd.binary_erosion(m,iterations=3))
         for i in z.sample(range(len(ys)),min(len(ys)//60,900)):im[ys[i],xs[i]:xs[i]+2]=f(q)
     # Wege und Dorfplätze (Kartenmaße wie INSEL in karte.js)
     weg=np.zeros((H,B),bool)
-    for x0,y0,x1,y1 in ((245,195,305,950),(180,195,560,250),(520,145,1130,205),(1070,145,1130,470),(245,422,1390,478),(870,422,930,660),(805,590,995,660),(1270,422,1330,775),(1075,722,1330,775),(1075,722,1130,905),(915,848,1190,905),(180,765,390,860),(245,895,430,950)):
+    for x0,y0,x1,y1 in ((245,195,305,950),(180,195,560,250),(520,145,1130,205),(1070,145,1130,470),(245,422,1390,478),(870,422,930,660),(805,590,995,660),(1270,422,1330,775),(1075,722,1330,775),(1075,722,1130,905),(915,848,1390,905),(180,765,390,860),(245,895,430,950)):
         weg[y0//3:y1//3,x0//3:x1//3]=True
     weg=nd.gaussian_filter(weg.astype(float),1.5)>.5;weg&=land&(tief>3);eis=weg&(schnee|((X>207)&(Y<69)&(X<380)))
     setze(weg,'#efd694');setze(eis,'#cfdcf4');rnd=weg&~nd.binary_erosion(weg);setze(rnd&gr,'#cdaa68');setze(rnd&eis,'#a4b8dc')
@@ -59,11 +60,17 @@ def karte(pfad):
         x,y,a,b=x/3,y/3,a/3,b/3;setze(ell(x,y,a+2,b+2),'#c8a468' if x<200 else '#a4b8dc');setze(ell(x,y,a,b),'#5ca4f4');setze(ell(x-2,y-2,a*.6,b*.45),'#84c4fc')
     for x0,y0,x1,y1 in ((437,310,538,375),(655,314,775,380),(787,337,863,398),(690,515,740,580)): # Felder
         im[y0//3:y1//3,x0//3:x1//3]=f('#e8c05c');im[y0//3:y1//3:3,x0//3:x1//3]=f('#c49440');im[y1//3-1,x0//3:x1//3]=f('#94704c')
+    ox,oy=1262/3,948/3;setze(ell(ox,oy,14,8)&gr,'#73dead');setze(ell(ox,oy,9,4.6)&gr,'#5ca4f4');gr=gr&~wueste
     bild=Image.fromarray(im).convert('RGBA');belegt=weg.copy()
     # Häuser: Mitte unten, Farbe des Dachs. Rot mit Plus heilt, Blau mit Ball ist der Ballladen.
     ROT,BLAU,ORANGE,STROH='#e83848','#3c7ce0','#f08c50','#e8bc50';DING=[]
     for x,y,q,n in ((208,195,STROH,0),(343,195,ROT,'plus'),(188,328,ORANGE,0),(657,145,'#a87450',0),(792,145,ROT,'plus'),(636,280,'#a87450',0),(508,420,STROH,0),(643,420,ROT,'plus'),(487,552,BLAU,'ball'),(663,552,STROH,0),(833,595,'#48b4c4',0),(967,595,ROT,'plus'),(798,728,BLAU,'ball'),(1212,552,BLAU,'ball'),(1233,418,ORANGE,0),(1367,418,ROT,'plus'),(208,795,ORANGE,0),(343,795,ROT,'plus'),(188,926,'#6c9cc8',0),(1032,845,'#48b4c4',0),(1167,845,ROT,'plus'),(1012,975,BLAU,'ball')):
         DING.append((x//3,y//3,haus(q,24 if n else 22,zeichen=n)))
+    DING.append((1290//3,840//3,haus('#e8bc50',22)));DING.append((1402//3,840//3,haus(ROT,24,zeichen='plus')))
+    a=np.zeros((20,34,4),'uint8') # Sonnentempel
+    for y in range(20):
+        w=int(5+y//4*3);a[y,17-w:17+w]=(*f('#d8a860' if y%4 else '#f4d494'),255)
+    a[11:20,13:21]=(*f('#4c3018'),255);DING.append((1360//3,775//3,rand(a)))
     a=np.zeros((30,12,4),'uint8') # Leuchtturm
     for y in range(6,30):a[y,1+(y<16):11-(y<16)]=(*f('#e83848' if (y//5)%2 else '#f8f4ec'),255)
     a[1:6,3:9]=(*f('#ffd860'),255);a[0:2,2:10]=(*f('#c42c3c'),255);DING.append((835//3,752//3,rand(a)))

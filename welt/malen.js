@@ -32,6 +32,8 @@ const STIL = {
     wiese: ['#e8f1fb', '#dde9f7', '#ffffff'], halm: '#b9cfea', grasRand: ['#ffffff', '#7fa8c2'], weg: ['#cbd8ec', '#b9c8e2', '#dde7f6', '#a9bbd8'], rand: ['#b6c6e0', '#9fb4d6', '#bccfe8', '#d2e0f2'], nass: ['#a6def0', '#bfeaf7', '#e6fbff'], ufer: ['#6fb8d6', '#9fb4d6'], erde: ['#b8a090', '#94806f', '#78665a', '#d0bcae'] },
   glut: { teile: PIXELTEILE.gruen, schatten: '#5a281e70', blatt: ['#e08a3c', '#8a4424'],
     wiese: ['#ce8e62', '#c28258', '#dca074'], halm: '#a86440', grasRand: ['#e0a060', '#7c3c1e'], weg: ['#f0ce96', '#e4bc84', '#f8dca8', '#d0a068'], rand: ['#d8b080', '#8c5a3c', '#a86a44', '#b87a50'], nass: ['#f4742c', '#ff9a3c', '#ffd060'], ufer: ['#b8341c', '#5a3028'], erde: ['#c89a64', '#a87848', '#8a5c38', '#e0b47c'] },
+  sand: { teile: PIXELTEILE.gruen, schatten: '#6a451c60', blatt: ['#e8cc88', '#a8803c'],
+    wiese: ['#ecce8e', '#e2c07e', '#f6deaa'], halm: '#b89850', grasRand: ['#e8d088', '#8a6a30'], weg: ['#d0a46c', '#c4965e', '#dcb680', '#b4844e'], rand: ['#c09058', '#a87844', '#dcb878', '#e4c484'], nass: ['#63a8f0', '#7cbcf8', '#a8d8ff'], ufer: ['#4a86d4', '#a08a68'], erde: ['#d0a060', '#b08040', '#906030', '#e8c080'] },
 };
 const bilderBereit = Promise.all(['gruen', 'boden', 'schnee', 'schneeboden', 'flaeche', 'flaeche-schnee', 'sparkball'].map(lade)).then(([t, b, s, sb, fl, fs]) => { const punkte = f => { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 288; c.height = 240; q.drawImage(f, 0, 0); return q.getImageData(0, 0, 288, 240).data; }; STIL.gruen.flaeche = punkte(fl); STIL.schnee.flaeche = punkte(fs); Object.assign(STIL.gruen, { bild: t, boden: b }); Object.assign(STIL.schnee, { bild: s, boden: sb }); baueGlutBilder(t, s, STIL.gruen.flaeche); });
 // Das heiße Land um Glutstein: dieselben Bilder, nur umgefärbt. Grünes wird rotbraun, Wasser wird Lava, aus der Eishöhle wird die Alte Mine.
@@ -49,6 +51,13 @@ function baueGlutBilder(t, s, fl) {
   { const [x, y, w, h] = PIXELTEILE.gruen.gras, q = STIL.gruen.hecke = document.createElement('canvas'); q.width = w; q.height = h; const u = q.getContext('2d'); u.drawImage(t, x, y, w, h, 0, 0, w, h); const b = u.getImageData(0, 0, w, h), d = b.data; for (let i = 0; i < d.length; i += 4) { const l = d[i + 1]; [d[i], d[i + 1], d[i + 2]] = [l * .34, l * .62 + 6, l * .22 + 8]; } u.putImageData(b, 0, 0); }
   // Goldenes Korn: das hohe Gras in Gelb
   { const [x, y, w, h] = PIXELTEILE.gruen.gras, q = STIL.gruen.korn = document.createElement('canvas'); q.width = w; q.height = h; const u = q.getContext('2d'); u.drawImage(t, x, y, w, h, 0, 0, w, h); const b = u.getImageData(0, 0, w, h), d = b.data; for (let i = 0; i < d.length; i += 4) { const l = d[i + 1]; [d[i], d[i + 1], d[i + 2]] = [Math.min(255, l * .95 + 62), Math.min(240, l * .86 + 26), l * .3 + 14]; } u.putImageData(b, 0, 0); }
+  // Die Wüste: Felsen aus Sandstein, trockenes Gras, Sand statt Wiese. Bäume und Häuser bleiben, wie sie sind
+  { const w = STIL.sand.bild = document.createElement('canvas'), q = w.getContext('2d'); w.width = c.width; w.height = c.height; q.drawImage(t, 0, 0); q.drawImage(s, hx, hy, hw, hh, 0, t.height, hw, hh);
+    const um = (x, y, a, b, f) => { const i = q.getImageData(x, y, a, b), d = i.data; for (let j = 0; j < d.length; j += 4) if (d[j + 3]) [d[j], d[j + 1], d[j + 2]] = f(d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11, d[j], d[j + 1], d[j + 2]); q.putImageData(i, x, y); }, stein = l => [Math.min(250, l * 1.45 + 30), Math.min(226, l * 1.2 + 16), Math.min(180, l * .82 + 10)];
+    for (const n of ['felsH', 'felsV', 'fels', 'stein']) um(...PIXELTEILE.gruen[n], stein); for (const n of ['busch', 'gras', 'grasvorn', 'halm']) um(...PIXELTEILE.gruen[n], (l, r, a) => [Math.min(240, a * .9 + 34), Math.min(220, a * .76 + 18), a * .32 + 18]);
+    um(0, t.height, hw, hh, (l, r, a, b) => Math.max(r, a, b) - Math.min(r, a, b) > 70 ? [l * .5 + 10, l * .3 + 8, l * .1 + 8] : [l + 24, l * .8 + 14, l * .5 + 12]);
+    const f = new Uint8ClampedArray(fl), an = [[236, 206, 142], [208, 164, 108]]; for (let i = 0; i < f.length; i += 4) { const k = (i / 4 % 288) / 96 | 0; if (k < 2) for (let j = 0; j < 3; j++) f[i + j] = fl[i + j] * an[k][j] / alt[k][j]; }
+    Object.assign(STIL.sand, { boden: STIL.gruen.boden, flaeche: f, teile: { ...PIXELTEILE.gruen, mine: [0, t.height, hw, hh] } }); }
   Object.assign(STIL.glut, { bild: c, boden: STIL.gruen.boden, flaeche: neu, teile: { ...PIXELTEILE.gruen, mine: [0, t.height, hw, hh] } });
 }
 // Ein Teil in Originalgröße. licht: abends mit leuchtenden Fenstern
@@ -93,6 +102,8 @@ function maleBoden({ id, stil, von, bis, innen }) {
   const maske = ist => { const m = new Uint8Array((KW + 2) * (KH + 2)); for (let y = -1; y <= KH; y++) for (let x = -1; x <= KW; x++) m[(y + 1) * (KW + 2) + x + 1] = ist(karte(x, y + von), x, y + von) ? 1 : 0; return m; };
   const imSand = (x, y) => [[-1, 0], [1, 0], [0, 1]].every(([i, j]) => { let n = 1; while ('SDH'.includes(karte(x + i * n, y + j * n)) && n < 6) n++; return karte(x + i * n, y + j * n) === '#'; });
   const weg = maske((k, x, y) => '#BGAWNOX'.includes(k) || ('SDH'.includes(k) && imSand(x, y)) || dingBei(x, y)?.teil === 'brunnen'), nass = maske((k, x, y) => k === '~' || k === 'B' || k === 'i' || (k === 'S' && [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([i, j]) => karte(x + i, y + j) === 'i').length > 2)), hoch = maske(k => k === 'w');
+  // In der Wüste: grüne Oasen und Treibsand, der dunkler ist
+  const sand = stil === 'sand', gruenda = sand && maske((k, x, y) => (HOEHLEN[id].oase || []).some(([a, b, u, v]) => ((x + .5 - a) / u) ** 2 + ((y - von + .5 - b) / v) ** 2 < 1)), treib = sand && maske((k, x, y) => 'qU'.includes(k) || (k === 'S' && karte(x - 1, y) === 'q' && karte(x + 1, y) === 'q')), GF = STIL.gruen.flaeche, GW = STIL.gruen.wiese.map(rgbVon), TS = [[218, 176, 112], [204, 158, 94], [190, 142, 80]];
   const bild = g.createImageData(B, H), D = bild.data, farben = Object.fromEntries(['wiese', 'weg', 'rand', 'nass', 'ufer'].map(k => [k, st[k].map(rgbVon)])), W = KW + 2, halb = FELD / 2;
   for (let y = 0, o = 0; y < H; y++) {
     const yy = y + halb, r0 = (yy / FELD | 0) * W, fy = (yy % FELD + .5) / FELD;
@@ -106,13 +117,17 @@ function maleBoden({ id, stil, von, bis, innen }) {
       else if (p > .32) f = p > .42 ? farben.rand[2] : farben.rand[3];
       else f = y % 4 === 0 && n(x >> 2, y) > .8 ? farben.wiese[1] : n(x, y) > .985 ? farben.wiese[2] : farben.wiese[0];
       if (FL && (f === farben.wiese[0] || f === farben.wiese[1] || f === farben.wiese[2] || f === farben.weg[0] || f === farben.weg[1] || f === farben.weg[2] || f === farben.nass[0] || f === farben.nass[1])) { const t = ((y % 240) * 288 + x % 96 + (farben.weg.includes(f) ? 96 : farben.nass.includes(f) ? 192 : 0)) * 4; f = [FL[t], FL[t + 1], FL[t + 2]]; }
+      if (sand && w <= .38 && p <= .5) { const v = welle(x, y), t = a(treib) + r + v * .3, q = a(gruenda) + r + v * .6;
+        if (t > .5) f = t < .56 ? TS[2] : (y + Math.round(v * 14) + (x >> 3 & 1) * 3) % 9 === 0 ? TS[1] : TS[0];
+        else if (q > .5) { const i = ((y % 240) * 288 + x % 96) * 4; f = q < .55 ? [150, 190, 110] : GF ? [GF[i], GF[i + 1], GF[i + 2]] : GW[0]; }
+        else if (p < .32) { const s = (y + Math.round(Math.sin(x / 13 + (y >> 4)) * 3 + v * 9)) & 31; if (s === 0 && n(x >> 4, y >> 5) > .45) f = [214, 176, 112]; else if (s === 1 && n(x >> 4, y >> 5) > .45) f = [250, 230, 180]; } }
       D[o] = f[0]; D[o + 1] = f[1]; D[o + 2] = f[2]; D[o + 3] = 255;
     }
   }
   g.putImageData(bild, 0, 0);
   const r = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, feld = (x, y) => karte(x, y + von), jedes = fn => { for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) fn(x, y, feld(x, y)); };
   const teil = (n, x, y, sp) => { const [a, b, w, h] = (st.teile[n] || STIL.gruen.teile[n]); g.save(); g.translate(Math.round(x), Math.round(y - h)); if (sp) g.scale(-1, 1); g.drawImage(st.teile[n] ? st.bild : STIL.gruen.bild, a, b, w, h, -(w >> 1), 0, w, h); g.restore(); };
-  const pilze = [];
+  const pilze = [], scheibe = (x, y, a, b, f) => { for (let j = -Math.round(b); j < Math.round(b); j++) { const w = Math.round(a * Math.sqrt(Math.max(0, 1 - ((j + .5) / b) ** 2))); r(x - w, y + j, w * 2, 1, f); } };
   jedes((x, y, k) => {
     const a = x * FELD, b = y * FELD, q = zufallBei(x + 2, y + von);
     // hohes Gras, kleine Grasbüschel, Fußspuren
@@ -124,8 +139,11 @@ function maleBoden({ id, stil, von, bis, innen }) {
     if (k === 'y') { teil('weiss', a + 5, b + 11); teil('weiss', a + 11, b + 15); }
     if (k === '.' && q > .82 && !FL) for (const [u, v] of [[2, 5], [7, 8], [10, 4]]) { r(a + u, b + v, 1, 2, st.halm); r(a + u + 1, b + v + 1, 1, 2, st.halm); r(a + u + 3, b + v, 1, 2, st.halm); }
     if (k === '#' && q > .86 && !FL) for (const [u, v] of [[3, 5], [8, 8]]) { r(a + u, b + v, 4, 3, st.weg[3]); r(a + u + 1, b + v, 2, 1, st.weg[2]); r(a + u + 1, b + v + 1, 2, 1, st.weg[1]); }
+    // Loch im Treibsand und leuchtende Platten im Tempel
+    if (k === 'U') for (const [u, f] of [[13, '#a87c44'], [10, '#7c5628'], [7, '#4a3018'], [4, '#241408']]) scheibe(a + 8, b + 9, u, u * .62, f);
+    if (sand && /[0-9]/.test(k)) for (const [u, f] of [[11, '#5c4020'], [10, '#e0bc78'], [8, '#7c5a30'], [7, '#58c8e8'], [4, '#c8f8ff']]) scheibe(a + 8, b + 9, u, u * .7, f);
     if (k === 'b') teil(['rot', 'gelb', 'weiss'][y % 3], a + 8, b + 15); // Beete: je Reihe eine Farbe
-    if (k === '*' && FL) { if (q > .7 && stil !== 'schnee') teil(q > .92 ? 'rot' : q > .81 ? 'gelb' : 'weiss', a + 8, b + 15); else teil('halm', a + 8, b + 12); }
+    if (k === '*' && FL) { if (q > .7 && stil !== 'schnee' && !sand) teil(q > .92 ? 'rot' : q > .81 ? 'gelb' : 'weiss', a + 8, b + 15); else teil('halm', a + 8, b + 12); }
     else if (k === '*') { const sp = (x + y) % 2; teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 5, b + 11, sp); teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 12, b + 15, sp); }
   });
   for (const [x, y] of pilze.sort((p, q) => p[1] - q[1])) teil('pilze', x, y);
@@ -139,7 +157,7 @@ function maleBoden({ id, stil, von, bis, innen }) {
   });
   // Fels in den Höhlen: oben dunkel, vorn eine Wand, davor ein Schatten
   if (innen) {
-    const [q, p, fw, fh] = st.teile.felsH, [dunkel, fleck, kante] = stil === 'schnee' ? ['#24344e', '#2e4262', '#8fb4dc'] : ['#3a2018', '#4a2a1e', '#b87a50'], M = (x, y) => feld(x, y) === 'M';
+    const [q, p, fw, fh] = st.teile.felsH, [dunkel, fleck, kante] = stil === 'schnee' ? ['#24344e', '#2e4262', '#8fb4dc'] : sand ? ['#4e3820', '#5c4428', '#d8ac68'] : ['#3a2018', '#4a2a1e', '#b87a50'], M = (x, y) => feld(x, y) === 'M';
     jedes((x, y, k) => { if (k !== 'M') return; const a = x * FELD, b = y * FELD; r(a, b, 16, 16, dunkel); for (let i = 0; i < 5; i++) if (n(a + i * 7, b + 3) > .6) r(a + (n(a, b + i) * 13 | 0), b + (n(b, a + i) * 14 | 0), 3, 1, fleck); });
     jedes((x, y, k) => { if (k !== 'M') return; const a = x * FELD, b = y * FELD; if (!M(x, y - 1)) r(a, b, 16, 2, kante); if (!M(x - 1, y)) r(a, b, 2, 16, kante); if (!M(x + 1, y)) r(a + 14, b, 2, 16, kante); });
     jedes((x, y, k) => { if (k !== 'M' || M(x, y + 1)) return; const a = x * FELD, b = (y + 1) * FELD, s = a % (fw - 16), h = M(x, y - 1) ? fh : 16; g.drawImage(st.bild, q + s, p + fh - h, 16, h, a, b - h, 16, h); r(a, b, 16, 3, st.schatten); });
@@ -165,9 +183,9 @@ function maleBoden({ id, stil, von, bis, innen }) {
   g.save(); g.scale(FELD, FELD); const s = (x, y, a, b) => schattenPunkte(g, x, y, a, b, st.schatten);
   for (const b of baeumeVon(von, bis)) s(b.x + .12, b.y - von + .9, b.klein ? .5 : .9, b.klein ? .16 : .26); jedes((x, y, k) => { if (k === 'S') s(x + .56, y + .86, .6, .16); });
   for (const d of DINGE) if (d.y >= von && d.y < bis && !['boot', 'schilf'].includes(d.teil)) s(d.x + d.w / 2 + .05, d.y + d.h - von - .14, d.b * .5, d.teil === 'brunnen' ? .4 : .16);
-  g.fillStyle = st.schatten; for (const h of HAEUSER) if (gebietVon(h.y).id === id && !['hoehle', 'mine'].includes(h.id)) { const b = h.breit ? 2.5 : h.w; const x = tuer(h).x + .5 - b / 2, y = h.y + h.h - von; g.beginPath(); g.moveTo(x + b - .2, y); g.lineTo(x + b + .55, y); g.lineTo(x + b + .55, y - 2.4); g.lineTo(x + b - .2, y - 2.8); g.fill(); } g.restore();
+  g.fillStyle = st.schatten; for (const h of HAEUSER) if (gebietVon(h.y).id === id && !['hoehle', 'mine', 'tempel'].includes(h.id)) { const b = h.breit ? 2.5 : h.w; const x = tuer(h).x + .5 - b / 2, y = h.y + h.h - von; g.beginPath(); g.moveTo(x + b - .2, y); g.lineTo(x + b + .55, y); g.lineTo(x + b + .55, y - 2.4); g.lineTo(x + b - .2, y - 2.8); g.fill(); } g.restore();
   const schein = (x, y, a, f) => { const p = FELD; for (let j = -a * p * .6 | 0; j < a * p * .6; j += 2) for (let i = -a * p | 0; i < a * p; i += 2) { const d = Math.hypot(i / (a * p), j / (a * p * .6)), v = (1 - d) * 1.15 + ((i >> 1) + (j >> 1) & 1 ? .07 : -.07); if (v <= .1) continue; g.globalAlpha = Math.min(4, Math.ceil(v * 4)) / 4 * (tageszeit === 'nacht' ? .5 : .32); g.fillStyle = f; g.fillRect((x * p | 0) + i, (y * p | 0) + j, 2, 2); } g.globalAlpha = 1; };
-  if (innen) { g.globalCompositeOperation = 'multiply'; g.fillStyle = stil === 'schnee' ? '#94aee0' : '#d0b0a4'; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'lighter'; for (const d of DINGE) if (d.y >= von && d.y < bis && d.teil === 'kristall') schein(d.x + d.w / 2, d.y - von + .7, 2.2, '#3f9cff'); if (stil === 'glut') jedes((x, y, k) => { if (k === '~') schein(x + .5, y + .5, 1.6, '#ff7a24'); }); g.globalCompositeOperation = 'source-over'; }
+  if (innen) { g.globalCompositeOperation = 'multiply'; g.fillStyle = stil === 'schnee' ? '#94aee0' : sand ? '#c8b4a4' : '#d0b0a4'; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'lighter'; for (const d of DINGE) if (d.y >= von && d.y < bis && d.teil === 'kristall') schein(d.x + d.w / 2, d.y - von + .7, 2.2, '#3f9cff'); else if (sand && d.y >= von && d.y < bis && d.teil === 'laterne2') schein(d.x + .5, d.y - von + .85, 2.6, '#ffb040'); if (sand) jedes((x, y, k) => { if (/[0-9]/.test(k)) schein(x + .5, y + .5, 1.6, '#40b0ff'); }); if (stil === 'glut') jedes((x, y, k) => { if (k === '~') schein(x + .5, y + .5, 1.6, '#ff7a24'); }); g.globalCompositeOperation = 'source-over'; }
   // Abends: alles einfärben, dann Lichtkegel vor Türen und unter Laternen. In den Höhlen leuchten die Kristalle
   if (tageszeit !== 'tag') {
     g.globalCompositeOperation = 'multiply'; g.fillStyle = TOENUNG[tageszeit]; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'lighter';

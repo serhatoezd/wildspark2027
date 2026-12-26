@@ -1,6 +1,7 @@
 // Kampfplätze passend zum Ort: 'dorf', 'wiese', 'wald', 'bach' oder 'tor', dazu Tag, Abend oder Nacht. Hinten ist die Gegend in ihren echten Farben zu Streifen verwischt, und jeder Spark steht auf einem Stück von dem Boden, auf dem man in der Welt gerade ist.
 const ortFuer = (x, y) => {
   const { id, von } = gebietVon(y);
+  if (gebietVon(y).stil === 'sand') return 'wueste';
   if (['weite', 'see', 'bluete'].includes(id) && y < von + 22) return 'dorf';
   if (von >= HAIN && inselOrt(y).stadt) return 'dorf';
   if (['glut', 'mine', 'stollen'].includes(id)) return 'glut'; if (id === 'kristall') return 'tor';
@@ -11,7 +12,7 @@ const ortFuer = (x, y) => {
   return b >= 3 ? 'wald' : 'wiese';
 };
 // Boden unter den Füßen: Weg, Brücke oder sonst Wiese
-const bodenFuer = (x, y) => gebietVon(y).stil === 'schnee' ? 'schnee' : gebietVon(y).stil === 'glut' && KARTE[y]?.[x] !== '#' ? 'glut' : { '#': 'sand', B: 'holz' }[KARTE[y]?.[x]] || 'gras';
+const bodenFuer = (x, y) => gebietVon(y).stil === 'sand' ? 'sand' : gebietVon(y).stil === 'schnee' ? 'schnee' : gebietVon(y).stil === 'glut' && KARTE[y]?.[x] !== '#' ? 'glut' : { '#': 'sand', B: 'holz' }[KARTE[y]?.[x]] || 'gras';
 const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
 {
   // Streifen von oben nach unten, die vierte Farbe beginnt am Horizont
@@ -23,6 +24,7 @@ const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
     tor: ['#78b8e4', '#b0d8ec', '#f0ecd8', '#d0c4a8', '#98c89c', '#6cc498'],
     schnee: ['#80b0e8', '#b0d0f4', '#f4faff', '#dce8f8', '#c4d8f0', '#a8c4e8'],
   };
+  FARBEN.wueste = ['#7cc4ec', '#bce0e8', '#fcf0c8', '#f0d498', '#e4bc78', '#cc9c5c'];
   FARBEN.glut = ['#f0945c', '#f8c488', '#fce8b8', '#e8b080', '#d09064', '#b87048'];
   // hell, mitte, dunkel, Fläche in der Mitte, Rand oben und unten, Umriss
   const BODEN = {
@@ -46,10 +48,10 @@ const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
     lauf(0, horizont, f.slice(0, 3)); lauf(horizont, Math.max(H, ende), f.slice(3));
     const e = Math.max(.6, o.m * d / 90), teil = (n, x, b) => { const s = st.teile[n] ? st : STIL.gruen, [i, j, a, c] = s.teile[n], krone = n === 'baum' || n === 'tanne' ? .78 : 1, h = b * c / a * krone; q.drawImage(s.bild, i, j, a, c * krone, x - b / 2, horizont - h, b, h); }; // Bäume ohne Stamm, sonst werden die Streifen braun
     q.globalAlpha = zeit === 'nacht' ? .3 : .75;
-    if (art === 'wald') for (let x = 0; x < W + 40; x += 22 * e) teil(z() > .5 ? 'tanne' : 'baum', x, (50 + z() * 26) * e); else if (art === 'dorf') { let i = z() * 3 | 0; for (let x = 10; x < W + 60; x += 92 * e) teil(['zuhause', 'heilhaus', 'labor'][i++ % 3], x, 84 * e); } else if (art !== 'tor') for (let x = z() * 40; x < W + 30; x += (34 + z() * 50) * e) teil('baum', x, (26 + z() * 14) * e);
+    if (art === 'wald') for (let x = 0; x < W + 40; x += 22 * e) teil(z() > .5 ? 'tanne' : 'baum', x, (50 + z() * 26) * e); else if (art === 'dorf') { let i = z() * 3 | 0; for (let x = 10; x < W + 60; x += 92 * e) teil(['zuhause', 'heilhaus', 'labor'][i++ % 3], x, 84 * e); } else if (art !== 'tor') for (let x = z() * 40; x < W + 30; x += (34 + z() * 50) * e) teil(art === 'wueste' ? 'fels' : 'baum', x, (26 + z() * 14) * e);
     if (art === 'tor' || schnee) { q.fillStyle = css(mische(f[0], f[3], .45)); for (let x = 0; x < W + 60; x += 58 * e) { const h = (36 + z() * 30) * e; q.beginPath(); q.moveTo(x - h, horizont); q.lineTo(x, horizont - h); q.lineTo(x + h, horizont); q.fill(); } }
     // Ein Hauch der Bodenfarbe darüber, damit die Streifen klar bleiben
-    if (art !== 'dorf' && art !== 'tor' && art !== 'glut' && !schnee) { q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .45; q.fillStyle = css(toene(rgbVon(art === 'wald' ? '#2c8c5c' : '#4cbc7c'), zeit)); q.fillRect(0, horizont - 24 * e, W, 24 * e); q.globalCompositeOperation = 'source-over'; }
+    if (art !== 'dorf' && art !== 'tor' && art !== 'glut' && art !== 'wueste' && !schnee) { q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .45; q.fillStyle = css(toene(rgbVon(art === 'wald' ? '#2c8c5c' : '#4cbc7c'), zeit)); q.fillRect(0, horizont - 24 * e, W, 24 * e); q.globalCompositeOperation = 'source-over'; }
     q.globalAlpha = 1;
     // Dann alles waagerecht verwischen, jede Zeile ein wenig anders verschoben und heller oder dunkler
     kq.imageSmoothingQuality = 'high'; kq.drawImage(L, 0, 0, S, H); g.imageSmoothingEnabled = true;

@@ -194,9 +194,9 @@ const OSTEN = {
     schilder: [{ x: 25, y: 28, text: ['Osten: Steinbruch und Kristallfeld'] }],
     ecken: [{ x: 28, y: 3, w: 34, h: 22, name: 'Steinbruch', plus: 1 }, { x: 28, y: 28, w: 34, h: 14, name: 'Kristallfeld', plus: 2 }] },
   // Sonnenbucht: Promenade und Leuchtturminsel
-  bucht: { breit: 66, offen: [[2, 27]], meer: 28,
+  bucht: { breit: 66, offen: [[2, 27]], meer: 28, osttor: [9, 2],
     bau({ feld, setz, oval, weg, KH }) {
-      feld(26, 2, 38, 25, '.'); weg([[24, 9], [60, 9]]); weg([[24, 19], [60, 19]]); weg([[38, 9], [38, 26]]); feld(28, 24, 36, 4, '#'); feld(26, 24, 2, 3, '#'); feld(28, 28, 38, KH - 28, '~'); feld(25, 27, 5, 1, '~'); feld(36, 28, 6, 1, '#'); feld(54, 28, 7, 2, '#'); feld(56, 30, 4, 1, '#');
+      feld(26, 2, 38, 25, '.'); weg([[24, 9], [63, 9]]); weg([[24, 19], [60, 19]]); weg([[38, 9], [38, 26]]); feld(28, 24, 36, 4, '#'); feld(26, 24, 2, 3, '#'); feld(28, 28, 38, KH - 28, '~'); feld(25, 27, 5, 1, '~'); feld(36, 28, 6, 1, '#'); feld(54, 28, 7, 2, '#'); feld(56, 30, 4, 1, '#');
       oval(48.5, 34.6, 7, 3.6, '#'); setz('#', [[45, 31], [46, 31], [45, 32], [46, 32]]); feld(41, 12, 8, 1, 'b'); feld(41, 14, 8, 1, 'b'); feld(53, 12, 8, 1, 'b');
       setz('T', [[28, 4], [36, 4], [47, 4], [62, 6], [36, 14], [50, 15], [62, 15], [32, 22], [45, 22], [56, 22], [62, 22]]); setz('S', [[58, 25], [33, 25], [53, 34], [44, 35], [50, 4]]);
     },
@@ -214,7 +214,7 @@ const OSTEN = {
     ],
     dinge: [{ teil: 'stand', x: 49, y: 18, w: 2, h: 1, b: 2.4, text: ['Kalte Limonade mit Minze.'] }, { teil: 'bank', x: 52, y: 18, w: 2, h: 1, b: 1.8, text: ['Eine Bank an der Promenade.'] }, { teil: 'bank', x: 56, y: 18, w: 2, h: 1, b: 1.8, text: ['Eine Bank an der Promenade.'] }, { teil: 'boot', x: 34, y: 31, w: 2, h: 1, b: 2.1, text: ['Ein Ruderboot.'] }, { teil: 'boot', x: 62, y: 33, w: 2, h: 1, b: 2.1, text: ['Ein Fischerboot. Es schaukelt.'] }],
     laternen: [[37, 12], [40, 18], [37, 23], [52, 21], [60, 18], [44, 26]], kisten: [['leuchtturm', 52, 36, 80]],
-    schilder: [{ x: 25, y: 8, text: ['Osten: Promenade und Leuchtturminsel'] }, { x: 48, y: 26, text: ['Steg zur Leuchtturminsel'] }],
+    schilder: [{ x: 25, y: 8, text: ['Osten: Promenade und Leuchtturminsel'] }, { x: 48, y: 26, text: ['Steg zur Leuchtturminsel'] }, { x: 61, y: 11, text: ['Osten: Route 11 in die Wüste', 'Bitte genug Wasser mitnehmen!'] }],
     ecken: [{ x: 28, y: 2, w: 38, h: 26, name: 'Promenade' }, { x: 40, y: 28, w: 18, h: 12, name: 'Leuchtturminsel' }] },
   // Meeressteg: noch mehr Inseln und das Wrack
   meer: { breit: 66, offen: [], meer: 0,
@@ -233,7 +233,7 @@ const OSTEN = {
     ecken: [{ x: 45, y: 29, w: 17, h: 9, name: 'Wrack der Sturmvogel', plus: 1 }, { x: 26, y: 2, w: 40, h: 24, name: 'Vogelinseln', plus: 1 }] },
 };
 // Die Höhlen von innen. M ist Fels
-const HOEHLEN = {
+const HOEHLEN = { // auch die Wüste: Gebiete ohne alten Teil. voll: womit das Gebiet erst mal gefüllt ist
   kristall: { breit: 56, hoch: 38,
     bau({ feld, setz, oval, weg, eis, KH }) {
       weg([[14, KH - 3], [14, 28]], '.'); oval(15, 27, 7, 4, '.'); weg([[20, 26], [30, 26]], '.'); oval(33, 27, 6, 4.6, '.'); oval(12, 14, 8, 5.6, '.'); weg([[12, 18], [12, 24]], '.'); oval(12, 13.6, 4.4, 2.6, '~'); weg([[19, 13], [24, 13]], '.');
@@ -251,5 +251,55 @@ const HOEHLEN = {
     dinge: [{ teil: 'faesser', x: 5, y: 25, w: 2, h: 1, b: 1.9, text: ['Alte Kisten. Darauf steht: „Kuno und Karl“'] }, { teil: 'faesser', x: 45, y: 29, w: 2, h: 1, b: 1.9, text: ['Kisten voller Kristalle.'] }, ...[[9, 24], [40, 25], [48, 28], [34, 15], [40, 14], [45, 8], [50, 11], [20, 25]].map(([x, y]) => ({ teil: 'kristall', x, y, w: 1, h: 1, b: 1.4, text: ['Ein Kristall steckt im Fels.'] }))],
     leute: [{ id: 'karl', bild: 'gregor', name: 'Bergmann Karl', heilt: true, x: 48, y: 8, dir: 'down', text: ['Klopf, klopf, klopf ... Oh! Du hast mich gehört?', 'Ich bin Karl, Kunos Bruder. Ich habe eine Kristallader gefunden und ganz die Zeit vergessen!', 'Sag Hanna, dass ich zum Abendessen komme.'] }],
     kisten: [['stollen', 50, 8, 200], ['ader', 45, 27, 120], ['irrstollen', 8, 10, 120]], schilder: [{ x: 17, y: 27, text: ['Alte Mine', 'Links: Lager. Geradeaus: alte Gänge. Rechts: Kristallader'] }] },
+  // Die Wüste östlich von Sonnenbucht. oase: grüne Flächen [x, y, Halbmesser, Halbmesser]. q ist Treibsand: Er zieht nach unten. U ist ein Loch, das in den Tempel führt
+  wueste: { breit: 78, hoch: 60, voll: '.', oase: [[38, 36.4, 11.5, 6.4], [9, 51, 5, 3.4]],
+    bau({ k, KH, feld, setz, oval, weg }) {
+      feld(0, 58, 78, 2, 'F'); feld(0, 30, 2, 2, 'W'); weg([[2, 30], [54, 30]]); weg([[39, 18], [39, 30]]); weg([[45, 30], [45, 51]]); weg([[45, 41], [53, 41]]); weg([[39, 51], [45, 51]]); weg([[54, 24], [54, 46]]); weg([[54, 23], [73, 23]]); weg([[54, 45], [73, 45]]);
+      oval(38, 36.4, 7.4, 3.2, '~'); oval(9, 51, 2.8, 1.7, '~');
+      // Dünen im Nordwesten: Stufen, von denen man nach unten springt
+      feld(3, 9, 16, 1, 'K'); feld(8, 15, 15, 1, 'K'); feld(3, 21, 15, 1, 'K'); feld(5, 26, 13, 1, 'K');
+      for (const [x, y, a, b] of [[10, 6, 4, 1.8], [18, 12.4, 3.4, 1.6], [8, 18.4, 4, 1.8], [19, 24, 3, 1.8], [8, 36, 4, 2.4], [17, 41, 4, 2.4], [7, 44, 3, 1.8], [19, 52, 3.4, 2.6], [30, 8, 4, 2.4], [44, 14, 5, 2.4], [57, 7, 5, 2.6], [67, 15, 5, 2.6], [32, 17, 3, 1.6], [62, 51, 4.4, 2.4], [70, 54, 3.4, 2]]) oval(x, y, a, b, 'w', '.');
+      // Treibsand: Steine halten auf, dann kann man zur Seite
+      feld(57, 25, 17, 20, 'q'); feld(60, 33, 2, 2, '.'); feld(65, 39, 2, 2, '.');
+      setz('S', [[60, 31], [61, 31], [59, 35], [69, 29], [69, 30], [68, 35], [64, 28], [72, 33], [58, 40], [63, 37], [71, 41], [66, 27], [62, 40]]); setz('U', [[69, 38]]);
+      setz('T', [[29, 33], [28, 36], [29, 39], [33, 41], [43, 41], [47, 34], [48, 32], [5, 49], [13, 49], [5, 53], [12, 53]]);
+      setz('S', [[5, 13], [21, 7], [15, 12], [21, 19], [4, 29], [12, 34], [21, 36], [4, 40], [13, 46], [21, 46], [16, 56], [28, 46], [31, 50], [34, 56], [28, 12], [36, 6], [49, 7], [52, 17], [63, 11], [70, 8], [60, 18], [50, 46], [51, 53], [57, 49], [66, 49], [73, 50], [66, 56], [58, 56], [49, 25], [25, 24]]);
+      for (let y = 2; y < KH - 2; y++) for (let x = 2; x < 76; x++) if (k[y][x] === '.' && zufallFeld(x + 40, y) > .94) k[y][x] = '*';
+    },
+    felsen: [['h', 0, 77, 1], ['v', 0, 2, 28], ['v', 0, 33, 57], ['v', 76, 2, 57], ['h', 0, 77, 59], ['h', 26, 38, 21], ['h', 41, 52, 21], ['h', 26, 35, 45], ['v', 24, 3, 19], ['h', 47, 53, 48]],
+    haeuser: [
+      { id: 'wuestenhaus', name: 'Heilhaus', teil: 'heilhaus', heil: true, x: 27, y: 26, w: 5, h: 4, text: ['Das Heilhaus von Sandrose. Drinnen ist es angenehm kühl.'] },
+      { id: 'karawane', name: 'Karawanenhaus', teil: 'strohhaus', x: 34, y: 26, w: 5, h: 4, text: ['Das Karawanenhaus. Hier ruhen sich Reisende aus.'] },
+      { id: 'sandball', name: 'Sandballstube', teil: 'ballladen', laden: true, x: 47, y: 25, w: 6, h: 5, text: ['Die Sandballstube von Sandrose.'] },
+      { id: 'teppichhaus', name: 'Teppichhaus', teil: 'strohhaus', x: 48, y: 37, w: 5, h: 4, text: ['Das Teppichhaus. Auf jedem Teppich ist ein anderer Spark zu sehen.'] },
+      { id: 'tempel', hinein: true, teil: 'mine', x: 36, y: 46, w: 6, h: 5, text: ['Der Sonnentempel.'] },
+    ],
+    leute: [
+      { id: 'safiya', bild: 'zara', name: 'Safiya', x: 33, y: 32, dir: 'down', text: ['Willkommen in Sandrose, der Stadt an der Oase!', 'Im Norden tobt immer ein Sandsturm. Dort sind die wilden Sparks besonders stark.'] },
+      { id: 'idris', bild: 'gregor', name: 'Idris', x: 56, y: 24, dir: 'down', text: ['Vorsicht, Treibsand! Er zieht dich immer nach unten.', 'Vor einem Stein bleibst du stehen. Dann kannst du zur Seite gehen.', 'Einmal bin ich in ein Loch gefallen. Du glaubst nicht, wo ich gelandet bin!'] },
+      { id: 'noor', bild: 'mila', name: 'Noor', x: 31, y: 41, dir: 'up', text: ['Das Wasser der Oase kommt tief aus der Erde.', 'Meine Oma sagt, unter dem Sand liegt eine ganze Stadt.'] },
+      { id: 'tarik', bild: 'bruno', name: 'Tarik', x: 6, y: 32, dir: 'up', text: ['Puh, so viel Sand! Folge dem festen Weg nach Osten, dann kommst du nach Sandrose.', 'Von den Dünen im Norden kannst du herunterspringen. Ganz oben steht eine alte Kiste.'] },
+    ],
+    dinge: [{ teil: 'stand', x: 41, y: 29, w: 2, h: 1, b: 2.4, text: ['Datteln, Feigen und kühler Tee.'] }, { teil: 'bank', x: 36, y: 32, w: 2, h: 1, b: 1.8, text: ['Eine Bank mit Blick auf die Oase.'] }, { teil: 'faesser', x: 53, y: 39, w: 2, h: 1, b: 1.9, text: ['Kisten voller bunter Teppiche.'] },
+      ...[[34, 5], [47, 5], [55, 12], [63, 5], [71, 18], [61, 54], [73, 47], [15, 36], [6, 24]].map(([x, y]) => ({ teil: 'fels', x, y, w: 2, h: 1, b: 1.8, text: ['Ein großer Stein, vom Wind ganz glatt geschliffen.'] }))],
+    laternen: [[26, 29], [43, 29], [42, 32], [47, 42], [43, 50], [38, 24]], schilf: [[31, 34], [44, 38], [36, 39], [11, 50]],
+    kisten: [['duene', 5, 4, 120], ['sturm', 72, 4, 200], ['sandinsel', 61, 33, 160], ['felsental', 73, 56, 160], ['quelle', 4, 51, 100]],
+    schilder: [{ x: 5, y: 29, text: ['Route 11: Dünenweg', 'Osten: Sandrose, die Stadt an der Oase', 'Westen: zurück nach Sonnenbucht'] }, { x: 41, y: 23, text: ['Norden: Sturmwüste. Augen zu und durch!'] }, { x: 56, y: 22, text: ['Osten: Treibsand', 'Betreten auf eigene Gefahr!'] }, { x: 47, y: 50, text: ['Westen: Sonnentempel'] }],
+    ecken: [{ x: 25, y: 2, w: 53, h: 19, name: 'Sturmwüste', plus: 2, sturm: true }, { x: 55, y: 22, w: 23, h: 25, name: 'Treibsand' }, { x: 50, y: 47, w: 28, h: 12, name: 'Felsental', plus: 2 }, { x: 0, y: 22, w: 24, h: 22, name: 'Dünenweg', route: 11 }, { x: 24, y: 44, w: 26, h: 15, name: 'Vor dem Sonnentempel' }] },
+  // Der Sonnentempel: Die Platten 1 bis 9 bringen einen in andere Räume (WEGE.tempel)
+  tempel: { breit: 56, hoch: 40,
+    bau({ KH, feld, setz, oval, weg }) {
+      weg([[14, KH - 3], [14, 30]], '.'); feld(8, 25, 14, 8, '.'); setz('S', [[10, 27], [19, 27], [10, 30], [19, 30]]); weg([[21, 28], [28, 28]], '.'); feld(28, 25, 9, 7, '.');
+      setz('1', [[29, 26]]); setz('2', [[32, 26]]); setz('3', [[35, 26]]);
+      feld(5, 13, 10, 7, '.'); setz('4', [[6, 14]]); setz('5', [[13, 14]]); setz('S', [[9, 16], [10, 16]]);
+      feld(21, 13, 10, 7, '.'); setz('6', [[22, 14]]); setz('7', [[29, 14]]); setz('S', [[25, 14], [26, 18]]);
+      feld(5, 4, 8, 5, '.'); setz('8', [[6, 5]]);
+      oval(43, 11, 8.6, 6.4, '.'); setz('9', [[43, 16]]); setz('S', [[38, 10], [48, 10], [38, 13], [48, 13]]);
+      feld(43, 27, 9, 7, '.'); setz('0', [[50, 32]]);
+      feld(14, KH - 2, 2, 2, 'A');
+    },
+    dinge: [...[[9, 25], [20, 25], [28, 31], [36, 31], [5, 19], [14, 19], [21, 19], [30, 19], [12, 8], [40, 7], [46, 7], [37, 11], [49, 11], [43, 27], [51, 27]].map(([x, y]) => ({ teil: 'laterne2', x, y, w: 1, h: 1, b: .8, text: ['Eine Lampe. Wer hat sie wohl angezündet?'] }))],
+    leute: [{ id: 'amina', bild: 'amira', name: 'Forscherin Amina', heilt: true, x: 17, y: 26, dir: 'down', text: ['Unglaublich, oder? Dieser Tempel ist uralt!', 'Die leuchtenden Platten bringen dich in andere Räume. Aber nicht jede ist die richtige.', 'Ruht euch erst mal aus.'] }],
+    kisten: [['tempelraum', 9, 5, 160], ['sonne', 43, 8, 300], ['kammer', 47, 28, 240]], schilder: [{ x: 13, y: 31, text: ['Sonnentempel', 'An der Wand steht: „Zweimal die Sonne von rechts, dann öffnet sich ihr Saal.“'] }] },
 };
 if (typeof module !== 'undefined') module.exports = { OSTEN, HOEHLEN, EIS, werkzeug, zufallFeld };

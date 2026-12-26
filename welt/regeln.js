@@ -85,7 +85,7 @@ const kaempfer = (m, lvl, kp, attacken) => frisch({ id: m.id, name: m.name, el: 
 const schwaecher = (a, f, trifft) => ({ ...a, staerke: Math.round(a.staerke * f), trifft: a.sicher ? 100 : trifft });
 // Erst die Stufe auslosen, dann einen Spark daraus. Wer nur in diesem Gebiet lebt, kommt dort dreimal so oft wie die anderen.
 // Ab welcher Reihe welches Gebiet beginnt und welches Level die wilden Sparks dort mindestens haben, von hinten nach vorn
-const ZONEN = [[552, 'stollen', 18], [514, 'kristall', 14], [470, 'meer', 19], [430, 'bucht', 19], [386, 'mine', 16], [334, 'glut', 14], [282, 'quell', 13], [236, 'hain', 11], [184, 'bluete', 9], [134, 'see', 10], [82, 'weite', 8], [44, 'schnee', 12], [9, 'gruen', 3], [0, 'gruen', 6]], zone = y => ZONEN.find(z => y >= z[0]);
+const ZONEN = [[650, 'tempel', 22], [590, 'wueste', 20], [552, 'stollen', 18], [514, 'kristall', 14], [470, 'meer', 19], [430, 'bucht', 19], [386, 'mine', 16], [334, 'glut', 14], [282, 'quell', 13], [236, 'hain', 11], [184, 'bluete', 9], [134, 'see', 10], [82, 'weite', 8], [44, 'schnee', 12], [9, 'gruen', 3], [0, 'gruen', 6]], zone = y => ZONEN.find(z => y >= z[0]);
 const gebietBei = y => zone(y)[1];
 const wilderFund = (z, y = 16) => { let n = z(); const s = Object.values(STUFEN).find(s => (n -= s.anteil) < 0) || STUFEN.besonders; const l = s.sparks.map(id => WILDE.find(w => w.id === id)).filter(w => !w.ort || w.ort === gebietBei(y)).flatMap(w => w.ort ? [w, w, w] : [w]); return l[Math.floor(z() * l.length)]; };
 // Im ersten Gebiet greifen wilde Sparks schwächer an, weil dort jeder dritte dem eigenen Starter überlegen ist.
