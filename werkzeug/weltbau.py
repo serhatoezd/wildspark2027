@@ -87,9 +87,6 @@ a=nimm(A1,0,1,114,24);haus('labor',a,.6);yy,xx=np.mgrid[:a.shape[0],:a.shape[1]]
 haus('strohhaus',nimm(A1,1,0,104,24),.6);haus('fischerhaus',nimm(A1,1,1,104,24),.6)
 for i,n in((0,'heil'),(1,'ball')):
     a=nimm(A2,0,i,102,24);h,wi_=a.shape[:2];yy,xx=np.mgrid[:h,:wi_];e=((xx-wi_/2+.5)/14)**2+((yy-h*.62)/13)**2<1;haus(n,a,.66,extra=e&(a[...,3]>0))
-# kein gelber Ring ums Kreuz
-a=T['heil'];c=a.astype(int);yy,xx=np.mgrid[:a.shape[0],:a.shape[1]];ring=((xx-a.shape[1]/2+.5)/17)**2+((yy-a.shape[0]*.62)/16)**2<1
-a[ring&(c[...,3]>0)&(c[...,1]>40)&(c[...,1]-c[...,2]>10),:3]=[140,16,22]
 T['heilhaus']=T['heil'];haus('muehle',nimm(A2,0,2,88,24),.7)
 a=nimm(A2,0,3,42,24);T['leuchtturm']=a;o=np.zeros_like(a);m=(a[...,0]>210)&(a[...,1]>170)&(a[...,2]<190);o[m]=a[m];T['leuchtturm~']=o
 for i,n in enumerate(('brunnen','laterne2','stand','tor','boot','anker')):T[n]=nimm(A3,0,i,w(n),18)
