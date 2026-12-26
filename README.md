@@ -3,7 +3,7 @@
 Monster-Abenteuer für den Browser (im Aufbau): eine Insel als Rundweg mit acht Städten und elf Routen: Dorf Lichtenau, Goldhain, Perlhafen, Blütental, Winterquell, Glutstein, Sonnenbucht und Sandrose in der Wüste, dazu Kristallhöhle, Blumenhain, Alte Mine und Muschelinsel. Kristallhöhle, Alte Mine und Sonnentempel kann man betreten, überall gibt es versteckte Schatzkisten.
 
 - **Spielen:** https://serhatoezd.github.io/wildspark2027/welt/
-- **Testmodus:** https://serhatoezd.github.io/wildspark2027/welt/#test (alle Sparks, Start vor dem Waldtor, speichert nichts). Direkt vor dem Sonnentempel startet https://serhatoezd.github.io/wildspark2027/welt/#tempel
+- **Testmodus:** https://serhatoezd.github.io/wildspark2027/welt/#test (alle Sparks, Start vor dem Waldtor, speichert nichts). Direkt vor dem Sonnentempel startet https://serhatoezd.github.io/wildspark2027/welt/#tempel, im Sonnensaal https://serhatoezd.github.io/wildspark2027/welt/#sonnensaal
 - **Tests:** `node --test`
 - `welt/karte.js` Karte, Leute und Texte, `welt/osten.js` der östliche Teil aller Gebiete und die beiden Höhlen, `welt/malen.js` Landschaft aus Pixelbildern und Tageszeit, `welt/figuren.js` Personen, `welt/weltkarte.js` Weltkarte mit der gemalten Insel, `welt/partner.js` Spark, der mitläuft, `welt/regeln.js` Kampfregeln, `welt/kampf.js` Kampfbildschirm, `welt/szenen.js` Kampfplätze (Farbstreifen mit runden Plattformen), `welt/effekte.js` Animationen der Attacken, `welt/welt.js` Ablauf
 - Steuerung: Pfeiltasten oder WASD, Umschalt zum Rennen, Leertaste zum Reden, am Handy antippen, irgendwo ziehen oder Steuerkreuz

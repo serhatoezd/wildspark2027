@@ -2,8 +2,8 @@
 bilderBereit.then(() => {
   let zeit = 0;
   const $ = s => document.querySelector(s), cv = $('#welt'), g = cv.getContext('2d'), oben = $('#oben'), go = oben.getContext('2d'), SPEICHER = 'wildspark-welt';
-  // Testmodus (Adresse mit #test): alle Sparks und alle Entwicklungen sind im Team, man startet vor dem Waldtor, mit #tempel vor dem Sonnentempel. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
-  const istTest = () => ['#test', '#tempel'].find(h => h === location.hash), test = istTest(); addEventListener('hashchange', () => { if (istTest() !== test) location.reload(); });
+  // Testmodus (Adresse mit #test): alle Sparks und alle Entwicklungen sind im Team, man startet vor dem Waldtor, mit #tempel vor dem Sonnentempel, mit #sonnensaal mitten darin. Gespeichert wird nichts, der echte Spielstand bleibt unberührt.
+  const istTest = () => ['#test', '#tempel', '#sonnensaal'].find(h => h === location.hash), test = istTest(); addEventListener('hashchange', () => { if (istTest() !== test) location.reload(); });
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   setzePartner(ich.partner);
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
@@ -12,8 +12,8 @@ bilderBereit.then(() => {
   function testStand(s) {
     const partner = STARTER.some(x => x.id === s.partner) ? s.partner : STARTER[0].id, reihe = [partner, ...STARTER.map(x => x.id).filter(id => id !== partner)];
     const team = reihe.flatMap(id => [id, ...(FORMEN[id] || []).filter(Boolean).map(f => f.id)]); // jede Entwicklung als eigener Spark
-    const lvl = test === '#tempel' ? 22 : 15, ort = test === '#tempel' ? { ...WEGE.tempel.A, dir: 'up', gesehen: ['wueste'] } : { x: 20, y: 3, dir: 'up' };
-    return { ...ort, partner, folgt: team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl, ep: epBis(lvl) - 1, kp: 999 }])) };
+    const lvl = test === '#test' ? 15 : 22, ort = { '#test': { x: 20, y: 3 }, '#tempel': { ...WEGE.tempel.A, gesehen: ['wueste'] }, '#sonnensaal': { x: 43, y: TEMPEL + 13, gesehen: ['wueste', 'tempel'] } }[test];
+    return { ...ort, dir: 'up', partner, folgt: team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl, ep: epBis(lvl) - 1, kp: 999 }])) };
   }
   function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
   function ladeEcht() { try { const s = neueNamen(JSON.parse(localStorage.getItem(SPEICHER))); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, stand: s.stand, gewesen: s.gewesen, gesehen: s.gesehen, heim: s.heim, team: s.team, baelle: s.baelle ?? s.glaeser, funde: s.funde }; } catch {} return {}; }
