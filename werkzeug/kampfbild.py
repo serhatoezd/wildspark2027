@@ -12,7 +12,7 @@ def bau(ids):
     S,ox=raster((np.abs(np.diff(a,axis=1)).sum(2)*v[:,1:]).sum(0).astype(float),1);_,oy=raster((np.abs(np.diff(a,axis=0)).sum(2)*v[1:]).sum(1).astype(float),0)
     l,k=nd.label(v,np.ones((3,3)));g=nd.sum(v,l,range(1,k+1));top=sorted(np.argsort(g)[-3:]+1,key=lambda i:np.where(l==i)[1].min());h,w=int((a.shape[0]-oy)/S),int((a.shape[1]-ox)/S)
     for i,n in zip(top,ids):
-        if n=='oraclyre':continue  # von Hand nachgebessert: Flügel neben dem Kopf
+        if n=='oraclyre':continue  # von Hand nachgebessert: eigenes Blatt oraclyre-neu.png, Flügel schmaler und länger
         m=l==i;ys,xs=np.where(m);gross=np.dstack([a,m*255]).astype('uint8')[ys.min():ys.max()+1,xs.min():xs.max()+1];Image.fromarray(gross).save(f'welt/bilder/{n}-hinten.webp',quality=90)
         o=np.zeros((h,w,4),'uint8')
         for y in range(h):
