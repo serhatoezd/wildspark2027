@@ -131,7 +131,7 @@
   // lage: { team, stand, baelle, x, y } wird im Kampf verändert, bei Trainern dazu trainer: { name, team: [[id, level], ...] }. Ergebnis: 'sieg', 'gefangen', 'flucht' oder 'niederlage'
   globalThis.kaempfe = async lage => {
     const { team, stand, trainer: t } = lage, reserve = t ? t.team.map(([id, l]) => trainerMonster(id, l)) : [], ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild'), drin = new Map();
-    let ich, s, st, w = t ? reserve.shift() : wildesMonster(lage.y, z); gegner = t ? `${t.name}s ` : 'Der wilde ';
+    let ich, s, st, w = t ? reserve.shift() : wildesMonster(lage.y, z, eckeVon(lage.x, lage.y)?.plus); gegner = t ? `${t.name}s ` : 'Der wilde ';
     const hole = id => { if (ich) frisch(ich); st = stand[id]; s = artVon(id, st); ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]); drin.set(id, ich); ich.platz = id; ei.src = vonHinten(s.id); if (platz) { platz.ich = s.id; platz.ichWeg = false; } ei.alt = s.name; ei.className = ''; ei.style.opacity = ''; ti.className = 'tafel ' + s.el; };
     const merke = () => { st.kp = ich.kp; };
     zeige = () => { maleMarken(ti, ich); maleMarken(tw, w); ei.classList.toggle('unter', ich.unter); ew.classList.toggle('unter', w.unter); w.ruf = w.name === ich.name ? `Gegner ${w.name}` : ''; balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); tw.querySelector('.rest').innerHTML = t ? t.team.map((_, i) => `<i class="${i < t.team.length - reserve.length - 1 ? 'aus' : ''}"></i>`).join('') : ''; };

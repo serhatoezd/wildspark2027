@@ -42,6 +42,8 @@ function baueGlutBilder(t, s, fl) {
   farbe(0, t.height, hw, hh, (r, a, b) => { const l = r * .3 + a * .59 + b * .11, v = Math.max(r, a, b); return v - Math.min(r, a, b) > 70 ? [l * .3 + 8, l * .2 + 6, l * .2 + 12] : [l * .74 + 14, l * .5 + 12, l * .38 + 14]; });
   const neu = new Uint8ClampedArray(fl), alt = [[115, 222, 173], [239, 214, 148], [99, 172, 236]], ziel = [[206, 142, 98], [240, 206, 150], [244, 116, 44]];
   for (let i = 0; i < neu.length; i += 4) { const k = Math.min(2, (i / 4 % 288) / 96 | 0); for (let j = 0; j < 3; j++) neu[i + j] = fl[i + j] * ziel[k][j] / alt[k][j]; }
+  // Goldenes Korn: das hohe Gras in Gelb
+  { const [x, y, w, h] = PIXELTEILE.gruen.gras, q = STIL.gruen.korn = document.createElement('canvas'); q.width = w; q.height = h; const u = q.getContext('2d'); u.drawImage(t, x, y, w, h, 0, 0, w, h); const b = u.getImageData(0, 0, w, h), d = b.data; for (let i = 0; i < d.length; i += 4) { const l = d[i + 1]; [d[i], d[i + 1], d[i + 2]] = [Math.min(255, l * .95 + 62), Math.min(240, l * .86 + 26), l * .3 + 14]; } u.putImageData(b, 0, 0); }
   Object.assign(STIL.glut, { bild: c, boden: STIL.gruen.boden, flaeche: neu, teile: { ...PIXELTEILE.gruen, mine: [0, t.height, hw, hh] } });
 }
 // Ein Teil in Originalgröße. licht: abends mit leuchtenden Fenstern
@@ -69,12 +71,14 @@ const zufallBei = (x, y) => { const s = Math.sin(x * 91.7 + y * 47.3) * 9871.3; 
 const rgbVon = f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16));
 // Bäume stehen ordentlich in Reihen: Wo zwei Baumfelder nebeneinander liegen, steht ein großer Baum. Lücken füllen junge Bäume.
 function baeumeVon(von, bis) {
+  const KW = KARTE[von].length;
   const T = (x, y) => y >= von && y < bis && (x < 0 || x >= KW || KARTE[y][x] === 'T'), L = [], da = new Set(), paar = (x, y) => T(x, y) && T(x + 1, y), reihe = y => (y - von) % 2 === 1;
   for (let y = von; y < bis; y++) for (let x = -1; x < KW; x += 2) if (paar(x, y) && (reihe(y) || !paar(x, y + 1))) { L.push({ x: x + 1, y }); for (const a of [x, x + 1]) for (const b of [y, y - 1]) da.add(a + ',' + b); }
   for (let y = von; y < bis; y++) for (let x = 0; x < KW; x++) if (T(x, y) && !da.has(x + ',' + y) && !(!reihe(y) && T(x, y + 1) && !da.has(x + ',' + (y + 1)))) { const frei = ![-1, 1].some(a => T(x + a, y)) && ![-1, 1].some(b => T(x, y + b)); L.push({ x: x + .5, y, klein: !frei }); }
   return L;
 }
 function maleBoden({ id, stil, von, bis }) {
+  const KW = KARTE[von].length;
   const st = STIL[stil], KH = bis - von, B = KW * FELD, H = KH * FELD, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = B; c.height = H;
   const karte = (x, y) => KARTE[Math.max(von, Math.min(bis - 1, y))][Math.max(0, Math.min(KW - 1, x))], z = rnd(5), N = Float32Array.from({ length: 4096 }, z), n = (x, y) => N[((y & 63) << 6) | (x & 63)], FL = st.flaeche;
   // Weiches Rauschen für wellige Wegränder
@@ -101,12 +105,14 @@ function maleBoden({ id, stil, von, bis }) {
   g.putImageData(bild, 0, 0);
   const r = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, feld = (x, y) => karte(x, y + von), jedes = fn => { for (let y = 0; y < KH; y++) for (let x = 0; x < KW; x++) fn(x, y, feld(x, y)); };
   const teil = (n, x, y, sp) => { const [a, b, w, h] = (st.teile[n] || STIL.gruen.teile[n]); g.save(); g.translate(Math.round(x), Math.round(y - h)); if (sp) g.scale(-1, 1); g.drawImage(st.teile[n] ? st.bild : STIL.gruen.bild, a, b, w, h, -(w >> 1), 0, w, h); g.restore(); };
+  const pilze = [];
   jedes((x, y, k) => {
     const a = x * FELD, b = y * FELD, q = zufallBei(x + 2, y + von);
     // hohes Gras, kleine Grasbüschel, Fußspuren
-    if (k === 'w') {
-      teil('gras', a + 8, b + 16); const R = st.grasRand; // ausgefranster Rand mit dunkler Kante
-      for (let i = 0; i < 16; i++) { const e = n(a + i >> 1, b) > .5 ? 1 : 0; if (feld(x, y - 1) !== 'w') { r(a + i, b, 1, 1 + e, st.wiese[0]); r(a + i, b + 1 + e, 1, 1, R[0]); } if (feld(x, y + 1) !== 'w') r(a + i, b + 15 - e, 1, 1 + e, R[1]); if (feld(x - 1, y) !== 'w') { r(a, b + i, e, 1, st.wiese[0]); r(a + e, b + i, 1, 1, R[1]); } if (feld(x + 1, y) !== 'w') { r(a + 16 - e, b + i, e, 1, st.wiese[0]); r(a + 15 - e, b + i, 1, 1, R[1]); } }
+    if (k === 'P' || k === 'Q') { g.fillStyle = '#ffffff50'; for (let j = -7; j < 7; j++) { const w = Math.round(13 * Math.sqrt(1 - (j / 7.5) ** 2)); g.fillRect(a + 8 - w, b + 9 + j, w * 2, 1); } for (let i = 0; i < 8; i++) { const v = i / 8 * 6.283; pilze.push([a + 8 + Math.cos(v) * 25, b + 16 + Math.sin(v) * 17]); } }
+    if (k === 'w' || k === 'k') {
+      if (k === 'k') g.drawImage(STIL.gruen.korn, a, b); else teil('gras', a + 8, b + 16); const R = k === 'k' ? ['#fff0a8', '#a8742c'] : st.grasRand; // ausgefranster Rand mit dunkler Kante
+      for (let i = 0; i < 16; i++) { const e = n(a + i >> 1, b) > .5 ? 1 : 0; if (feld(x, y - 1) !== k) { r(a + i, b, 1, 1 + e, st.wiese[0]); r(a + i, b + 1 + e, 1, 1, R[0]); } if (feld(x, y + 1) !== k) r(a + i, b + 15 - e, 1, 1 + e, R[1]); if (feld(x - 1, y) !== k) { r(a, b + i, e, 1, st.wiese[0]); r(a + e, b + i, 1, 1, R[1]); } if (feld(x + 1, y) !== k) { r(a + 16 - e, b + i, e, 1, st.wiese[0]); r(a + 15 - e, b + i, 1, 1, R[1]); } }
     }
     if (k === '.' && q > .82 && !FL) for (const [u, v] of [[2, 5], [7, 8], [10, 4]]) { r(a + u, b + v, 1, 2, st.halm); r(a + u + 1, b + v + 1, 1, 2, st.halm); r(a + u + 3, b + v, 1, 2, st.halm); }
     if (k === '#' && q > .86 && !FL) for (const [u, v] of [[3, 5], [8, 8]]) { r(a + u, b + v, 4, 3, st.weg[3]); r(a + u + 1, b + v, 2, 1, st.weg[2]); r(a + u + 1, b + v + 1, 2, 1, st.weg[1]); }
@@ -114,6 +120,7 @@ function maleBoden({ id, stil, von, bis }) {
     if (k === '*' && FL) { if (q > .7 && stil !== 'schnee') teil(q > .92 ? 'rot' : q > .81 ? 'gelb' : 'weiss', a + 8, b + 15); else teil('halm', a + 8, b + 12); }
     else if (k === '*') { const sp = (x + y) % 2; teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 5, b + 11, sp); teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 12, b + 15, sp); }
   });
+  for (const [x, y] of pilze.sort((p, q) => p[1] - q[1])) teil('pilze', x, y);
   if (stil === 'gruen') jedes((x, y, k) => { if (k === '~' && feld(x + 1, y) === '~' && feld(x, y - 1) === '~' && y > 0 && x > 0 && x < KW - 1 && !['bucht', 'meer'].includes(id) && zufallBei(x + 3, y + von) > .8) teil('rose', (x + .6) * FELD, (y + .8) * FELD, x % 2); });
   // Kanten: Erdwand mit Grasrand, von der man nach unten springt
   jedes((x, y, k) => {
@@ -129,7 +136,7 @@ function maleBoden({ id, stil, von, bis }) {
     else { const X = a * FELD, E = (b0 + 1) * FELD, Y = (c0 + 1) * FELD - h; r(X, Y + h, E - X, 3, st.schatten); for (let x = X; x < E; x += w) g.drawImage(st.bild, q, p, Math.min(w, E - x), h, x, Y, Math.min(w, E - x), h); r(X - (a > 3 ? 1 : 0), Y + 4, 1, h - 5, '#2e2028'); r(E, Y + 4, 1, h - 5, '#2e2028'); }
   }
   // Brücken aus Brettern
-  for (const [x0, y0, b, h] of { gruen: [[12, 8.8, 2, 2.4]], weite: [[6, 34.8, 2, 2.4]], see: [[5, 11.8, 2, 5.2]], bucht: [[14, 27.8, 2, 9.4]], meer: [[14, 3.8, 2, 4.4], [7, 11.8, 2, 4.4], [21, 25.8, 2, 3.4], [14, 33.8, 2, 3.4]] }[id] || []) {
+  for (const [x0, y0, b, h] of { gruen: [[12, 8.8, 2, 2.4]], weite: [[6, 34.8, 2, 2.4], [46, 30.8, 2, 4.4], [46, 38.8, 2, 4.4]], see: [[5, 11.8, 2, 5.2]], bucht: [[14, 27.8, 2, 9.4]], meer: [[14, 3.8, 2, 4.4], [7, 11.8, 2, 4.4], [21, 25.8, 2, 3.4], [14, 33.8, 2, 3.4]] }[id] || []) {
     const a = x0 * FELD, o = Math.round(y0 * FELD), w = b * FELD, t = Math.round(h * FELD); r(a - 1, o + 3, w + 4, t, '#1c4a8060');
     for (let y = 0; y < t; y += 4) { r(a, o + y, w, 4, (y / 4) % 2 ? '#a87a52' : '#b4865c'); r(a, o + y + 3, w, 1, '#6e4a30'); }
     for (const x of [a - 2, a + w - 1]) { r(x, o - 3, 3, t + 2, '#4e3424'); r(x, o - 3, 2, t + 1, '#8a6040'); for (const y of [o - 4, o + (t >> 1) - 3, o + t - 5]) { r(x - 1, y - 3, 5, 8, '#38261c'); r(x, y - 2, 3, 6, '#8a6040'); r(x, y - 2, 3, 2, '#c49a70'); } }

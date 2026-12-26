@@ -91,7 +91,7 @@ const wilderFund = (z, y = 16) => { let n = z(); const s = Object.values(STUFEN)
 // Im ersten Gebiet greifen wilde Sparks schwächer an, weil dort jeder dritte dem eigenen Starter überlegen ist.
 // Niedrigstes Level der wilden Sparks an dieser Stelle, dazu kommen 0 bis 2
 const wildLevel = y => zone(y)[2];
-const wildesMonster = (y, z) => { const m = wilderFund(z, y), lvl = wildLevel(y) + Math.floor(z() * 3); const a = ATTACKEN[m.id], f = gebietBei(y) === 'gruen' ? .86 : 1; return kaempfer(m, lvl, null, [schwaecher(a[0], .74 * f, 95), schwaecher(a[1], .7 * f, 90)]); };
+const wildesMonster = (y, z, plus = 0) => { const m = wilderFund(z, y), lvl = wildLevel(y) + plus + Math.floor(z() * 3); const a = ATTACKEN[m.id], f = gebietBei(y) === 'gruen' ? .86 : 1; return kaempfer(m, lvl, null, [schwaecher(a[0], .74 * f, 95), schwaecher(a[1], .7 * f, 90)]); };
 // Ein Monster im Team eines Trainers: etwas stärkere Attacken als wilde, dazu der große ★-Angriff
 const trainerMonster = (id, lvl) => { const m = artVon(id), a = ATTACKEN[id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .92, 97), schwaecher(a[1], .9, 95), schwaecher(a[2], .8, a[2].trifft)]); };
 const ruf = k => k.ruf || k.name;

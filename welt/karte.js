@@ -1,8 +1,8 @@
 // Karte aller Gebiete, ohne Anzeige. Läuft im Browser und in Node (Tests).
 // Die Gebiete liegen in KARTE untereinander. Zu Fuß sind sie getrennt, durch die Tore geht es weiter: Tal, Flüsterwald mit Goldhain, Uferweg mit Perlhafen, Frostgipfel, Honigwiese mit Blütental (zweigt im Flüsterwald nach Westen ab), Blumenhain, Winterquell, Glutstein, Alte Mine, Sonnenbucht, Muschelinsel. Vom Meer geht es zurück ins Dorf: Die Insel ist ein Rundweg.
 const KW = 30, KH = 514;
-// tor: linkes Feld des Tors ganz oben, stil: Bilder und Farben, wald: ab welcher Reihe Waldbäume stehen (sonst 23)
-const GEBIETE = [{ id: 'gruen', stil: 'gruen', von: 0, bis: 44, tor: 20 }, { id: 'schnee', stil: 'schnee', von: 44, bis: 82 }, { id: 'weite', stil: 'gruen', von: 82, bis: 134, tor: 14 }, { id: 'see', stil: 'gruen', von: 134, bis: 184, tor: 14 }, { id: 'bluete', stil: 'gruen', von: 184, bis: 236 },
+// tor: linkes Feld des Tors ganz oben, stil: Bilder und Farben, breit: Breite, wenn es mehr als KW Felder sind, wald: ab welcher Reihe Waldbäume stehen (sonst 23)
+const GEBIETE = [{ id: 'gruen', stil: 'gruen', von: 0, bis: 44, tor: 20 }, { id: 'schnee', stil: 'schnee', von: 44, bis: 82 }, { id: 'weite', stil: 'gruen', von: 82, bis: 134, tor: 14, breit: 72 }, { id: 'see', stil: 'gruen', von: 134, bis: 184, tor: 14 }, { id: 'bluete', stil: 'gruen', von: 184, bis: 236 },
   { id: 'hain', stil: 'gruen', von: 236, bis: 282, tor: 14, wald: 0 }, { id: 'quell', stil: 'schnee', von: 282, bis: 334, tor: 14 }, { id: 'glut', stil: 'glut', von: 334, bis: 386 }, { id: 'mine', stil: 'glut', von: 386, bis: 430 }, { id: 'bucht', stil: 'gruen', von: 430, bis: 470 }, { id: 'meer', stil: 'gruen', von: 470, bis: 514 }], NORD = GEBIETE[1].von, WEITE = GEBIETE[2].von, SEE = GEBIETE[3].von, BLUETE = GEBIETE[4].von, [HAIN, QUELL, GLUT, MINE, BUCHT, MEER] = GEBIETE.slice(5).map(g => g.von);
 const gebietVon = y => GEBIETE.find(g => y < g.bis);
 const HAEUSER = [
@@ -15,6 +15,9 @@ const HAEUSER = [
   { id: 'strohhaus', name: 'Kuchenhaus', teil: 'strohhaus', x: 5, y: WEITE + 6, w: 5, h: 4, text: ['Aus dem Fenster duftet es nach Apfelkuchen.', 'Jemand ruft: „Einen Moment, der Kuchen ist noch heiß!“'] },
   { id: 'muehle', name: 'Mühlenbäckerei', teil: 'muehle', x: 19, y: WEITE + 6, w: 5, h: 4, text: ['Die Mühlenbäckerei von Goldhain. Es riecht nach warmem Brot.', 'An der Tür hängt ein Zettel: „Bin draußen am Marktstand. Korbin“'] },
   { id: 'werkstatt', name: 'Sparkball-Werkstatt', teil: 'ballwerkstatt', laden: true, x: 4, y: WEITE + 16, w: 6, h: 5, text: ['Die Sparkball-Werkstatt von Goldhain.', 'Drinnen rattern Maschinen. Hier werden die Sparkbälle gebaut.'] },
+  { id: 'bauernhof', name: 'Kornhof', teil: 'strohhaus', x: 33, y: WEITE + 17, w: 5, h: 4, text: ['Der Kornhof. Von hier kommt das goldene Korn.', 'An der Tür steht: „Wer im Labyrinth steckt: einfach laut rufen!“'] },
+  { id: 'museum', name: 'Museum', teil: 'labor', x: 52, y: WEITE + 16, w: 6, h: 5, text: ['Das Museum von Goldhain. Im Schaufenster liegt ein alter Stein mit Schriftzeichen.', 'Darunter steht: „Fundort unbekannt. Irgendwo im tiefen Wald.“'] },
+  { id: 'gasthaus', name: 'Gasthaus', teil: 'zuhause', x: 61, y: WEITE + 17, w: 5, h: 4, text: ['Das Gasthaus „Zum müden Wanderer“. Es riecht nach Suppe.'] },
   { id: 'stadthaus', name: 'Heilhaus', teil: 'heilhaus', heil: true, x: 19, y: WEITE + 17, w: 5, h: 4, text: ['Das Heilhaus von Goldhain.'] },
   { id: 'fischerhaus', name: 'Fischerhaus', teil: 'fischerhaus', x: 5, y: SEE + 4, w: 5, h: 4, text: ['Vor der Tür trocknen Fischernetze.', 'Jemand ruft: „Heute beißen sie wieder richtig gut!“'] },
   { id: 'ballstube', name: 'Ballstube', teil: 'ballladen', laden: true, x: 19, y: SEE + 3, w: 6, h: 5, text: ['Die Ballstube von Perlhafen.'] },
@@ -54,6 +57,10 @@ const LEUTE = [
   { id: 'amira', name: 'Amira', x: 23, y: SEE + 8, dir: 'down', text: ['Willkommen in Perlhafen! Mir gehört die Ballstube.', 'Willst du hinauf in den Schnee? Dann nimm genug Sparkbälle mit. Klopf einfach an die Tür!'] },
   { id: 'pia', name: 'Pia', x: 10, y: SEE + 19, dir: 'up', text: ['Ich trage immer Gummistiefel. Man weiß ja nie!', 'Auf Route 3 kann man von den Kanten springen. Das macht Spaß!'] },
   { id: 'gregor', name: 'Bergsteiger Gregor', x: 16, y: NORD + 31, dir: 'left', text: ['Brrr! Du bist den ganzen Weg von Perlhafen hier hochgelaufen? Stark!', 'Oben in der Kristallhöhle leuchtet nachts etwas. Ich habe mich noch nicht näher herangetraut ...'] },
+  { id: 'jara', bild: 'mila', name: 'Jara', x: 42, y: WEITE + 12, dir: 'down', text: ['Hinter mir ist das Kornlabyrinth! Das Korn ist höher als wir.', 'Ganz tief drinnen soll eine Kiste stehen. Ich habe mich schon dreimal verlaufen.'] },
+  { id: 'theo', bild: 'korbin', name: 'Händler Theo', x: 42, y: WEITE + 16, dir: 'down', text: ['Willkommen auf dem Ostmarkt! Kürbisse, Äpfel, alles frisch.', 'Südlich vom Markt führt ein Tor in den Wald, direkt zum Mondsee.'] },
+  { id: 'ida', bild: 'linde', name: 'Forscherin Ida', x: 54, y: WEITE + 21, dir: 'down', text: ['Ich erforsche die alte Ruine im Wald. Aber ich finde keinen Weg hinein!', 'In einem alten Buch steht: „Der Kreis aus Pilzen bringt dich hin.“ Was das wohl heißt?'] },
+  { id: 'milo', bild: 'bruno', name: 'Angler Milo', x: 41, y: WEITE + 32, dir: 'down', text: ['Der Mondsee ist ganz still. Nachts spiegelt sich der Mond genau in der Mitte.', 'Über die Brücke kommst du auf die Insel.'] },
   // bild: sieht aus wie jemand, den es schon gibt
   { id: 'flora', bild: 'linde', name: 'Flora', x: 12, y: BLUETE + 9, dir: 'down', text: ['Hallo! Ich bin Flora und gieße jeden Morgen alle Blumen von Blütental.', 'Im Osten beginnt Route 6. Dort liegt der Blumenhain, der schönste Garten der Insel!'] },
   { id: 'emil', bild: 'korbin', name: 'Imker Emil', x: 13, y: BLUETE + 18, dir: 'down', text: ['Bssst! Keine Angst, meine Bienen sind ganz lieb.', 'Der Honig von der Honigwiese ist der beste der ganzen Insel.'] },
@@ -72,10 +79,24 @@ const LEUTE = [
 // Größere Dinge in Städten und Wildnis. x, y: linkes oberes Feld, w und h: belegte Felder, b: gemalte Breite
 const licht = (y, l) => l.map(([a, b]) => ({ teil: 'laterne2', x: a, y: y + b, w: 1, h: 1, b: .8, text: ['Die Laterne leuchtet warm.'] }));
 const schilf = l => l.map(([a, b]) => ({ teil: 'schilf', x: a, y: SEE + b, w: 1, h: 1, b: 1.25, text: ['Im Schilf quakt etwas. Oder war das ein Spark?'] }));
+// Wo im Kornlabyrinth die Kiste steht
+const KISTE = [34, 4];
 const DINGE = [
   { teil: 'brunnen', x: 14, y: WEITE + 12, w: 2, h: 2, b: 2.5, text: ['Der Goldbrunnen. Auf dem Grund glitzern viele Münzen.'] },
   { teil: 'stand', x: 11, y: WEITE + 9, w: 2, h: 1, b: 2.4, text: ['Brot, Kürbisse und rote Äpfel. Alles aus Goldhain!'] },
   { teil: 'bank', x: 17, y: WEITE + 9, w: 2, h: 1, b: 1.8, text: ['Eine gemütliche Bank mit Blick auf den Brunnen.'] },
+  // fund: Schatzkiste, die es nur einmal gibt. ep: Erfahrung für den Spark, der mitläuft
+  { teil: 'faesser', fund: 'korn', ep: 60, x: KISTE[0], y: WEITE + KISTE[1], w: 1, h: 1, b: 1.9 },
+  { teil: 'faesser', fund: 'lichtung', ep: 60, x: 33, y: WEITE + 39, w: 2, h: 1, b: 1.9 },
+  { teil: 'faesser', fund: 'ruine', ep: 120, x: 63, y: WEITE + 27, w: 2, h: 1, b: 1.9 },
+  { teil: 'stand', x: 44, y: WEITE + 15, w: 2, h: 1, b: 2.4, text: ['Rote Äpfel und dicke Kürbisse.'] }, { teil: 'stand', x: 49, y: WEITE + 15, w: 2, h: 1, b: 2.4, text: ['Hier gibt es frisches Brot aus goldenem Korn.'] },
+  { teil: 'bank', x: 59, y: WEITE + 14, w: 2, h: 1, b: 1.8, text: ['Eine Bank im Schatten der Obstbäume.'] },
+  { teil: 'brunnen', x: 46, y: WEITE + 36, w: 2, h: 2, b: 2.5, text: ['Der Mondbrunnen. Im Wasser siehst du dich und deinen Spark.', 'Auf dem Rand steht: „Wo Pilze im Kreis stehen, öffnet sich der Weg.“'] },
+  { teil: 'boot', x: 38, y: WEITE + 36, w: 2, h: 1, b: 2.1, text: ['Milos Boot.'] },
+  { teil: 'fels', x: 60, y: WEITE + 28, w: 2, h: 1, b: 1.8, text: ['Ein umgefallener Stein. Er ist voller Schriftzeichen, die niemand mehr lesen kann.'] },
+  { teil: 'fels', x: 66, y: WEITE + 28, w: 2, h: 1, b: 1.8, text: ['Hier stand früher ein Turm.'] },
+  { teil: 'fels', x: 59, y: WEITE + 32, w: 2, h: 1, b: 1.8, text: ['Der Stein ist warm. Seltsam ...'] },
+  ...licht(WEITE, [[40, 14], [53, 14], [40, 23], [50, 23], [61, 30], [66, 31], [44, 35], [49, 35], [50, 44]]),
   ...licht(WEITE, [[12, 16], [17, 16], [13, 20], [16, 20], [13, 4]]),
   { teil: 'boot', x: 8, y: SEE + 14, w: 2, h: 1, b: 2.1, text: ['Das Boot heißt „Welle“. Es ist gut festgebunden.'] },
   { teil: 'boot', x: 2, y: SEE + 16, w: 2, h: 1, b: 2.1, text: ['Ein Ruderboot. Es schaukelt leise.'] },
@@ -125,6 +146,11 @@ const SCHILDER = [
   { x: 17, y: SEE + 21, text: ['Willkommen in Perlhafen, der Stadt am Wasser!'] },
   { x: 4, y: SEE + 11, text: ['Hafen von Perlhafen. Auf dem Steg bitte nicht rennen!'] },
   { x: 17, y: SEE + 4, text: ['Das Bergtor. Dahinter liegt Route 4: Schnee, so weit das Auge reicht.', 'Die Sparks oben sind stark, Level 12 bis 14!'] },
+  { x: 25, y: WEITE + 11, text: ['Goldhain', 'Osten: Kornlabyrinth, Ostmarkt und Museum'] },
+  { x: 45, y: WEITE + 11, text: ['Das große Kornlabyrinth. Eintritt frei!', 'Bitte nichts vom Korn abknicken.'] },
+  { x: 49, y: WEITE + 26, text: ['Süden: Mondsee', 'Westen: Flüsterwald', 'Achtung, wilde Sparks im hohen Gras!'] },
+  { x: 23, y: WEITE + 44, text: ['Osten: Mondsee und Tiefer Wald', 'Norden: Goldhain'] },
+  { x: 54, y: WEITE + 44, text: ['Der Tiefe Wald. Hier sind die wilden Sparks stärker!'] },
   { x: 5, y: WEITE + 39, text: ['Kreuzung im Flüsterwald', 'Westen: Route 5 und Blütental', 'Norden: Goldhain', 'Süden: Route 1 und Dorf Lichtenau'] },
   { x: 17, y: BLUETE + 48, text: ['Route 5: Honigwiese. Hier leben Sparks im hohen Gras.', 'Norden: Blütental', 'Süden: zurück in den Flüsterwald'] },
   { x: 13, y: BLUETE + 38, text: ['Tipp: Vom Hang oben kannst du herunterspringen. Hinauf führt nur der Weg rechts außen herum.'] },
@@ -174,8 +200,8 @@ const ORTE = [
   { bis: MEER + 15, name: 'Meeressteg', route: 10 }, { bis: MEER + 25, name: 'Muschelinsel' }, { bis: 999, name: 'Meeressteg', route: 10 },
 ];
 
-// Felder: . Wiese, # Weg, ~ Wasser, B Brücke, w hohes Gras, * Blumen, T Baum, S Stein, Z Zaun, H Haus, G Tor, A Ausgang zurück zum Tor, K Kante (nur nach unten springen), D Ding aus DINGE, b Blumenbeet, N O W Weg nach Norden, Osten, Westen ins nächste Gebiet, X Weg am Rand, nicht begehbar
-const FELSEN = { gruen: [['v', 1, 0, 7], ['v', 1, 12, 22], ['h', 3, 27, 1], ['h', 3, 12, 22], ['h', 17, 27, 22]], weite: [['v', 1, 0, 33], ['v', 1, 37, 38], ['v', 1, 43, 48], ['h', 3, 13, 1], ['h', 16, 27, 1], ['h', 3, 12, 24], ['h', 17, 27, 24]], see: [['v', 1, 0, 11], ['v', 1, 20, 46], ['h', 3, 13, 1], ['h', 16, 27, 1], ['h', 3, 12, 22], ['h', 17, 27, 22]], schnee: [['h', 2, 27, 1]], bluete: [['v', 1, 0, 49], ['h', 3, 27, 1], ['h', 3, 12, 24], ['h', 17, 27, 24]],
+// Felder: . Wiese, # Weg, ~ Wasser, B Brücke, w hohes Gras, * Blumen, T Baum, S Stein, Z Zaun, H Haus, G Tor, A Ausgang zurück zum Tor, K Kante (nur nach unten springen), D Ding aus DINGE, b Blumenbeet, N O W Weg nach Norden, Osten, Westen ins nächste Gebiet, X Weg am Rand, nicht begehbar, k hohes Korn, P Q Pilzkreise
+const FELSEN = { gruen: [['v', 1, 0, 7], ['v', 1, 12, 22], ['h', 3, 27, 1], ['h', 3, 12, 22], ['h', 17, 27, 22]], weite: [['v', 1, 0, 33], ['v', 1, 37, 38], ['v', 1, 43, 48], ['h', 3, 13, 1], ['h', 16, 69, 1], ['h', 3, 12, 24], ['h', 17, 44, 24], ['h', 49, 69, 24]], see: [['v', 1, 0, 11], ['v', 1, 20, 46], ['h', 3, 13, 1], ['h', 16, 27, 1], ['h', 3, 12, 22], ['h', 17, 27, 22]], schnee: [['h', 2, 27, 1]], bluete: [['v', 1, 0, 49], ['h', 3, 27, 1], ['h', 3, 12, 24], ['h', 17, 27, 24]],
   hain: [['v', 1, 0, 43], ['h', 3, 13, 1], ['h', 16, 27, 1]], quell: [['h', 2, 13, 1], ['h', 16, 27, 1]], glut: [['v', 1, 0, 49], ['h', 3, 27, 1], ['h', 3, 12, 24], ['h', 17, 27, 24]], mine: [['v', 1, 0, 41], ['h', 3, 13, 1], ['h', 16, 27, 1]], bucht: [['h', 3, 13, 1], ['h', 16, 27, 1]] };
 function baueGruen() {
   const KH = GEBIETE[0].bis, k = Array.from({ length: KH }, () => Array(KW).fill('.'));
@@ -238,7 +264,7 @@ function baueWeite() {
   for (const [x, y] of [[4, 4], [11, 4], [18, 3], [25, 4], [26, 9], [4, 11], [26, 15], [3, 21]]) k[y][x] = 'T';
   for (const [x, y] of [[25, 11], [25, 22]]) k[y][x] = 'S';
   feld(0, 40, 6, 2, '#'); feld(0, 40, 2, 2, 'W'); // Kreuzung: nach Westen zweigt Route 5 ab
-  return bepflanze(k, 26);
+  return ostWeite(bepflanze(k, 26));
 }
 // Ab Zeile wild stehen viele Bäume, aber keiner verdeckt Weg, Gras oder Kante. In der Stadt darüber wachsen mehr Blumen.
 function bepflanze(k, wild, ende = k.length - 2) {
@@ -247,6 +273,41 @@ function bepflanze(k, wild, ende = k.length - 2) {
   for (let y = 2; y < KH - 2; y++) for (let x = 2; x < KW - 2; x++) if (k[y][x] === '.' && zufall(x + 40, y) > (y < wild - 3 ? .78 : .9)) k[y][x] = '*';
   return k;
 }
+// Der Osten von Goldhain und Flüsterwald ab Spalte 28: Kornlabyrinth, Ostmarkt, Mondsee, Tiefer Wald. Die Ruine erreicht man nur durch den Pilzkreis (P und Q).
+function ostWeite(k) {
+  const B = GEBIETE[2].breit, KH = k.length, zufall = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return s - Math.floor(s); };
+  for (let y = 0; y < KH; y++) for (let x = 28; x < B; x++) k[y][x] = y > 1 && y < 24 && x < B - 2 ? '.' : 'T';
+  const feld = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) k[j][i] = c; }, setz = (c, l) => { for (const [x, y] of l) k[y][x] = c; };
+  // Runde Flächen mit unregelmäßigem Rand. nur: übermalt nur diese Felder
+  const oval = (mx, my, a, b, c, nur) => { for (let y = Math.floor(my - b); y <= my + b; y++) for (let x = Math.floor(mx - a); x <= mx + a; x++) if (((x + .5 - mx) / a) ** 2 + ((y + .5 - my) / b) ** 2 < 1 + (zufall(x, y) - .5) * .3 && (!nur || nur.includes(k[y][x]))) k[y][x] = c; };
+  for (let y = 2; y < 24; y++) for (const x of [26, 27]) if (k[y][x] === 'T') k[y][x] = '.';
+  k[11][25] = '.';
+  // Stadt: zwei Straßen, Markt und Obstgarten
+  feld(22, 12, 45, 2, '#'); feld(22, 21, 45, 2, '#'); feld(46, 13, 2, 18, '#'); feld(41, 13, 12, 5, '#');
+  for (const y of [4, 7, 10]) for (const x of [61, 64, 67]) k[y][x] = 'T';
+  setz('T', [[30, 4], [28, 7], [30, 10], [29, 16], [31, 19], [39, 19], [59, 18], [68, 15], [68, 19], [27, 24]]); setz('S', [[28, 3], [50, 19], [59, 9]]);
+  // Kornlabyrinth: k ist Korn, so hoch, dass man nicht hindurchkommt
+  feld(33, 3, 25, 9, 'k'); { let n = 7; const z = () => (n = n * 16807 % 2147483647) / 2147483647, da = new Set(['5,3']), stapel = [[5, 3]]; k[10][44] = k[11][44] = k[11][45] = '.';
+    while (stapel.length) { const [i, j] = stapel.at(-1), w = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => i + a >= 0 && i + a < 12 && j + b >= 0 && j + b < 4 && !da.has(`${i + a},${j + b}`)); if (!w.length) { stapel.pop(); continue; } const [a, b] = w[z() * w.length | 0]; k[4 + 2 * j + b][34 + 2 * i + a] = '.'; k[4 + 2 * (j + b)][34 + 2 * (i + a)] = '.'; da.add(`${i + a},${j + b}`); stapel.push([i + a, j + b]); } }
+  // Wald: dicht, mit Lichtungen und Wegen dazwischen
+  oval(46.5, 28.5, 8, 3.2, '.'); feld(46, 24, 2, 8, '#'); setz('Z', [[44, 25], [45, 25], [48, 25], [49, 25]]); feld(27, 29, 19, 2, '#'); oval(33, 28.5, 4, 1.8, '.', 'T');
+  oval(47, 37, 12.5, 5.6, '~'); feld(28, 35, 8, 2, '~'); oval(47, 37, 4.6, 2.9, '.'); feld(46, 31, 2, 4, 'B'); feld(46, 39, 2, 4, 'B'); oval(41, 31.6, 2.6, 1.4, '.', 'T~');
+  oval(47, 46.2, 9, 3.2, '.', 'T'); feld(23, 45, 37, 2, '#'); feld(46, 43, 2, 3, '#'); feld(38, 45, 2, 2, '#');
+  oval(33.8, 40.4, 3.6, 2.4, '.', 'T'); setz('.', [[33, 42], [33, 43], [33, 44]]); // versteckte Lichtung
+  oval(63, 45, 6.6, 3.6, '.', 'T'); feld(64, 40, 2, 5, '.'); oval(65, 38.6, 3.4, 2.2, '.', 'T'); // Tiefer Wald
+  oval(63.8, 30.4, 6, 4.3, '.'); feld(61, 29, 6, 3, '#'); // Ruine
+  for (const [x, y, a, b] of [[41.5, 27.6, 3, 1.7], [52, 29, 3, 2], [32, 27.8, 3, 1.4], [41, 47.4, 3.4, 1.6], [53, 47.6, 3, 1.6], [60.5, 43.6, 2.8, 1.7], [66.5, 47, 2.8, 1.6], [61, 47.6, 2.4, 1.4], [60, 30.4, 1.8, 1.6], [67.6, 30, 1.6, 2]]) oval(x, y, a, b, 'w', '.');
+  setz('.', [[63, 33], [64, 33], [62, 33], [62, 34], [63, 34], [64, 34], [63, 32], [64, 37], [65, 37], [63, 37], [65, 38], [63, 38], [64, 39], [63, 39], [65, 39]]); k[38][64] = 'P'; k[30][64] = 'Q';
+  for (let y = 0; y < KH; y++) for (const x of [B - 2, B - 1]) k[y][x] = 'T';
+  for (let y = 2; y < KH - 2; y++) for (let x = 28; x < B - 2; x++) if (k[y][x] === '.' && !(y > 2 && y < 12 && x > 32 && x < 58)) { const z = zufall(x + 40, y); if (z > (y < 24 ? .82 : .86)) k[y][x] = '*'; }
+  return k;
+}
+// Besondere Ecken in einem Gebiet, mit eigenem Namen. plus: so viel stärker sind die wilden Sparks dort
+const ECKEN = [
+  { x: 58, y: WEITE + 25, w: 14, h: 11, name: 'Vergessene Ruine', plus: 4 }, { x: 56, y: WEITE + 36, w: 16, h: 16, name: 'Tiefer Wald', plus: 2 }, { x: 34, y: WEITE + 31, w: 22, h: 12, name: 'Mondsee' },
+  { x: 33, y: WEITE + 2, w: 25, h: 10, name: 'Kornlabyrinth' }, { x: 30, y: WEITE + 12, w: 42, h: 12, name: 'Goldhain Ost' },
+];
+const eckeVon = (x, y) => ECKEN.find(e => x >= e.x && x < e.x + e.w && y >= e.y && y < e.y + e.h);
 // Oben die Hafenstadt Perlhafen, unten der Uferweg am großen See
 function baueSee() {
   const KH = GEBIETE[3].bis - SEE, k = Array.from({ length: KH }, () => Array(KW).fill('.'));
@@ -361,7 +422,7 @@ const START = { x: 7, y: 31, dir: 'down' };
 // Wohin Tor (G), Ausgang (A) und die Wege N, O, W eines Gebiets führen. erst: geht nur, wenn man dieses Gebiet schon von der anderen Seite kennt, zu: Text davor
 const WEGE = {
   gruen: { A: { x: 14, y: MEER + 40, dir: 'up', erst: 'meer', zu: ['Hier beginnt Route 10, der Weg übers Meer. Die Wellen sind noch viel zu hoch!', 'Auf einem Zettel steht: „Der Steg ist nur von Sonnenbucht aus sicher. Fischer Fiete“'] }, G: { x: 14, y: WEITE + 47, dir: 'up' } },
-  weite: { W: { x: 14, y: BLUETE + 48, dir: 'up' }, A: { x: 20, y: 3, dir: 'down' }, G: { x: 14, y: SEE + 45, dir: 'up' } },
+  weite: { P: { x: 64, y: WEITE + 31, dir: 'down' }, Q: { x: 64, y: WEITE + 39, dir: 'down' }, W: { x: 14, y: BLUETE + 48, dir: 'up' }, A: { x: 20, y: 3, dir: 'down' }, G: { x: 14, y: SEE + 45, dir: 'up' } },
   see: { A: { x: 14, y: WEITE + 3, dir: 'down' }, G: { x: 14, y: NORD + 32, dir: 'up' } },
   schnee: { W: { x: 14, y: QUELL + 3, dir: 'down' }, O: { x: 14, y: GLUT + 48, dir: 'up' }, A: { x: 14, y: SEE + 3, dir: 'down' } },
   hain: { A: { x: 26, y: BLUETE + 9, dir: 'left' }, G: { x: 14, y: QUELL + 48, dir: 'up' } },
@@ -389,7 +450,7 @@ const aufWiese = () => STARTER.filter(s => s.id !== partnerId);
 // Ohne Partner geht es am Zaun nicht weiter nach Norden
 const gesperrt = (x, y) => !partnerId && y === 22 && KARTE[y][x] !== 'T';
 const amOrt = (liste, x, y) => liste.find(o => o.x === x && o.y === y);
-const frei = (x, y) => x > 0 && y >= 0 && x < KW && y < KH - 1 && '.#B w*AWNO'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, aufWiese()].some(l => amOrt(l, x, y));
+const frei = (x, y) => x > 0 && y >= 0 && y < KH - 1 && x < KARTE[y].length && '.#B w*AWNOPQ'.includes(KARTE[y][x]) && ![LEUTE, SCHILDER, aufWiese()].some(l => amOrt(l, x, y));
 // Über eine Kante springt man nach unten, wenn dahinter Platz ist
 const sprungVon = (x, y, d) => d === 'down' && KARTE[y + 1]?.[x] === 'K' && frei(x, y + 2);
 // Was steht auf diesem Feld zum Ansprechen?
@@ -400,10 +461,11 @@ function wasIst(x, y) {
   const h = HAEUSER.find(h => tuer(h).x === x && tuer(h).y === y);
   if (h) return h;
   if (KARTE[y]?.[x] === 'G') return { tor: true, text: ['Das Tor ist fest verschlossen.'] };
+  if (KARTE[y]?.[x] === 'k') return { text: ['Goldenes Korn, höher als du. Hier kommst du nicht durch.'] };
   if (KARTE[y]?.[x] === 'b') return { text: ['Ein Blumenbeet. Es duftet süß, und überall summt es.'] };
   if (KARTE[y]?.[x] === '~') return { text: [{ schnee: 'Das Eis ist spiegelglatt. Du siehst dein eigenes Gesicht darin.', glut: 'Heiße Lava! Bloß nicht anfassen!' }[gebietVon(y).stil] || 'Das Wasser ist klar und kalt.'] };
 }
-const ortVon = y => ORTE.find(o => y <= o.bis);
+const ortVon = (y, x) => { const o = ORTE.find(o => y <= o.bis), e = x != null && eckeVon(x, y); return e ? { ...e, heil: o.heil } : o; };
 // Die Weltkarte (pixel/region.webp, gemalt mit werkzeug/region.js): Städte sind Felder, dazwischen liegen die Routen, runde Punkte sind besondere Orte.
 // von/bis = Reihen in KARTE, wild = Reihen, deren Level gilt, linie = Weg auf dem Bild, see = Stück davon übers Wasser, punkt = Feld oder Punkt, schild = Platz des Namens.
 // bald: Den Ort gibt es im Spiel noch nicht.
@@ -442,4 +504,4 @@ function inselPunkt(x, y) {
   let rest = (bis - y) / (bis - von) * lang.reduce((a, b) => a + b, 0), i = 0; while (i < lang.length - 1 && rest > lang[i]) rest -= lang[i++];
   const t = Math.min(1, rest / lang[i]); return [l[i][0] + (l[i + 1][0] - l[i][0]) * t, l[i][1] + (l[i + 1][1] - l[i][1]) * t];
 }
-if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, BLUETE, HAIN, QUELL, GLUT, MINE, BUCHT, MEER, GRUSS, sprungVon, WEGE, gebietVon, HELD, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, mitRoute, setzePartner, aufWiese, gesperrt };
+if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, BLUETE, HAIN, QUELL, GLUT, MINE, BUCHT, MEER, GRUSS, ECKEN, eckeVon, sprungVon, WEGE, gebietVon, HELD, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, mitRoute, setzePartner, aufWiese, gesperrt };

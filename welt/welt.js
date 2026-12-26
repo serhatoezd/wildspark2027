@@ -15,11 +15,12 @@ bilderBereit.then(() => {
     return { x: 20, y: 3, dir: 'up', partner, folgt: team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl: 15, ep: epBis(15) - 1, kp: 999 }])) };
   }
   function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
-  function ladeEcht() { try { const s = neueNamen(JSON.parse(localStorage.getItem(SPEICHER))); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, stand: s.stand, gewesen: s.gewesen, gesehen: s.gesehen, heim: s.heim, team: s.team, baelle: s.baelle ?? s.glaeser }; } catch {} return {}; }
+  function ladeEcht() { try { const s = neueNamen(JSON.parse(localStorage.getItem(SPEICHER))); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, stand: s.stand, gewesen: s.gewesen, gesehen: s.gesehen, heim: s.heim, team: s.team, baelle: s.baelle ?? s.glaeser, funde: s.funde }; } catch {} return {}; }
   // Level, Erfahrung und KP merkt sich jeder Starter einzeln
   const stand = Object.fromEntries(STARTER.map(s => [s.id, heilerStand(s, ich.stand?.[s.id])])), team = test ? ich.team : heilesTeam(ich.team, partnerId);
   for (const id of team) stand[id] = heilerStand(artVon(id), ich.stand?.[id]);
   if (team.length && !team.some(id => stand[id].kp > 0)) stand[team[0]].kp = 1;
+  let funde = Array.isArray(ich.funde) ? ich.funde.filter(f => DINGE.some(d => d.fund === f)) : [];
   let gesehen = Array.isArray(ich.gesehen) ? ich.gesehen.filter(x => GEBIETE.some(g => g.id === x)) : ich.gewesen ? ['schnee'] : [], heim = HAEUSER.some(h => h.heil && h.id === ich.heim) ? ich.heim : 'heilhaus';
   let baelle = Number.isInteger(ich.baelle) ? Math.max(0, Math.min(MAX_BAELLE, ich.baelle)) : MAX_BAELLE;
   // Wer mitläuft, darf jeder Spark aus dem Team sein. partnerId bleibt der Starter.
@@ -32,10 +33,11 @@ bilderBereit.then(() => {
     er.x = er.ax = ich.x + n[0]; er.y = er.ay = ich.y + n[1]; er.dir = zuMir();
   }
   if (partnerId) stellePartner();
-  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, stand, team, baelle, gesehen, heim })); } catch {} };
+  const sichern = () => { if (test) return; try { localStorage.setItem(SPEICHER, JSON.stringify({ x: ich.x, y: ich.y, dir: ich.dir, partner: partnerId, folgt, stand, team, baelle, gesehen, heim, funde })); } catch {} };
 
   // Bilder des Gebiets vormalen. Nur das aktuelle bleibt im Speicher, sonst wird es fürs Handy zu viel.
   let jung, gebiet, stil, boden, baeume, stein, busch, zaun, schild, tor, gras, haus, baumListe, dingBild, waldBaeume, waldKram;
+  const breit = () => gebiet.breit || KW;
   const punkt = v => Math.round(v * FELD) / FELD;
   function ladeGebiet() {
     if (gebiet === gebietVon(ich.y) && tageszeit === TAGESZEIT()) return; tageszeit = TAGESZEIT(); if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
@@ -52,11 +54,11 @@ bilderBereit.then(() => {
   let FEIN = 3; // Leinwandpunkte je Weltpunkt: 3, weil die Figuren eineinhalbmal so fein sind (2 Punkte je Figurenpunkt)
   let B = 0, H = 0, F = 48, dpr = 1, wb = 0, wh = 0;
   function groesse() {
-    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; let z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD);
+    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; let z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / breit(), H / (gebiet.bis - gebiet.von)) / FELD);
     // Vielfache von 3 Bildschirmpunkten halten alle Figurenpunkte gleich groß. Weicht das zu stark von der gewünschten Größe ab, bleibt es bei n.
-    { const d = devicePixelRatio || 1, n = Math.round(z * d), m = Math.max(1, Math.round(n / 3)) * 3, deckt = m / d * FELD * KW >= B && m / d * FELD * (gebiet.bis - gebiet.von) >= H; FEIN = Math.abs(m / n - 1) < .24 && deckt ? 3 : n; if (FEIN === 3) z = m / d; }
+    { const d = devicePixelRatio || 1, n = Math.round(z * d), m = Math.max(1, Math.round(n / 3)) * 3, deckt = m / d * FELD * breit() >= B && m / d * FELD * (gebiet.bis - gebiet.von) >= H; FEIN = Math.abs(m / n - 1) < .24 && deckt ? 3 : n; if (FEIN === 3) z = m / d; }
     F = z * FELD;
-    wb = Math.min(KW * FELD, Math.ceil(B / z)); wh = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); RASTER = FELD * FEIN; cv.width = wb * FEIN; cv.height = wh * FEIN; cv.style.width = wb * z + 'px'; cv.style.height = wh * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
+    wb = Math.min(breit() * FELD, Math.ceil(B / z)); wh = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); RASTER = FELD * FEIN; cv.width = wb * FEIN; cv.height = wh * FEIN; cv.style.width = wb * z + 'px'; cv.style.height = wh * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
   }
   addEventListener('resize', groesse); groesse();
 
@@ -139,6 +141,10 @@ bilderBereit.then(() => {
     if (o.partner) { er.jubel = zeit; er.dir = zuMir(); }
     if (o.id === 'linde') lindeSpricht(o);
     else if (o.tor) reise('G');
+    else if (o.fund) { // Schatzkiste
+      if (!partnerId || funde.includes(o.fund)) sprich({ text: [partnerId ? 'Die Kiste ist leer.' : 'Eine alte Kiste. Sie klemmt.'] });
+      else { funde.push(o.fund); const s = wer(), neu = bekommeEP(s, stand[folgt], o.ep); sichern(); zeigeAbzeichen(); er.jubel = zeit; funken(ich.x + DIR[ich.dir][0] + .5, ich.y + DIR[ich.dir][1] + .3); sprich({ text: ['Du öffnest die alte Kiste. Darin funkelt es!', `Funkelstaub! ${s.name} bekommt ${o.ep} Erfahrung.`, ...(neu.length ? [`${s.name} ist jetzt Level ${neu.at(-1)}!`] : [])] }); }
+    }
     else if (o.heil && partnerId) sprich({ name: o.id === 'berghaus' ? 'Berg-Heilhaus' : 'Heilhaus', text: [team.length > 1 ? 'Willkommen! Wir kümmern uns um dein Team.' : `Willkommen! Wir kümmern uns um ${wer().name}.`, `Alle wieder topfit! Und du hast wieder ${MAX_BAELLE} Sparkbälle.`] }, heilen);
     else if (o.laden && partnerId) sprich({ name: o.id === 'ballstube' ? 'Ballstube' : 'Sparkball-Werkstatt', text: [...o.text, baelle < MAX_BAELLE ? `Bitte schön, deine Tasche ist wieder voll: ${MAX_BAELLE} Sparkbälle!` : `Du hast schon ${MAX_BAELLE} Sparkbälle, mehr passen nicht in deine Tasche.`] }, () => { baelle = MAX_BAELLE; sichern(); });
     else if (o.heilt && partnerId) sprich({ name: o.name, text: [...o.text, 'Alle wieder topfit! Und deine Sparkbälle sind auch wieder voll.'] }, heilen);
@@ -236,7 +242,7 @@ bilderBereit.then(() => {
 
   // Ortsname einblenden
   const ortEl = $('#ort'); let ort = '', ortUhr;
-  function ortPruefen() { const platz = ortVon(ich.y), { name: o, heil } = platz; if (o === ort) return; if (heil && heil !== heim) { heim = heil; sichern(); } ort = o; ortEl.textContent = mitRoute(platz); ortEl.classList.add('da'); clearTimeout(ortUhr); ortUhr = setTimeout(() => ortEl.classList.remove('da'), 2400); }
+  function ortPruefen() { const platz = ortVon(ich.y, ich.x), { name: o, heil } = platz; if (o === ort) return; if (heil && heil !== heim) { heim = heil; sichern(); } ort = o; ortEl.textContent = mitRoute(platz); ortEl.classList.add('da'); clearTimeout(ortUhr); ortUhr = setTimeout(() => ortEl.classList.remove('da'), 2400); }
 
   // Kämpfe im hohen Gras
   let kampfAn = false, ruheSchritte = 4;
@@ -269,7 +275,7 @@ bilderBereit.then(() => {
   const sterne = [];
   function funken(x, y) { if (!ruhig) for (let i = 0; i < 18; i++) { const w = i / 18 * 6.28; sterne.push({ x, y, a: Math.cos(w) * (1.2 + Math.random()), b: Math.sin(w) * (1.2 + Math.random()), t: 0 }); } }
   function betritt() {
-    sichern(); ortPruefen(); if ('AWNO'.includes(KARTE[ich.y][ich.x])) { reise(KARTE[ich.y][ich.x]); return; }
+    sichern(); ortPruefen(); if ('AWNOPQ'.includes(KARTE[ich.y][ich.x])) { reise(KARTE[ich.y][ich.x]); return; }
     if (KARTE[ich.y][ich.x] === 'w') { wackeln.set(ich.x + ',' + ich.y, zeit); if (!ruhig) for (let i = 0; i < 5; i++) blaetter.push({ x: ich.x + .5, y: ich.y + .5, a: (Math.random() - .5) * 2.4, b: -1.4 - Math.random(), t: 0, r: Math.random() * 6 }); if (partnerId && --ruheSchritte < 0 && Math.random() < .13) begegnung(); }
   }
   let gedreht = 0;
@@ -300,11 +306,11 @@ bilderBereit.then(() => {
   }
   let imGrasPartner; function zeichne() {
     const px = raster(ich.vx + .5), py = raster(ich.vy + .5), beiMir = (x, y) => [px + raster(x - ich.vx), py + raster(y - ich.vy + .35)], bw = wb / FELD, bh = wh / FELD;
-    const mx = (wb >> 1) / FELD, my = ((wh >> 1) - 6) / FELD, kx = Math.max(0, Math.min(KW - bw, px - mx)), ky = Math.max(gebiet.von, Math.min(gebiet.bis - bh, py - my));
+    const mx = (wb >> 1) / FELD, my = ((wh >> 1) - 6) / FELD, kx = Math.max(0, Math.min(breit() - bw, px - mx)), ky = Math.max(gebiet.von, Math.min(gebiet.bis - bh, py - my));
     const q = FELD, ox = raster(kx), oy = raster(ky); kameraX = ox; kameraY = oy;
     g.setTransform(q * FEIN, 0, 0, q * FEIN, -ox * q * FEIN, -oy * q * FEIN); g.imageSmoothingEnabled = false;
-    const bs = FELD, bx = Math.floor(ox * bs + .01) / bs, by = Math.floor(oy * bs + .01) / bs, sw = Math.min(bw + 1 / bs, KW - bx), sh = Math.min(bh + 1 / bs, gebiet.bis - by); g.drawImage(boden.c, bx * bs, (by - gebiet.von) * bs, sw * bs, sh * bs, bx, by, sw, sh);
-    const x0 = Math.max(0, Math.floor(ox) - 1), x1 = Math.min(KW - 1, Math.ceil(ox + bw) + 1), y0 = Math.max(gebiet.von, Math.floor(oy) - 1), y1 = Math.min(gebiet.bis - 1, Math.ceil(oy + bh) + 2), dinge = [];
+    const bs = FELD, bx = Math.floor(ox * bs + .01) / bs, by = Math.floor(oy * bs + .01) / bs, sw = Math.min(bw + 1 / bs, breit() - bx), sh = Math.min(bh + 1 / bs, gebiet.bis - by); g.drawImage(boden.c, bx * bs, (by - gebiet.von) * bs, sw * bs, sh * bs, bx, by, sw, sh);
+    const x0 = Math.max(0, Math.floor(ox) - 1), x1 = Math.min(breit() - 1, Math.ceil(ox + bw) + 1), y0 = Math.max(gebiet.von, Math.floor(oy) - 1), y1 = Math.min(gebiet.bis - 1, Math.ceil(oy + bh) + 2), dinge = [];
     g.lineCap = 'round';
     if (ziel) { const k = ruhig ? 0 : Math.round(Math.sin(zeit / 160)) / FELD; schattenPunkte(g, ziel.x + .5, ziel.y + .72, .38 + k, .2 + k / 2, '#ffffff'); schattenPunkte(g, ziel.x + .5, ziel.y + .72, .3 + k, .13 + k / 2, '#f2c14e'); }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
