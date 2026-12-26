@@ -39,146 +39,25 @@ const ATTACKEN = {
     G.Anheizen],
   chompetal: [G.Kopfnuss, G.Blattklinge, A('Schnappbiss', 'pflanze', 60, 85, 'beißt 40 % weg', 'Beißt 40 Prozent der übrigen KP weg, auch bei starken Gegnern.', { prozent: [.4] }),
     G.Sonnenbad],
-  leafhog: [G.Stupser, A('Blattstachel', 'pflanze', 36, 95, 'lässt Dornen da', 'Dornen bleiben stecken und pieksen vier Runden lang.', { macht: { dorn: .7 } }), A('Eichelregen', 'pflanze', 19, 90, '2 bis 5 Treffer', 'Trifft zwei- bis fünfmal hintereinander.', { treffer: [2, 5] }),
-    H('Einigeln', 'pflanze', 'schutz', 'wer trifft, piekst sich', 'Schützt besser. Wer angreift, verletzt sich drei Runden lang an den Stacheln.', { hebt: { schutz: 1 }, stachel: 3 })],
-  mosskit: [G.Kratzer, G.Blattklinge, A('Blütensturm', 'pflanze', 54, 80, 'heilt dich etwas', 'Der Blütenduft heilt einen selbst dabei um 10 Prozent.', { heilt: .1 }),
-    G.Sonnenbad],
-  bubbletoad: [G.Rempler, G.Wasserstrahl, A('Riesenblase', 'wasser', 60, 80, 'Gegner halb so stark', 'Der Gegner steckt in der Blase fest. Sein nächster Angriff ist nur halb so stark.', { halb: true }),
-    G.Wellenschild],
-  swirlsnail: [G.Stupser, G.Strudel, A('Sturmwelle', 'wasser', 78, 85, 'kommt immer zuletzt', 'Braucht lange, kommt immer zuletzt und trifft dafür sehr hart.', { zuletzt: true }),
-    H('Schneckenhaus', 'wasser', 'schutz', 'blockt 1 Angriff', 'Der nächste Angriff prallt komplett ab.', { block: true })],
-  embermoth: [G.Flitzer, A('Funkenstaub', 'feuer', 33, 95, 'trifft 2 Runden', 'Der Staub glüht nach und trifft in der nächsten Runde noch einmal.', { nachhall: .6 }), A('Feuertanz', 'feuer', 54, 85, 'Angriff rauf', 'Beim Tanzen wird der eigene Angriff oft stärker.', { hebt: { kraft: .7 } }),
-    G.Anheizen],
-  coalchick: [G.Kratzer, G.Glutball, A('Kohlenhagel', 'feuer', 74, 80, 'Stärke ist Zufall', 'Mal kommen kleine, mal riesige Kohlen. Die Stärke ist jedes Mal anders.', { zufall: [42, 106] }),
-    G.Anheizen],
-  mudpup: [G.Rempler, A('Schlammwurf', 'erde', 40, 95, 'blendet Gegner', 'Der Gegner sieht schlecht und trifft seltener.', { senkt: { blick: .6 } }), A('Erdstoß', 'erde', 104, 90, 'danach ausruhen', 'Gewaltig, aber danach muss man eine Runde ausruhen.', { muede: true }),
-    H('Einbuddeln', 'erde', 'schutz', 'ausweichen + stark', 'Der nächste Angriff geht ins Leere, und man schlägt danach stärker zu.', { unter: true })],
-  grubble: [G.Kopfnuss, A('Knabbern', 'insekt', 37, 95, 'heilt dich auch', 'Man bekommt die Hälfte des Schadens als KP zurück.', { saug: .5 }), A('Krabbelsturm', 'insekt', 48, 90, 'doppelt bei Zustand', 'Fast doppelt so stark, wenn der Gegner brennt, gelähmt ist, schläft oder Dornen hat.', { gegenZustand: 1.8 }),
-    G.Einrollen],
-  pebbladillo: [G.Rammler, A('Steinwurf', 'stein', 41, 90, 'stark gegen Größere', 'Trifft Gegner besonders hart, die mehr KP haben als man selbst.', { groesser: 1.35 }), A('Felssturz', 'stein', 64, 80, 'wirkt nie schwach', 'Ein Fels bleibt ein Fels: Kein Typ kann ihn abschwächen.', { typegal: true }),
-    G.Einrollen],
-  fizzferret: [G.Flitzer, A('Funkenschlag', 'blitz', 41, 95, 'kann lähmen', 'Kann den Gegner lähmen. Er setzt dann manchmal aus.', { macht: { laehm: .35 } }), A('Donnerschlag', 'blitz', 118, 95, '1 Runde laden', 'Sammelt eine Runde lang Strom und schlägt dann gewaltig ein.', { laden: true }),
-    H('Aufladen', 'blitz', 'kraft', 'nächster Angriff ×2', 'Der nächste eigene Angriff macht doppelten Schaden.', { geladen: true })],
-  galewisp: [G.Flitzer, A('Windklinge', 'wind', 39, 95, 'je schneller, je mehr', 'Je schneller man im Vergleich zum Gegner ist, desto mehr Schaden.', { schnell: true }), A('Wirbelwind', 'wind', 56, 85, 'kann verwirren', 'Dem Gegner wird schwindelig. Manchmal trifft er sich dann selbst.', { macht: { wirr: .35 } }),
-    H('Rückenwind', 'wind', 'kraft', 'Tempo + Angriff', 'Tempo und Angriff steigen.', { hebt: { eile: 1, kraft: 1 } })],
-  nacrab: [G.Stupser, G.Wasserstrahl, A('Perlenschuss', 'wasser', 54, 100, 'trifft immer, oft voll', 'Die Perle findet immer ihr Ziel und landet oft einen Volltreffer.', { sicher: true, voll: .3 }),
-    H('Perlenglanz', 'wasser', 'schutz', 'Abwehr +, blendet', 'Die Perle strahlt hell. Die eigene Abwehr steigt, und der Gegner zielt schlechter.', { hebt: { schutz: 1 }, senkt: { blick: 1 } })],
-  newtide: [G.Flitzer, G.Strudel, A('Segelschlag', 'wasser', 54, 90, 'Tempo rauf, mehr Kraft', 'Je schneller man ist, desto stärker. Danach ist man noch ein bisschen schneller.', { schnell: true, hebt: { eile: 1 } }),
-    G.Wellenschild],
-  frostbun: [G.Flitzer, G.Eissplitter, A('Kristallsprung', 'eis', 54, 90, 'zuerst, lässt frieren', 'Springt immer zuerst los. Der Gegner friert danach oft.', { zuerst: true, macht: { frost: .5 } }),
-    G.Schneekleid],
-  shagling: [G.Kopfnuss, G.Eissplitter, A('Schneewalze', 'eis', 40, 90, 'wächst, macht langsam', 'Ein Schneeball, der jedes Mal hintereinander größer wird. Macht den Gegner langsamer.', { steigert: .3, senkt: { eile: .4 } }),
-    H('Zottelfell', 'eis', 'heilen', 'Abwehr +, heilt 20 %', 'Kuschelt sich ins dicke Fell. Das heilt 20 Prozent und macht die Abwehr besser.', { heilt: .2, hebt: { schutz: 1 } })],
-  flakeowl: [G.Kratzer, A('Federfrost', 'eis', 18, 95, '2–3 Federn, kann frieren', 'Zwei oder drei eisige Federn. Jede ist schwach, aber der Gegner friert manchmal.', { treffer: [2, 3], macht: { frost: .3 } }), A('Schneesturm', 'eis', 50, 80, 'blendet, lässt frieren', 'Dichter Schnee: Der Gegner zielt schlechter und friert oft.', { senkt: { blick: .7 }, macht: { frost: .4 } }),
-    G.Schneekleid],
 };
 // Entwickelte Sparks können dasselbe, nur stärker, und haben einen neuen großen Angriff
 const staerker = (id, basis, plus, gross) => { ATTACKEN[id] = ATTACKEN[basis].map((a, i) => i === 2 ? gross : { ...a, staerke: a.staerke ? a.staerke + Math.round(plus * a.staerke / 44) : 0 }); };
-staerker('surgedrake', 'tidrake', 4, A('Sturmflut', 'wasser', 70, 80, 'nach Schutz, bremst', 'Je besser man geschützt ist, desto stärker. Macht den Gegner langsamer.', { flut: .35, senkt: { eile: 1 } }));
-staerker('tsunadrake', 'tidrake', 9, A('Tsunami', 'wasser', 80, 80, 'reißt alles mit', 'Je besser man geschützt ist, desto stärker. Abwehr und Tempo des Gegners sinken.', { flut: .35, senkt: { schutz: 1, eile: 1 } }));
 staerker('runignis', 'lunignis', 4, A('Glutpranke', 'feuer', 64, 85, 'Brand, Angriff rauf', 'Verbrennt immer, und der eigene Angriff steigt manchmal.', { macht: { brand: 1 }, hebt: { kraft: .4 } }));
 staerker('oraclyre', 'lunignis', 9, A('Gedankensturm', 'psycho', 84, 85, 'verwirrt, zielt schlecht', 'Hebt den Gegner nur mit Gedanken hoch. Danach ist ihm schwindelig und er zielt schlechter.', { macht: { wirr: .7 }, senkt: { blick: 1 } }));
 ATTACKEN.oraclyre[3] = H('Orakelblick', 'psycho', 'kraft', 'Angriff + Zielen', 'Sieht voraus, was der Gegner tun wird. Der Angriff steigt, und man trifft besser.', { hebt: { kraft: 1, blick: 1 } });
-staerker('snapthorn', 'chompetal', 4, A('Doppelbiss', 'pflanze', 66, 85, 'beißt 2 × 30 % weg', 'Zwei Köpfe, zwei Bisse: jeder nimmt 30 Prozent der übrigen KP.', { prozent: [.3, .3] }));
-staerker('rexbloom', 'chompetal', 9, A('Dschungelwut', 'pflanze', 74, 85, '3 Bisse, heilt dich', 'Drei Bisse von je 27 Prozent. Ein Drittel davon heilt einen selbst.', { prozent: [.27, .27, .27], saug: .33 }));
-staerker('bramblehog', 'leafhog', 6, A('Dornenregen', 'pflanze', 20, 90, '3–5 Treffer, Dornen', 'Trifft drei- bis fünfmal und lässt Dornen stecken.', { treffer: [3, 5], macht: { dorn: 1 } }));
-staerker('mosslynx', 'mosskit', 6, A('Blütenorkan', 'pflanze', 60, 80, 'heilt, schläfert ein', 'Heilt einen selbst um 10 Prozent und kann den Gegner einschläfern.', { heilt: .1, macht: { schlaf: .25 } }));
-staerker('toadmiral', 'bubbletoad', 6, A('Admiralswelle', 'wasser', 64, 80, 'halb + Angriff runter', 'Der nächste Angriff des Gegners ist halb so stark, und sein Angriff sinkt.', { halb: true, senkt: { kraft: 1 } }));
-staerker('cinderhawk', 'coalchick', 4, A('Glutsturm', 'feuer', 84, 85, 'Zufall, Tempo rauf', 'Die Stärke ist Zufall, aber der Sturm macht einen selbst schneller.', { zufall: [52, 116], hebt: { eile: 1 } }));
-staerker('magmaroc', 'coalchick', 9, A('Magmaregen', 'feuer', 102, 85, 'Zufall, oft Brand', 'Mal stark, mal gewaltig. Kann den Gegner verbrennen.', { zufall: [68, 136], macht: { brand: .5 } }));
-staerker('quakehound', 'mudpup', 6, A('Erdbeben', 'erde', 130, 90, 'bremst, dann Pause', 'Der Boden bebt: Der Gegner wird langsamer, danach muss man ausruhen.', { muede: true, senkt: { eile: 1 } }));
-staerker('shellbit', 'grubble', 4, A('Zangengriff', 'insekt', 54, 90, 'Zustand ×2, lähmt', 'Fast doppelt so stark bei einem Zustand, und kann selbst lähmen.', { gegenZustand: 1.8, macht: { laehm: .3 } }));
-staerker('stagknight', 'grubble', 9, A('Ritterhieb', 'insekt', 64, 95, 'Zustand ×2, oft voll', 'Oft ein Volltreffer und fast doppelt so stark, wenn der Gegner einen Zustand hat.', { gegenZustand: 1.8, voll: .3 }));
-staerker('bouldillo', 'pebbladillo', 6, A('Bergsturz', 'stein', 80, 80, 'nie schwach, wirft', 'Kein Typ kann ihn abschwächen, und der Gegner kann umfallen.', { typegal: true, umwerfen: .35 }));
-staerker('stormferret', 'fizzferret', 6, A('Gewitter', 'blitz', 142, 95, '1 Runde laden, lähmt', 'Zieht eine Runde lang Wolken zusammen, dann schlägt es ein und lähmt oft.', { laden: true, macht: { laehm: .6 } }));
-staerker('fluttershell', 'swirlsnail', 4, A('Flügelflut', 'wasser', 84, 85, 'zuletzt, bremst', 'Kommt immer zuletzt, trifft hart und macht den Gegner langsamer.', { zuletzt: true, senkt: { eile: 1 } }));
-staerker('oceandancer', 'swirlsnail', 9, A('Ozeantanz', 'wasser', 98, 85, 'zuletzt, heilt dich', 'Kommt immer zuletzt. Das ganze Meer tanzt mit und heilt einen selbst um 12 Prozent.', { zuletzt: true, heilt: .12 }));
-staerker('blazemoth', 'embermoth', 4, A('Glutwalzer', 'feuer', 62, 85, 'Angriff + Tempo rauf', 'Ein wilder Tanz: Angriff und Tempo werden oft besser.', { hebt: { kraft: .7, eile: .7 } }));
-staerker('phoenimoth', 'embermoth', 9, A('Phönixflug', 'feuer', 74, 85, 'heilt, oft Brand', 'Stürzt brennend vom Himmel, heilt sich um 12 Prozent und kann verbrennen.', { heilt: .12, macht: { brand: .5 } }));
-staerker('gustgeist', 'galewisp', 4, A('Sturmböe', 'wind', 64, 85, 'pustet Schutz weg', 'Pustet alle Verstärkungen des Gegners weg und kann ihn verwirren.', { weg: true, macht: { wirr: .35 } }));
-staerker('cyclowisp', 'galewisp', 9, A('Zyklon', 'wind', 78, 85, 'pustet, je schneller', 'Pustet Verstärkungen weg, verwirrt oft und wird stärker, je schneller man ist.', { weg: true, schnell: true, macht: { wirr: .5 } }));
-staerker('bristleclaw', 'leafhog', 10, A('Dornenkrallen', 'pflanze', 26, 90, '3–4 Hiebe, oft voll', 'Drei oder vier Hiebe, oft Volltreffer. Dornen bleiben stecken.', { treffer: [3, 4], voll: .25, macht: { dorn: 1 } }));
-staerker('bloomlynx', 'mosskit', 10, A('Blütenzauber', 'pflanze', 68, 85, 'heilt, schwächt', 'Heilt einen selbst um 15 Prozent. Der Gegner wird schwächer und schläft manchmal ein.', { heilt: .15, macht: { schlaf: .3 }, senkt: { kraft: .6 } }));
-staerker('toadnami', 'bubbletoad', 10, A('Krötenflut', 'wasser', 72, 80, 'schwächt nächsten Hieb', 'Je besser man geschützt ist, desto stärker. Der nächste Angriff des Gegners ist nur halb so stark.', { halb: true, flut: .35 }));
-staerker('canyonhound', 'mudpup', 10, A('Canyonbeben', 'erde', 142, 90, 'wirft um, dann Pause', 'Der Boden reißt auf. Der Gegner wird langsamer und fällt oft um, danach muss man ausruhen.', { muede: true, senkt: { eile: 1 }, umwerfen: .4 }));
-staerker('crystadillo', 'pebbladillo', 10, A('Kristallkeule', 'stein', 88, 80, 'nie schwach, oft voll', 'Kein Typ kann sie abschwächen. Landet oft einen Volltreffer und kann umwerfen.', { typegal: true, umwerfen: .35, voll: .3 }));
-staerker('thunderstoat', 'fizzferret', 10, A('Donnersturm', 'blitz', 150, 95, 'laden, lähmt, oft voll', 'Lädt eine Runde lang, lähmt oft und landet häufig einen Volltreffer.', { laden: true, macht: { laehm: .6 }, voll: .3 }));
-staerker('shellguard', 'nacrab', 5, A('Scherenhammer', 'wasser', 68, 85, 'mit Panzerkraft, wirft um', 'Hier zählt die eigene Abwehr statt des Angriffs. Der Gegner kann umfallen.', { schwer: true, umwerfen: .3 }));
-staerker('pearlossus', 'nacrab', 10, A('Perlenregen', 'wasser', 22, 95, '3–5 Perlen, Panzerkraft', 'Drei bis fünf Perlen prasseln herab. Je besser die eigene Abwehr, desto härter.', { treffer: [3, 5], schwer: true }));
-staerker('sailnewt', 'newtide', 5, A('Segelwelle', 'wasser', 64, 85, 'du schneller, er lahmer', 'Reitet auf einer Welle: Man wird schneller, der Gegner langsamer. Tempo macht sie stärker.', { schnell: true, hebt: { eile: 1 }, senkt: { eile: 1 } }));
-staerker('tidesaur', 'newtide', 10, A('Urflut', 'wasser', 76, 85, 'stark gegen Müde', 'Viel stärker, wenn der Gegner nur noch die Hälfte seiner KP hat. Tempo hilft auch.', { schnell: true, angeschlagen: 1.35 }));
-staerker('rimehare', 'frostbun', 5, A('Eisgeweih', 'eis', 62, 90, 'zuerst, friert, oft voll', 'Stößt immer zuerst zu, oft als Volltreffer. Der Gegner friert meistens.', { zuerst: true, macht: { frost: .7 }, voll: .25 }));
-staerker('crystalope', 'frostbun', 10, A('Kristallgalopp', 'eis', 72, 90, 'zuerst, Angriff rauf', 'Galoppiert immer zuerst los. Der Gegner friert, und der eigene Angriff steigt oft.', { zuerst: true, macht: { frost: 1 }, hebt: { kraft: .5 } }));
-staerker('icehorn', 'shagling', 5, A('Lawine', 'eis', 50, 85, 'wächst, wirft oft um', 'Wird jedes Mal hintereinander größer und reißt den Gegner manchmal um.', { steigert: .3, umwerfen: .3 }));
-staerker('glaciox', 'shagling', 10, A('Gletschersturz', 'eis', 74, 85, 'Panzerkraft, friert ein', 'Der ganze Eisberg kommt herunter. Es zählt die eigene Abwehr, und der Gegner friert immer.', { schwer: true, macht: { frost: 1 } }));
-staerker('rimewing', 'flakeowl', 5, A('Klingenflug', 'eis', 24, 90, '2–4 Klingen, blendet', 'Zwei bis vier Eisklingen im Sturzflug. Der Gegner zielt danach oft schlechter.', { treffer: [2, 4], senkt: { blick: .6 } }));
-staerker('blizzowl', 'flakeowl', 10, A('Polarsturm', 'eis', 70, 80, 'blendet, friert, heilt', 'Blendet den Gegner, lässt ihn immer frieren und heilt einen selbst um 10 Prozent.', { senkt: { blick: 1 }, macht: { frost: 1 }, heilt: .1 }));
-// Entwicklungen: ab ist das nötige Level. Jeder Spark hat zwei Entwicklungen, also drei Formen.
+// Entwicklungen: ab ist das nötige Level. Zurzeit entwickelt sich nur Lunignis.
 const FORMEN = {
-  tidrake: [null, { id: 'surgedrake', name: 'Surgedrake', el: 'wasser', typ: 'Wasser', stufe: 1, ab: 9, werte: { Kraft: 4, Angriff: 4, Tempo: 5 }, partner: ['Surgedrake lässt eine kleine Welle um deine Füße kreisen.', 'Surgedrake reckt stolz die Hörner.', 'Surgedrake möchte am liebsten sofort zum Bach.'] },
-    { id: 'tsunadrake', name: 'Tsunadrake', el: 'wasser', typ: 'Wasser', stufe: 2, ab: 16, werte: { Kraft: 6, Angriff: 5.5, Tempo: 6 }, partner: ['Tsunadrake schaut ruhig auf dich herab. Du fühlst dich sicher.', 'Hinter Tsunadrake rauscht es wie am Meer.', 'Tsunadrake stupst dich ganz vorsichtig an.'] }],
   lunignis: [null, { id: 'runignis', name: 'Runignis', el: 'feuer', typ: 'Feuer', stufe: 1, ab: 9, werte: { Kraft: 3.5, Angriff: 5.5, Tempo: 4 }, partner: ['Runignis kratzt seltsame Zeichen in den Boden.', 'Runignis schnaubt. Kleine Funken tanzen um dich herum.', 'Runignis stellt sich schützend vor dich.'] },
     { id: 'oraclyre', name: 'Oraclyre', el: 'feuer', el2: 'psycho', typ: 'Feuer und Psycho', stufe: 2, ab: 16, werte: { Kraft: 5.5, Angriff: 7, Tempo: 4 }, partner: ['Oraclyre schließt die Augen. Er weiß schon, wohin du willst.', 'Kleine Steine schweben um Oraclyre herum.', 'Oraclyre legt einen Flügel um dich. Er ist angenehm warm.'] }],
-  chompetal: [null, { id: 'snapthorn', name: 'Snapthorn', el: 'pflanze', typ: 'Pflanze', stufe: 1, ab: 9, werte: { Kraft: 5.5, Angriff: 4, Tempo: 3 }, partner: ['Die zwei Blüten streiten sich um eine Mücke.', 'Snapthorn raschelt mit der Blättermähne.', 'Snapthorn schnuppert neugierig im Gras.'] },
-    { id: 'rexbloom', name: 'Rexbloom', el: 'pflanze', typ: 'Pflanze', stufe: 2, ab: 16, werte: { Kraft: 7.5, Angriff: 5.5, Tempo: 3.5 }, partner: ['Rexbloom gähnt laut. Alle drei Blüten gähnen mit.', 'Rexbloom hält dir ein Blatt als Schirm über den Kopf.', 'Rexbloom stapft neben dir her wie ein kleiner Wald.'] }],
-  leafhog: [null, { id: 'bramblehog', name: 'Bramblehog', el: 'pflanze', stufe: 1, ab: 12, werte: { Kraft: 6, Angriff: 4, Tempo: 3 }, partner: ['Bramblehog schüttelt sich. Es regnet Eicheln!', 'Bramblehog passt auf, dass dich keine Dornen pieksen.', 'Bramblehog brummt gemütlich.'] },
-    { id: 'bristleclaw', name: 'Bristleclaw', el: 'pflanze', stufe: 2, ab: 18, werte: { Kraft: 7, Angriff: 6.5, Tempo: 4 }, partner: ['Bristleclaw pflückt dir mit den Krallen einen Apfel.', 'Bristleclaw stellt sich schützend vor dich.', 'Bristleclaws Blättermantel raschelt im Wind.'] }],
-  mosskit: [null, { id: 'mosslynx', name: 'Mosslynx', el: 'pflanze', stufe: 1, ab: 12, werte: { Kraft: 4, Angriff: 5, Tempo: 6 }, partner: ['Mosslynx schleicht lautlos um dich herum.', 'Mosslynx spitzt die Blätterohren.', 'Mosslynx schnurrt. Eine Blüte geht auf.'] },
-    { id: 'bloomlynx', name: 'Bloomlynx', el: 'pflanze', stufe: 2, ab: 18, werte: { Kraft: 5.5, Angriff: 6.5, Tempo: 7 }, partner: ['Bloomlynx legt beide Schwänze um dich. Es duftet nach Blumen!', 'Wo Bloomlynx läuft, blüht die Wiese.', 'Bloomlynx schaut stolz über das Gras.'] }],
-  bubbletoad: [null, { id: 'toadmiral', name: 'Toadmiral', el: 'wasser', stufe: 1, ab: 12, werte: { Kraft: 7.5, Angriff: 4, Tempo: 2 }, partner: ['Toadmiral salutiert mit dem Seerosenblatt.', 'Toadmiral quakt so tief, dass der Boden brummt.', 'Toadmiral schaut stolz in die Runde.'] },
-    { id: 'toadnami', name: 'Toadnami', el: 'wasser', stufe: 2, ab: 18, werte: { Kraft: 9.5, Angriff: 5.5, Tempo: 3 }, partner: ['Toadnami schüttelt die Mähne. Jetzt bist du nass!', 'Auf Toadnamis Seerose sitzt eine Libelle.', 'Toadnami lacht so laut, dass die Blasen wackeln.'] }],
-  coalchick: [null, { id: 'cinderhawk', name: 'Cinderhawk', el: 'feuer', stufe: 1, ab: 9, werte: { Kraft: 3.5, Angriff: 4.5, Tempo: 5 }, partner: ['Cinderhawk breitet die Flügel aus. Es wird warm!', 'Cinderhawk beobachtet den Himmel.', 'Cinderhawk zupft an deinem Ärmel.'] },
-    { id: 'magmaroc', name: 'Magmaroc', el: 'feuer', stufe: 2, ab: 16, werte: { Kraft: 5, Angriff: 7, Tempo: 5.5 }, partner: ['Magmaroc legt einen Flügel um dich. Wie ein Lagerfeuer!', 'Magmarocs Federn glühen in der Dämmerung.', 'Magmaroc ruft, und es hallt über die ganze Wiese.'] }],
-  mudpup: [null, { id: 'quakehound', name: 'Quakehound', el: 'erde', stufe: 1, ab: 12, werte: { Kraft: 6, Angriff: 5, Tempo: 3.5 }, partner: ['Quakehound wedelt. Der Boden wackelt mit.', 'Quakehound hat dir ein Loch gebuddelt. Danke?', 'Quakehound weicht nicht von deiner Seite.'] },
-    { id: 'canyonhound', name: 'Canyonhound', el: 'erde', stufe: 2, ab: 18, werte: { Kraft: 7.5, Angriff: 7, Tempo: 4 }, partner: ['Canyonhound bellt einmal. Das Echo kommt von überall!', 'In Canyonhounds Mähne wächst frisches Gras.', 'Canyonhound setzt sich neben dich wie ein Fels.'] }],
-  grubble: [null, { id: 'shellbit', name: 'Shellbit', el: 'insekt', stufe: 1, ab: 8, werte: { Kraft: 5, Angriff: 3, Tempo: 2.5 }, partner: ['Shellbit poliert den Panzer an deinem Hosenbein.', 'Shellbit klappert aufgeregt mit den Flügeln.', 'Shellbit übt schon Rittersprünge.'] },
-    { id: 'stagknight', name: 'Stagknight', el: 'insekt', stufe: 2, ab: 15, werte: { Kraft: 6.5, Angriff: 6.5, Tempo: 4 }, partner: ['Stagknight verbeugt sich vor dir.', 'Stagknight hält Wache.', 'Stagknights Geweih glänzt golden.'] }],
-  pebbladillo: [null, { id: 'bouldillo', name: 'Bouldillo', el: 'stein', stufe: 1, ab: 12, werte: { Kraft: 8.5, Angriff: 4.5, Tempo: 1.5 }, partner: ['Bouldillo rollt einmal um dich herum. Es rumpelt!', 'Auf Bouldillos Rücken wächst neues Moos.', 'Bouldillo steht da wie ein Berg.'] },
-    { id: 'crystadillo', name: 'Crystadillo', el: 'stein', stufe: 2, ab: 18, werte: { Kraft: 10, Angriff: 6, Tempo: 2 }, partner: ['Crystadillos Kristalle funkeln in der Sonne.', 'Crystadillo legt die Keule ganz vorsichtig ab. Rumms!', 'Crystadillo schenkt dir einen kleinen Kristall.'] }],
-  fizzferret: [null, { id: 'stormferret', name: 'Stormferret', el: 'blitz', stufe: 1, ab: 13, werte: { Kraft: 4, Angriff: 6, Tempo: 7.5 }, partner: ['Stormferret flitzt dreimal um dich herum. Deine Haare stehen ab!', 'Stormferret knistert zufrieden.', 'Stormferret riecht ein Gewitter.'] },
-    { id: 'thunderstoat', name: 'Thunderstoat', el: 'blitz', stufe: 2, ab: 19, werte: { Kraft: 5, Angriff: 7.5, Tempo: 8.5 }, partner: ['Thunderstoat ist schon einmal um den See gerannt.', 'Thunderstoats Mähne knistert. Lieber nicht anfassen!', 'Thunderstoat grinst. Gleich donnert es!'] }],
-  swirlsnail: [null, { id: 'fluttershell', name: 'Fluttershell', el: 'wasser', stufe: 1, ab: 10, werte: { Kraft: 5, Angriff: 5, Tempo: 3.5 }, partner: ['Fluttershell schwimmt durch die Luft um dich herum.', 'Fluttershell schlägt einmal mit den Flossen. Es glitzert!', 'Fluttershell winkt noch immer mit beiden Augen.'] },
-    { id: 'oceandancer', name: 'Oceandancer', el: 'wasser', stufe: 2, ab: 17, werte: { Kraft: 6.5, Angriff: 6.5, Tempo: 4.5 }, partner: ['Oceandancer tanzt. Du hörst leise Wellen.', 'Oceandancers Bänder streichen dir sanft über den Arm.', 'Oceandancer schwebt neben dir wie im Traum.'] }],
-  embermoth: [null, { id: 'blazemoth', name: 'Blazemoth', el: 'feuer', stufe: 1, ab: 10, werte: { Kraft: 3.5, Angriff: 5.5, Tempo: 5.5 }, partner: ['Blazemoth leuchtet dir den Weg.', 'Blazemoth dreht eine Pirouette. Funken fliegen!', 'Blazemoth wärmt dir die Hände.'] },
-    { id: 'phoenimoth', name: 'Phoenimoth', el: 'feuer', stufe: 2, ab: 17, werte: { Kraft: 5, Angriff: 7, Tempo: 6 }, partner: ['Phoenimoth breitet die Flügel aus. Alles wird golden!', 'Phoenimoth schaut ins Abendrot.', 'Phoenimoth passt auf, dass deine Haare nicht anbrennen.'] }],
-  galewisp: [null, { id: 'gustgeist', name: 'Gustgeist', el: 'wind', stufe: 1, ab: 11, werte: { Kraft: 4, Angriff: 5, Tempo: 6 }, partner: ['Gustgeist pustet dir die Mütze vom Kopf. Hihi!', 'Gustgeist jagt den Blättern hinterher.', 'Gustgeist macht eine Wolkenfaust. Einschlagen!'] },
-    { id: 'cyclowisp', name: 'Cyclowisp', el: 'wind', stufe: 2, ab: 18, werte: { Kraft: 6, Angriff: 6.5, Tempo: 7 }, partner: ['Cyclowisp trägt dich fast davon.', 'Um Cyclowisp tanzen die Blätter im Kreis.', 'Cyclowisp brummt wie ein ferner Sturm.'] }],
-  nacrab: [null, { id: 'shellguard', name: 'Shellguard', el: 'wasser', stufe: 1, ab: 11, werte: { Kraft: 6.5, Angriff: 4.5, Tempo: 2.5 }, partner: ['Shellguard hält die große Schere schützend vor dich.', 'Shellguard poliert die Perle an deinem Ärmel.', 'Shellguard klappert dreimal. Das heißt: Alles gut!'] },
-    { id: 'pearlossus', name: 'Pearlossus', el: 'wasser', stufe: 2, ab: 18, werte: { Kraft: 9, Angriff: 6, Tempo: 3 }, partner: ['Pearlossus rückt die Krone gerade.', 'In der großen Perle siehst du dein Spiegelbild.', 'Pearlossus winkt gnädig mit einer Schere.'] }],
-  newtide: [null, { id: 'sailnewt', name: 'Sailnewt', el: 'wasser', stufe: 1, ab: 12, werte: { Kraft: 4, Angriff: 5.5, Tempo: 5 }, partner: ['Sailnewt stellt das Segel auf. Der Wind steht gut!', 'Sailnewt rennt voraus und wartet auf dich.', 'Sailnewt spritzt dich mit dem Schwanz nass.'] },
-    { id: 'tidesaur', name: 'Tidesaur', el: 'wasser', stufe: 2, ab: 18, werte: { Kraft: 6, Angriff: 7, Tempo: 6 }, partner: ['Tidesaur lässt eine Welle über den Rücken rollen.', 'Tidesaur brummt so tief wie der ganze See.', 'Tidesaur legt den Kopf auf deine Schulter. Uff, schwer!'] }],
-  frostbun: [null, { id: 'rimehare', name: 'Rimehare', el: 'eis', stufe: 1, ab: 10, werte: { Kraft: 4, Angriff: 4.5, Tempo: 6.5 }, partner: ['Rimehare schüttelt den Schnee aus den Ohren.', 'Rimehares Geweih klingelt leise wie Glas.', 'Rimehare hört schon von Weitem, wer kommt.'] },
-    { id: 'crystalope', name: 'Crystalope', el: 'eis', stufe: 2, ab: 17, werte: { Kraft: 5.5, Angriff: 6.5, Tempo: 8 }, partner: ['Wo Crystalope steht, glitzert der Boden.', 'Crystalope schaut dich ruhig an. Dir wird ganz warm.', 'Crystalope neigt das Geweih vor dir.'] }],
-  shagling: [null, { id: 'icehorn', name: 'Icehorn', el: 'eis', stufe: 1, ab: 12, werte: { Kraft: 7.5, Angriff: 5, Tempo: 2 }, partner: ['Icehorn schnaubt eine kleine Schneewolke.', 'Du darfst dir an Icehorns Fell die Hände wärmen.', 'Icehorn scharrt mit dem Huf. Los gehts!'] },
-    { id: 'glaciox', name: 'Glaciox', el: 'eis', stufe: 2, ab: 19, werte: { Kraft: 10, Angriff: 6.5, Tempo: 2.5 }, partner: ['Auf Glaciox’ Rücken schneit es ein bisschen.', 'Glaciox stapft voran und macht dir den Weg frei.', 'Glaciox gähnt. Irgendwo rutscht Schnee vom Dach.'] }],
-  flakeowl: [null, { id: 'rimewing', name: 'Rimewing', el: 'eis', stufe: 1, ab: 13, werte: { Kraft: 4.5, Angriff: 5.5, Tempo: 6 }, partner: ['Rimewing übt lautlose Landungen. Fast geschafft!', 'Rimewing dreht den Kopf einmal ganz herum.', 'Rimewing hat dir eine Eisfeder geschenkt.'] },
-    { id: 'blizzowl', name: 'Blizzowl', el: 'eis', stufe: 2, ab: 20, werte: { Kraft: 6, Angriff: 7.5, Tempo: 7 }, partner: ['Blizzowl breitet die Flügel aus. Schneeflocken tanzen!', 'Blizzowl wacht über dich, auch nachts.', 'Blizzowls Krone funkelt wie das Nordlicht.'] }],
 };
-// ort: lebt nur in diesem Gebiet (siehe GEBIETE in karte.js). Alle anderen gibt es überall.
-const WILDE = [
-  { id: 'leafhog', name: 'Leafhog', el: 'pflanze', werte: { Kraft: 3, Angriff: 2, Tempo: 2 }, partner: ['Leafhog raschelt fröhlich mit den Blättern.', 'Leafhog hat eine Eichel für dich gefunden.', 'Leafhog schnuppert an deinem Schuh.'] },
-  { id: 'mosskit', name: 'Mosskit', el: 'pflanze', werte: { Kraft: 2, Angriff: 3, Tempo: 4 }, partner: ['Mosskit streicht dir um die Beine.', 'Mosskit jagt den eigenen Schwanz. Blüten fliegen!', 'Mosskit schaut dich mit großen Augen an.'] },
-  { id: 'bubbletoad', name: 'Bubbletoad', el: 'wasser', werte: { Kraft: 4, Angriff: 2, Tempo: 1 }, partner: ['Bubbletoad pustet dir eine Blase auf die Nase. Plopp!', 'Bubbletoad quakt zufrieden.', 'Bubbletoad macht dicke Backen und wartet auf dein Lachen.'] },
-  { id: 'swirlsnail', name: 'Swirlsnail', el: 'wasser', werte: { Kraft: 3, Angriff: 3, Tempo: 1 }, partner: ['Swirlsnail winkt mit beiden Augen.', 'Swirlsnail ist langsam, aber lässt dich nie allein.', 'In Swirlsnails Haus rauscht es wie am Meer.'] },
-  { id: 'embermoth', name: 'Embermoth', el: 'feuer', werte: { Kraft: 2, Angriff: 4, Tempo: 4 }, partner: ['Embermoth flattert einmal um dich herum.', 'Embermoth leuchtet wie eine kleine Laterne.', 'Embermoth landet kurz auf deinem Kopf. Schön warm!'] },
-  { id: 'coalchick', name: 'Coalchick', el: 'feuer', werte: { Kraft: 2, Angriff: 3, Tempo: 3 }, partner: ['Coalchick plustert sich stolz auf.', 'Coalchick pickt nach einem Funken.', 'Coalchick schaut grimmig, will aber nur gekrault werden.'] },
-  { id: 'mudpup', name: 'Mudpup', el: 'erde', werte: { Kraft: 3, Angriff: 3, Tempo: 2 }, partner: ['Mudpup hinterlässt überall Pfotenabdrücke.', 'Mudpup schüttelt sich. Jetzt bist du auch schmutzig!', 'Der Keimling auf Mudpups Kopf ist wieder gewachsen.'] },
-  { id: 'grubble', name: 'Grubble', el: 'insekt', werte: { Kraft: 3, Angriff: 2.5, Tempo: 1.5 }, partner: ['Grubble knabbert an einem Blatt.', 'Grubble rollt sich ein und kugelt dir vor die Füße.', 'Grubble schaut schüchtern zu dir hoch.'] },
-  { id: 'pebbladillo', name: 'Pebbladillo', el: 'stein', werte: { Kraft: 4.5, Angriff: 2.5, Tempo: 1 }, partner: ['Pebbladillo zeigt dir seinen schönsten Kiesel.', 'Pebbladillo rollt sich zusammen. Kuckuck!', 'Pebbladillos Panzer klackert beim Laufen.'] },
-  { id: 'fizzferret', name: 'Fizzferret', el: 'blitz', werte: { Kraft: 2, Angriff: 4, Tempo: 5 }, partner: ['Fizzferret gibt dir einen kleinen Stromschlag. Autsch!', 'Fizzferret kann einfach nicht stillsitzen.', 'Fizzferrets Schwanz knistert.'] },
-  { id: 'galewisp', name: 'Galewisp', el: 'wind', werte: { Kraft: 3, Angriff: 3.5, Tempo: 4.5 }, partner: ['Galewisp pustet dir die Haare durcheinander.', 'Galewisp lässt zwei Blätter tanzen.', 'Galewisp kichert und dreht sich im Kreis.'] },
-  { id: 'nacrab', name: 'Nacrab', el: 'wasser', ort: 'see', werte: { Kraft: 4, Angriff: 2.5, Tempo: 1.5 }, partner: ['Nacrab zeigt dir stolz die Perle.', 'Nacrab zwickt dich ganz vorsichtig in den Schuh.', 'Nacrab läuft seitwärts um dich herum.'] },
-  { id: 'newtide', name: 'Newtide', el: 'wasser', ort: 'see', werte: { Kraft: 2.5, Angriff: 3.5, Tempo: 3.5 }, partner: ['Newtide wedelt mit der Schwanzwelle. Platsch!', 'Newtide sucht die nächste Pfütze.', 'Newtide blinzelt dich zufrieden an.'] },
-  { id: 'frostbun', name: 'Frostbun', el: 'eis', ort: 'schnee', werte: { Kraft: 2.5, Angriff: 2.5, Tempo: 4.5 }, partner: ['Frostbun wackelt mit den Ohren. Es schneit ein bisschen!', 'Frostbun kuschelt sich an dein Bein. Brrr, kalt!', 'Frostbun hat eine Schneeflocke auf der Nase.'] },
-  { id: 'shagling', name: 'Shagling', el: 'eis', ort: 'schnee', werte: { Kraft: 4.5, Angriff: 3, Tempo: 1 }, partner: ['Shagling sieht vor lauter Fell fast nichts.', 'Shagling schüttelt sich. Eiszapfen klimpern!', 'Shagling ist weich wie eine Decke.'] },
-  { id: 'flakeowl', name: 'Flakeowl', el: 'eis', ort: 'schnee', werte: { Kraft: 3, Angriff: 4, Tempo: 4 }, partner: ['Flakeowl watschelt tapfer hinter dir her.', 'Flakeowl plustert sich auf wie ein Schneeball.', 'Flakeowl schaut dich an und blinzelt. Uhu!'] },
-];
+// Im hohen Gras leben zurzeit dieselben drei Sparks, aus denen man am Anfang wählt. ort: lebt nur in diesem Gebiet (siehe GEBIETE in karte.js).
+const WILDE = typeof STARTER !== 'undefined' ? STARTER : require('./karte.js').STARTER;
 // Stufen: anteil ist die Chance der ganzen Stufe im hohen Gras, fang macht das Fangen schwerer
 const STUFEN = {
-  gewoehnlich: { name: 'Gewöhnlich', farbe: '#747985', anteil: .55, fang: 0, sparks: ['leafhog', 'bubbletoad', 'grubble', 'mudpup', 'nacrab', 'frostbun'] },
-  ungewoehnlich: { name: 'Ungewöhnlich', farbe: '#23823b', anteil: .3, fang: .06, sparks: ['mosskit', 'swirlsnail', 'coalchick', 'pebbladillo', 'newtide', 'shagling'] },
-  selten: { name: 'Selten', farbe: '#2f6fd6', anteil: .15, fang: .12, sparks: ['embermoth', 'fizzferret', 'galewisp', 'flakeowl'] },
-  besonders: { name: 'Besonders', farbe: '#8a45c9', anteil: 0, fang: 0, sparks: ['tidrake', 'lunignis', 'chompetal'] },
+  gewoehnlich: { name: 'Gewöhnlich', farbe: '#747985', anteil: 0, fang: 0, sparks: [] },
+  ungewoehnlich: { name: 'Ungewöhnlich', farbe: '#23823b', anteil: 0, fang: .06, sparks: [] },
+  selten: { name: 'Selten', farbe: '#2f6fd6', anteil: 0, fang: .12, sparks: [] },
+  besonders: { name: 'Besonders', farbe: '#8a45c9', anteil: 1, fang: 0, sparks: ['tidrake', 'lunignis', 'chompetal'] },
 };
 // Entwicklungen behalten die Stufe ihres ersten Sparks
 const ursprung = id => Object.keys(FORMEN).find(k => FORMEN[k].some(f => f?.id === id)) || id;
@@ -209,10 +88,11 @@ const kaempfer = (m, lvl, kp, attacken) => frisch({ id: m.id, name: m.name, el: 
 const schwaecher = (a, f, trifft) => ({ ...a, staerke: Math.round(a.staerke * f), trifft: a.sicher ? 100 : trifft });
 // Erst die Stufe auslosen, dann einen Spark daraus. Wer nur in diesem Gebiet lebt, kommt dort dreimal so oft wie die anderen.
 const gebietBei = y => y >= 134 ? 'see' : y >= 82 ? 'weite' : y >= 44 ? 'schnee' : 'gruen';
-const wilderFund = (z, y = 16) => { let n = z(); const s = Object.values(STUFEN).find(s => (n -= s.anteil) < 0) || STUFEN.gewoehnlich; const l = s.sparks.map(id => WILDE.find(w => w.id === id)).filter(w => !w.ort || w.ort === gebietBei(y)).flatMap(w => w.ort ? [w, w, w] : [w]); return l[Math.floor(z() * l.length)]; };
+const wilderFund = (z, y = 16) => { let n = z(); const s = Object.values(STUFEN).find(s => (n -= s.anteil) < 0) || STUFEN.besonders; const l = s.sparks.map(id => WILDE.find(w => w.id === id)).filter(w => !w.ort || w.ort === gebietBei(y)).flatMap(w => w.ort ? [w, w, w] : [w]); return l[Math.floor(z() * l.length)]; };
+// Im ersten Gebiet greifen wilde Sparks schwächer an, weil dort jeder dritte dem eigenen Starter überlegen ist.
 // Niedrigstes Level der wilden Sparks an dieser Stelle, dazu kommen 0 bis 2
 const wildLevel = y => y >= 134 ? 10 : y >= 82 ? 8 : y >= 44 ? 12 : y < 9 ? 6 : 3;
-const wildesMonster = (y, z) => { const m = wilderFund(z, y), lvl = wildLevel(y) + Math.floor(z() * 3); const a = ATTACKEN[m.id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .74, 95), schwaecher(a[1], .7, 90)]); };
+const wildesMonster = (y, z) => { const m = wilderFund(z, y), lvl = wildLevel(y) + Math.floor(z() * 3); const a = ATTACKEN[m.id], f = gebietBei(y) === 'gruen' ? .86 : 1; return kaempfer(m, lvl, null, [schwaecher(a[0], .74 * f, 95), schwaecher(a[1], .7 * f, 90)]); };
 // Ein Monster im Team eines Trainers: etwas stärkere Attacken als wilde, dazu der große ★-Angriff
 const trainerMonster = (id, lvl) => { const m = artVon(id), a = ATTACKEN[id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .92, 97), schwaecher(a[1], .9, 95), schwaecher(a[2], .8, a[2].trifft)]); };
 const ruf = k => k.ruf || k.name;
