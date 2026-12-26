@@ -25,7 +25,7 @@
       // Passt der größte Spark nicht neben das Namensschild, dann darunter: größere der beiden Möglichkeiten
       if (schild && rechts - BB * k < schild.x && q.y - BH * k < schild.y) { const neben = Math.min(k, (rechts - schild.x) / BB), darunter = Math.min(k, (q.y - schild.y) / BH); k = Math.max(neben, darunter); if (neben >= darunter) links = Math.max(links, schild.x); }
       { const d = devicePixelRatio || 1, g = Math.max(1, Math.round(k * d)) / d; if (Math.abs(g / k - 1) < .16) k = g; } // ganze Bildpunkte sind am schärfsten
-      const br = (e.naturalWidth || 128) * k, ho = (e.naturalHeight || 105) * k; if (eigen) q.y += Math.round(ho * .3); // der eigene Spark steht ganz vorne, das Textfeld schneidet ihn unten ab
+      const br = (e.naturalWidth / FEIN || 128) * k, ho = (e.naturalHeight / FEIN || 105) * k; if (eigen) q.y += Math.round(ho * .3); // der eigene Spark steht ganz vorne, das Textfeld schneidet ihn unten ab
       q.x = Math.max(links + br / 2, Math.min(rechts - br / 2, q.x)); q.br = br; e.style.width = br + 'px'; e.style.height = ho + 'px'; e.style.left = Math.round(q.x - br / 2) + 'px'; e.style.top = Math.round(q.y - ho) + 'px';
     }, eng = !quer;
     setze($('#kwild'), wild, Math.round(m * (eng ? .82 : .93 * KLEIN)), w * (eng ? .4 : .56 * KLEIN), 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (eng ? .75 : 1.1 * KLEIN)), eng ? $('#tich').offsetLeft - 4 : w * .56 * KLEIN, 4, w - 4, null, true); $('#tich').style.bottom = unten + (ds ? 14 : 24) + 'px';
@@ -46,7 +46,7 @@
   const maleMarken = (e, k) => { const m = e.querySelector('.marken'); m.innerHTML = ''; for (const [t, art] of marken(k)) { const i = document.createElement('i'); i.className = art; i.textContent = t; m.append(i); } };
   const knopf = (klasse, oben, unten, wert, aus) => { const b = document.createElement('button'); b.className = klasse; b.disabled = aus; const n = document.createElement('b'); n.textContent = oben; b.append(n, ...[].concat(unten).map(t => { const s = document.createElement('small'); s.textContent = t; return s; })); b.addEventListener('click', () => wahlJa?.(wert)); knoepfe.append(b); };
   const fang = $('#kfang'), wechsel = $('#kwechsel'), aktionen = $('#kaktionen');
-  const vonHinten = id => `pixel/${id}-hinten.webp`;
+  const vonVorn = id => `anime/${id}.webp`, vonHinten = id => `anime/${id}-hinten.webp`;
   function maleKnoepfe(ich, w, lage) {
     knoepfe.style.minHeight = ''; knoepfe.innerHTML = ''; ich.att.forEach(a => knopf(a.el + (a === ich.att[2] ? ' spezial' : ''), a.name, [], a, !a.rest));
     fang.hidden = !!lage.trainer; fang.querySelector('span').textContent = `Fangen (${lage.baelle})`; fang.disabled = !lage.baelle; flucht.textContent = lage.trainer ? 'Aufgeben' : 'Weglaufen';
@@ -67,7 +67,7 @@
   };
 
   // Alle Kampfbilder schon beim Spielstart holen und behalten, damit beim Kampfanfang niemand auf das Netz wartet
-  const vorrat = Object.keys(ATTACKEN).flatMap(id => [`pixel/${id}.webp`, vonHinten(id)]).map(q => { const b = new Image(); b.src = q; b.decode().catch(() => {}); return b; });
+  const vorrat = Object.keys(ATTACKEN).flatMap(id => [vonVorn(id), vonHinten(id)]).map(q => { const b = new Image(); b.src = q; b.decode().catch(() => {}); return b; });
 
   let gegner = 'Der wilde ';
   // Zeigt Meldungen der Reihe nach: Zahl oder Wort am Spark, kleine Szene, Text
@@ -131,20 +131,20 @@
   // lage: { team, stand, baelle, x, y } wird im Kampf verändert, bei Trainern dazu trainer: { name, team: [[id, level], ...] }. Ergebnis: 'sieg', 'gefangen', 'flucht' oder 'niederlage'
   globalThis.kaempfe = async lage => {
     const { team, stand, trainer: t } = lage, reserve = t ? t.team.map(([id, l]) => trainerMonster(id, l)) : [], ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild'), drin = new Map();
-    let ich, s, st, w = t ? reserve.shift() : lage.legende ? legendaeresMonster(lage.legende.id, lage.legende.lvl) : wildesMonster(lage.y, z, eckeVon(lage.x, lage.y)?.plus); gegner = t ? `${t.name}s ` : 'Der wilde ';
+    let ich, s, st, w = t ? reserve.shift() : wildesMonster(lage.y, z, eckeVon(lage.x, lage.y)?.plus); gegner = t ? `${t.name}s ` : 'Der wilde ';
     const hole = id => { if (ich) frisch(ich); st = stand[id]; s = artVon(id, st); ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]); drin.set(id, ich); ich.platz = id; ei.src = vonHinten(s.id); if (platz) { platz.ich = s.id; platz.ichWeg = false; } ei.alt = s.name; ei.className = ''; ei.style.opacity = ''; ti.className = 'tafel ' + s.el; };
     const merke = () => { st.kp = ich.kp; };
     zeige = () => { maleMarken(ti, ich); maleMarken(tw, w); ei.classList.toggle('unter', ich.unter); ew.classList.toggle('unter', w.unter); w.ruf = w.name === ich.name ? `Gegner ${w.name}` : ''; balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); tw.querySelector('.rest').innerHTML = t ? t.team.map((_, i) => `<i class="${i < t.team.length - reserve.length - 1 ? 'aus' : ''}"></i>`).join('') : ''; };
     const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; if (!ruhig) ei.style.opacity = 0; await ei.decode().catch(() => {}); stelleAuf(); zeige(); text.textContent = `Los, ${s.name}!`; if (!ruhig) await ausBall(ei, $('#kball'), -1); await warte(ruhig ? 700 : 200); };
     hole(team.find(id => stand[id].kp > 0) || team[0]);
-    const zeigeGegner = () => { ew.src = `pixel/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; const st = stufeVon(w.id), sr = tw.querySelector('.stufe'); sr.textContent = st.name; sr.style.setProperty('--s', st.farbe); ew.className = ''; if (platz) { platz.elw = w.el; platz.wild = w.id; platz.wildWeg = false; } };
+    const zeigeGegner = () => { ew.src = vonVorn(w.id); ew.alt = w.name; tw.className = 'tafel ' + w.el; const st = stufeVon(w.id), sr = tw.querySelector('.stufe'); sr.textContent = st.name; sr.style.setProperty('--s', st.farbe); ew.className = ''; if (platz) { platz.elw = w.el; platz.wild = w.id; platz.wildWeg = false; } };
     platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { gebiet: gebietVon(lage.y).stil, art: ortFuer(lage.x, lage.y), boden: bodenFuer(lage.x, lage.y), zeit: zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, ich: s.id, wild: w.id };
     arena.style.visibility = 'hidden'; feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); arena.style.visibility = ''; // erst zeigen, wenn alles an seinem Platz steht
     if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(130%,0)' }, { transform: 'none' }], 300, 'cubic-bezier(.2,.8,.3,1)'); staub(ew); } }
     let ende; const waehle = () => zwang(w) || wildWahl(w, ich, z), wildDran = () => zug(waehle(), w, ich, ew, ei);
     // Brand, Dornen und Ähnliches am Rundenende. Wer schon gewonnen hat, dem passiert nichts mehr.
     const rundeAus = async () => { for (const [k, n] of [[w, ich], [ich, w]]) if (k.kp > 0 && n.kp > 0) await folgen(rundenEnde(k), () => k === w ? ew : ei); zeige(); };
-    if (t) { await sag(`${t.name} fordert dich heraus!`); if (!ruhig) await ausBall(ew, $('#kball'), 1); await sag(`${t.name} schickt ${w.name} in den Kampf!`); } else if (lage.legende) { if (!ruhig) { ruettle(6); funkeln(ew, w.el, 34); } await sag(`${w.name} brüllt! Der ganze Saal bebt.`); } else if (stufeVon(w.id) === STUFEN.selten) { if (!ruhig) funkeln(ew, 'heilen', 34); await sag(`Wow, ein seltener ${w.name} springt aus dem Gras!`); } else await sag(`Ein wilder ${w.name} springt aus dem Gras!`);
+    if (t) { await sag(`${t.name} fordert dich heraus!`); if (!ruhig) await ausBall(ew, $('#kball'), 1); await sag(`${t.name} schickt ${w.name} in den Kampf!`); } else if (stufeVon(w.id) === STUFEN.selten) { if (!ruhig) funkeln(ew, 'heilen', 34); await sag(`Wow, ein seltener ${w.name} springt aus dem Gras!`); } else await sag(`Ein wilder ${w.name} springt aus dem Gras!`);
     text.textContent = `Los, ${s.name}!`; if (!ruhig) await ausBall(ei, $('#kball'), -1); await warte(ruhig ? 700 : 120);
     const erfahrung = async faktor => {
       const ep = Math.round(epFuerSieg(w.lvl) * faktor); await sag(`${s.name} bekommt ${ep} Erfahrung.`);
@@ -166,7 +166,7 @@
     }
     if (ende === 'sieg' && t) await sag(`Du hast gegen ${t.name} gewonnen!`);
     else if (ende === 'sieg' || ende === 'gefangen') {
-      if (ende === 'sieg') { weg(ew); await sag(lage.legende ? `Gewonnen! ${w.name} ist beeindruckt und ruht sich aus.` : `Der wilde ${w.name} zieht sich zurück. Gewonnen!`); }
+      if (ende === 'sieg') { weg(ew); await sag(`Der wilde ${w.name} zieht sich zurück. Gewonnen!`); }
       const doppelt = ende === 'gefangen' && team.includes(w.id);
       if (ende === 'gefangen' && !doppelt) { await sag(`Geschafft! ${w.name} gehört jetzt zu deinem Team!`); nimmAuf(team, stand, w.id, w.lvl); }
       if (doppelt) await sag(`Geschafft! ${w.name} mit Level ${w.lvl} ist gefangen!`);

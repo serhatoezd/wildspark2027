@@ -176,7 +176,7 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 .mit{position:absolute;inset:0;transform-origin:0 0;pointer-events:none}
 
 /* Pixel-Stil: eckige Kästen mit doppeltem Rand, alle Bilder in ganzen Punkten */
-canvas,img,.ball::before{image-rendering:pixelated}
+canvas,img,.ball::before{image-rendering:pixelated}#kwild,#kich{image-rendering:auto}
 #welt{right:auto;bottom:auto}#oben{pointer-events:none}
 #rede,.tafel,#kunten,#ort,#partner,#karteauf,.tkarte,#karten button,#kattacken button,#kaktionen button,#antwort button,.reihe button,#name,#tarten figure,#ttypen,#test,#evotext,#evozu,#hilfe,#knamen button{border-radius:5px!important}
 #rede,#kunten,.tafel,#ort,#evotext{border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 5px var(--rahmen,#6fa8dc),inset 0 0 0 6px #ffffffb0}

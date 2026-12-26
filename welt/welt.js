@@ -6,15 +6,14 @@ bilderBereit.then(() => {
   const istTest = () => ['#test', '#tempel', '#sonnensaal'].find(h => h === location.hash), test = istTest(); addEventListener('hashchange', () => { if (istTest() !== test) location.reload(); });
   const ich = { ...START, ...laden(), vx: 0, vy: 0, t: 1, schritt: 0 };
   setzePartner(ich.partner);
-  for (const l of LEGENDEN) if (ich.team?.includes(l.id)) legendenWeg.add(l.id); else if (legendeBei(ich.x, ich.y)) ich.y = l.y + 2; // wer gerade auf seinem Platz stand, rückt weiter
   if (!frei(ich.x, ich.y) || !DIR[ich.dir]) Object.assign(ich, START);
   ich.vx = ich.x; ich.vy = ich.y;
   const leute = LEUTE.map(l => ({ ...l, blick: l.dir })), ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   function testStand(s) {
     const partner = STARTER.some(x => x.id === s.partner) ? s.partner : STARTER[0].id, reihe = [partner, ...STARTER.map(x => x.id).filter(id => id !== partner)];
-    const team = (test === '#test' ? [LEGENDEN[0].id] : []).concat(reihe.flatMap(id => [id, ...(FORMEN[id] || []).filter(Boolean).map(f => f.id)])); // jede Entwicklung als eigener Spark
+    const team = reihe.flatMap(id => [id, ...(FORMEN[id] || []).filter(Boolean).map(f => f.id)]); // jede Entwicklung als eigener Spark
     const lvl = test === '#test' ? 15 : 22, ort = { '#test': { x: 20, y: 3 }, '#tempel': { ...WEGE.tempel.A, gesehen: ['wueste'] }, '#sonnensaal': { x: 43, y: TEMPEL + 13, gesehen: ['wueste', 'tempel'] } }[test];
-    return { ...ort, dir: 'up', partner, folgt: test === '#test' ? team[0] : team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl, ep: epBis(lvl) - 1, kp: 999 }])) };
+    return { ...ort, dir: 'up', partner, folgt: team[2], team, stand: Object.fromEntries(team.map(id => [id, { lvl, ep: epBis(lvl) - 1, kp: 999 }])) };
   }
   function laden() { const s = ladeEcht(); return test ? testStand(s) : s; }
   function ladeEcht() { try { const s = neueNamen(JSON.parse(localStorage.getItem(SPEICHER))); if (Number.isInteger(s?.x) && Number.isInteger(s?.y)) return { x: s.x, y: s.y, dir: s.dir, partner: s.partner, folgt: s.folgt, stand: s.stand, gewesen: s.gewesen, gesehen: s.gesehen, heim: s.heim, team: s.team, baelle: s.baelle ?? s.glaeser, funde: s.funde }; } catch {} return {}; }
@@ -152,7 +151,6 @@ bilderBereit.then(() => {
     else if (o.heil && partnerId) sprich({ name: o.id === 'berghaus' ? 'Berg-Heilhaus' : 'Heilhaus', text: [team.length > 1 ? 'Willkommen! Wir kümmern uns um dein Team.' : `Willkommen! Wir kümmern uns um ${wer().name}.`, `Alle wieder topfit! Und du hast wieder ${MAX_BAELLE} Sparkbälle.`] }, heilen);
     else if (o.laden && partnerId) sprich({ name: o.id === 'ballstube' ? 'Ballstube' : 'Sparkball-Werkstatt', text: [...o.text, baelle < MAX_BAELLE ? `Bitte schön, deine Tasche ist wieder voll: ${MAX_BAELLE} Sparkbälle!` : `Du hast schon ${MAX_BAELLE} Sparkbälle, mehr passen nicht in deine Tasche.`] }, () => { baelle = MAX_BAELLE; sichern(); });
     else if (o.heilt && partnerId) sprich({ name: o.name, text: [...o.text, 'Alle wieder topfit! Und deine Sparkbälle sind auch wieder voll.'] }, heilen);
-    else if (LEGENDEN.includes(o)) sprich({ text: o.text, frage: ['Kämpfen!', 'Noch nicht'] }, ja => ja && begegnung(null, o));
     else if (STARTER.includes(o) && !partnerId) sprich({ name: o.name, text: [...o.text, 'Dr. Linde vor dem Labor kann dir mehr erzählen.'] });
     else sprich(o);
     const l = leute.find(l => l.id === o.id); if (l) { l.blick = { up: 'down', down: 'up', left: 'right', right: 'left' }[ich.dir]; l.bis = Infinity; rede.l = l; }
@@ -252,12 +250,10 @@ bilderBereit.then(() => {
   // Kämpfe im hohen Gras
   let kampfAn = false, ruheSchritte = 4;
   function heilen() { for (const id of team) stand[id].kp = maxKP(artVon(id, stand[id]).werte, stand[id].lvl); baelle = MAX_BAELLE; er.jubel = zeit; funken(er.x + .5, er.y + .4); sichern(); zeigeAbzeichen(); }
-  async function begegnung(t, legende) {
+  async function begegnung(t) {
     kampfAn = true; loslassen(); const s = wer(), bl = $('#blende');
     if (!ruhig) { bl.classList.add('an'); await new Promise(ja => setTimeout(ja, 480)); setTimeout(() => bl.classList.remove('an'), 60); }
-    const lage = { team, stand, baelle, x: ich.x, y: ich.y, trainer: t, legende }, vorher = team.length, e = await kaempfe(lage); baelle = lage.baelle; kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
-    if (legende && team.includes(legende.id)) legendenWeg.add(legende.id);
-    if (legende && e !== 'gefangen' && e !== 'niederlage') sprich({ text: [`${legende.name} setzt sich wieder hin. Er wartet hier auf dich.`] });
+    const lage = { team, stand, baelle, x: ich.x, y: ich.y, trainer: t }, vorher = team.length, e = await kaempfe(lage); baelle = lage.baelle; kampfAn = false; ruheSchritte = 5; zeigeAbzeichen();
     if (e === 'niederlage') { const h = HAEUSER.find(h => h.id === heim), t = tuer(h); ich.x = ich.vx = t.x; ich.y = ich.vy = t.y + 1; ich.t = 1; ich.dir = 'down'; ladeGebiet(); groesse(); stellePartner(); heilen(); ortPruefen(); sprich({ name: 'Heilhaus', text: [team.length > 1 ? 'Da seid ihr ja! Dein Team hat sich gut ausgeruht und ist wieder fit.' : `Da seid ihr ja! ${s.name} hat sich gut ausgeruht und ist wieder fit.`, 'Tipp: Achte auf den Typ. Wasser schlägt Feuer, Feuer schlägt Pflanze, Pflanze schlägt Wasser. Alle Typen findest du in deinem Team-Bild.'] }); }
     if (e === 'gefangen' && team.length > vorher) { const n = team.length; sprich({ text: n === WILDE.length ? ['Unglaublich, du hast alle Sparks gefangen!'] : [`Du hast jetzt ${n} von ${WILDE.length} Sparks. Tippe oben links, um dein Team zu sehen. Dort suchst du auch aus, wer mit dir läuft.`] }); }
     sichern(); zeigeAbzeichen(); if (e !== 'niederlage') pruefeEntwicklung(); return e;
@@ -350,10 +346,6 @@ bilderBereit.then(() => {
       const n = Math.floor(zeit / 2600 + i * 1.7), blick = ruhig ? 'down' : ['down', 'left', 'down', 'right', 'down'][(n * 3 + i) % 5];
       dinge.push([s.y + .85, () => kleinerSpark(g, s.id, s.x + .5, s.y + .85, blick, 0)]);
     }
-    for (const l of wartende()) if (l.y >= y0 - 1 && l.y <= y1 + 3) { // Legenden schauen einen an, wenn man näher kommt
-      const a = ich.vx - l.x, b = ich.vy - l.y, blick = Math.hypot(a, b) > 5 || Math.abs(a) <= Math.abs(b) ? (b < 0 && Math.hypot(a, b) <= 5 ? 'up' : 'down') : a > 0 ? 'right' : 'left';
-      dinge.push([l.y + .85, () => kleinerSpark(g, l.id, l.x + .5, l.y + .85, blick, 0)]);
-    }
     if (partnerId) {
       const lauf = ich.t < 1 && (er.x !== er.ax || er.y !== er.ay), t = lauf ? ich.t : 1, fx = er.ax + (er.x - er.ax) * t, fy = er.ay + (er.y - er.ay) * t, x = fx + (fx - ich.vx) * abstandZu(wer().id), y = fy + (fy - ich.vy) * (fy > ich.vy ? abstandHoch(wer().id) : .28), j = (zeit - er.jubel) / 260;
       if (ich.t < 1) er.still = zeit; else if (zeit - er.still > 700) er.dir = zuMir();
@@ -374,7 +366,7 @@ bilderBereit.then(() => {
     if (!partnerId && !rede) { const l = LEUTE[0]; maleZeichen(g, 'ausruf', l.x + .5, l.y - .72 + (ruhig ? 0 : Math.sin(zeit / 220) * .07)); }
     g.setTransform(q * FEIN, 0, 0, q * FEIN, -ox * q * FEIN, -oy * q * FEIN);
     // Hinweis über ansprechbaren Dingen
-    if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const gross = LEGENDEN.includes(o), x = gross ? o.x + .5 : ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .95 : o.teil === 'schneemann' || o.teil === 'laterne' ? .75 : .35, y = (gross ? o.y - 1.5 : ich.y + b - h) + (ruhig ? 0 : Math.sin(zeit / 250) * .05); maleZeichen(g, 'punkte', x, y); } } else $('#aktion').classList.toggle('an', !!rede);
+    if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .95 : o.teil === 'schneemann' || o.teil === 'laterne' ? .75 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); maleZeichen(g, 'punkte', x, y); } } else $('#aktion').classList.toggle('an', !!rede);
   }
   let vor = 0, gezaehlt = 0; const feldKampf = $('#kampf');
   function bildlauf(t) {

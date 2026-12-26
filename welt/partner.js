@@ -2,7 +2,7 @@
 {
   const PX = 1 / FELD, bild = {}, FLIEGT = [], SPRINGT = [], FEINER = {}; // Bildpunkte je Weltpunkt, sonst 1,5 wie bei Kael
   // Größe je Spark: [Höhe in Feldern, Faktor für das alte Laufbild, nur noch für werkzeug/pixelbau.py]. Der Held ist etwa 1,75 Felder groß, letzte Entwicklungen überragen ihn. Gilt im Kampf; in der Welt sind die ersten Entwicklungen kleiner gezeichnet (etwa 1,1 Felder).
-  const GROESSE = { tidrake: [1.28, 1.033], lunignis: [1.6, 1.297], chompetal: [1.3, 1.019], noxtempest: [2.5, 1] };
+  const GROESSE = { tidrake: [1.28, 1.033], lunignis: [1.6, 1.297], chompetal: [1.3, 1.019] };
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   // Jedes Laufbild wird erst geladen, wenn der Spark zum ersten Mal zu sehen ist
   const hole = id => { if (!(id in bild)) { bild[id] = null; const b = new Image(); b.onload = () => { bild[id] = b; }; b.src = `pixel/${id}-lauf.webp`; } return bild[id]; };

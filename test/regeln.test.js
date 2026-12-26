@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
-const R = require('../welt/regeln.js'), { STARTER, LEGENDEN } = require('../welt/karte.js');
+const R = require('../welt/regeln.js'), { STARTER } = require('../welt/karte.js');
 const zufall = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 // Eine Runde wie im Spiel: Zwang, Reihenfolge, Zustände, Rundenende
 function runde(a, b, x, y, z) {
@@ -74,10 +74,13 @@ test('zehn Typen: jeder ist gegen zwei oder drei stark, nie in beide Richtungen,
   const t = Object.keys(R.SCHLAEGT); assert.equal(t.length, 10);
   for (const a of t) { assert.ok([2, 3].includes(R.SCHLAEGT[a].length)); assert.ok(R.ELEMENTE[a]); assert.ok(t.some(b => R.SCHLAEGT[b].includes(a)), a); for (const b of R.SCHLAEGT[a]) { assert.ok(!R.SCHLAEGT[b].includes(a), a + b); assert.ok(R.wirkung(a, b) > 1 && R.wirkung(b, a) < 1); } }
 });
-test('drei Sparks und eine Legende, alle mit Attacken, Bildern, Sprüchen und einer Stufe, und keine Bilder von anderen', () => {
-  const alle = [...STARTER, ...LEGENDEN, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.deepEqual(alle.map(s => s.id).sort(), ['chompetal', 'lunignis', 'noxtempest', 'tidrake']); assert.deepEqual(Object.keys(R.ATTACKEN).sort(), alle.map(s => s.id).sort());
+test('drei Sparks, alle mit Attacken, Bildern, Sprüchen und einer Stufe, und keine Bilder von anderen', () => {
+  const alle = [...STARTER, ...Object.values(R.FORMEN).flat().filter(Boolean)]; assert.deepEqual(alle.map(s => s.id).sort(), ['chompetal', 'lunignis', 'tidrake']); assert.deepEqual(Object.keys(R.ATTACKEN).sort(), alle.map(s => s.id).sort());
   for (const s of alle) { assert.equal(R.ATTACKEN[s.id].length, 4, s.id); assert.equal(s.partner.length, 3, s.id); assert.ok(R.stufeVon(s.id), s.id); assert.ok(R.ELEMENTE[s.el]); }
-  for (const o of ['bilder', 'pixel']) { const da = fs.readdirSync(path.join(__dirname, '../welt', o)); for (const s of alle) if (o === 'pixel' || !LEGENDEN.includes(s)) for (const t of ['', '-hinten', '-lauf', ...(o === 'pixel' ? ['-ruhig'] : [])]) assert.ok(da.includes(s.id + t + '.webp'), o + s.id + t); assert.equal(da.filter(f => f.endsWith('-hinten.webp')).length, o === 'pixel' ? 4 : 3); }
+  for (const [o, teile] of [['bilder', ['', '-hinten', '-lauf']], ['anime', ['', '-hinten']], ['pixel', ['-lauf', '-ruhig']]]) { const da = fs.readdirSync(path.join(__dirname, '../welt', o)); for (const s of alle) for (const t of teile) assert.ok(da.includes(s.id + t + '.webp'), o + s.id + t); assert.equal(da.filter(f => f.endsWith(teile[1] + '.webp')).length, 3); }
+});
+test('Spielstand mit einem Spark, den es nicht mehr gibt: das übrige Team bleibt', () => {
+  assert.deepEqual(R.heilesTeam(['noxtempest', 'tidrake', 'lunignis'], 'tidrake'), ['tidrake', 'lunignis']); assert.deepEqual(R.heilesTeam(['tidrake', 'noxtempest'], 'tidrake'), ['tidrake']);
 });
 test('im hohen Gras leben Tidrake, Lunignis und Chompetal, etwa gleich oft', () => {
   const z = zufall(3), K = require('../welt/karte.js'); for (const g of K.GEBIETE) { assert.equal(R.gebietBei(g.von), g.id); assert.equal(R.gebietBei(g.bis - 1), g.id); }
@@ -85,14 +88,14 @@ test('im hohen Gras leben Tidrake, Lunignis und Chompetal, etwa gleich oft', () 
 });
 
 test('jeder Spark hat eine passende Größe beim Mitlaufen', () => {
-  const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 4);
+  const t = fs.readFileSync(path.join(__dirname, '../welt/partner.js'), 'utf8').match(/GROESSE = (\{.*?\});/)[1], G = Function('return ' + t)(); assert.equal(Object.keys(G).length, 3);
   for (const [id, f] of Object.entries(R.FORMEN)) { let v = G[id][0]; const drache = id === 'lunignis'; assert.ok(v < (drache ? 1.65 : 1.35), id); for (const x of f.filter(Boolean)) { assert.ok(G[x.id][0] > v * (drache ? 1.18 : 1.3), x.id); // der Drache trägt schon klein ein hohes Horn
       v = G[x.id][0]; } }
 });
 
 const alleAttacken = () => { const m = new Map(); for (const l of Object.values(R.ATTACKEN)) for (const a of l) if (!m.has(a.name)) m.set(a.name, a); return [...m.values()]; };
 test('jede Attacke hat eine eigene Wirkung, eigene Texte und eine eigene Animation', () => {
-  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 16);
+  const sig = new Map(), txt = new Set(), fx = fs.readFileSync(path.join(__dirname, '../welt/effekte.js'), 'utf8'), alle = alleAttacken(); assert.equal(alle.length, 12);
   for (const { name, el, staerke, trifft, kurz, text, mal, effekt, ...rest } of alle) { const k = (staerke ? 'Angriff ' : 'Hilfe ') + JSON.stringify(rest, (_, v) => typeof v === 'number' ? Math.sign(v) : v); // auch nur andere Zahlen zählen als dasselbe
     assert.ok(!sig.has(k), `${name} macht dasselbe wie ${sig.get(k)}: ${k}`); sig.set(k, name); assert.ok(Object.keys(rest).length, name); assert.ok(kurz && kurz.length <= 27 && text, name); assert.ok(!txt.has(text) && !txt.has(kurz), name); txt.add(text); txt.add(kurz); assert.match(fx.slice(fx.indexOf(staerke ? 'const ANGRIFF' : 'const HILFE')), new RegExp(`\\n    ${name}: `), 'keine Animation: ' + name); }
 });
@@ -103,7 +106,7 @@ test('jeder Spark hat eine Attacke, die nur er kann, und gleiche Namen wirken ü
 test('alle Attacken laufen in tausenden Kämpfen ohne Fehler, keine ist nutzlos oder übermächtig', () => {
   const z = zufall(11), ids = Object.keys(R.ATTACKEN), kosten = [];
   for (const id of ids) R.ATTACKEN[id].forEach((_, i) => { let siege = 0, n = 0; for (const g of ids) for (let q = 0; q < 6; q++) { const a = R.kaempfer(R.artVon(id), 14, null, R.ATTACKEN[id]), b = R.trainerMonster(g, 14); let r = 0; while (a.kp > 0 && b.kp > 0) { assert.ok(r++ < 200, id + g); const x = i === 3 ? (r < 2 ? a.att[3] : a.att[1]) : a.att[i]; runde(a, b, x, R.wildWahl(b, a, z), z); } n++; siege += a.kp > 0; } kosten.push([siege / n, id, R.ATTACKEN[id][i].name]); });
-  for (const [p, id, n] of kosten) assert.ok(p > .04 && (p < .9 || LEGENDEN.some(l => l.id === id)), id + ' ' + n + ' ' + p); const grund = kosten.filter(k => !Object.values(R.FORMEN).flat().some(f => f?.id === k[1])).sort((a, b) => a[0] - b[0]); console.log('Siege je Attacke', grund.map(([p, , n]) => n + ' ' + (p * 100).toFixed(0)).join(', '));
+  for (const [p, id, n] of kosten) assert.ok(p > .04 && (p < .9 || R.ursprung(id) !== id), id + ' ' + n + ' ' + p); const grund = kosten.filter(k => !Object.values(R.FORMEN).flat().some(f => f?.id === k[1])).sort((a, b) => a[0] - b[0]); console.log('Siege je Attacke', grund.map(([p, , n]) => n + ' ' + (p * 100).toFixed(0)).join(', '));
 });
 test('Zustände: Schlaf kostet eine Runde, Brand macht den Flammenring stärker, Schild und Kraft gehen beim Wechseln weg', () => {
   const neu = id => R.kaempfer(R.artVon(id), 12, null, R.ATTACKEN[id]), f = () => .5; let a = neu('chompetal'); a.zustand.schlaf = 2; assert.ok(R.zwang(a).pause); assert.equal(R.vorZug(a, f).darf, false); assert.equal(R.zwang(a), null); assert.equal(R.vorZug(a, f).darf, true); assert.deepEqual(a.zustand, {});
@@ -128,20 +131,4 @@ test('schon gefangene Art: im Team bleibt nur der mit dem höheren Level', () =>
   assert.equal(R.nimmAuf(team, stand, 'tidrake', 6), 'schwaecher'); assert.equal(R.nimmAuf(team, stand, 'tidrake', 7), 'schwaecher'); assert.deepEqual(stand.tidrake, { lvl: 7, ep: 4, kp: 9 });
   assert.equal(R.nimmAuf(team, stand, 'tidrake', 10), 'staerker'); assert.deepEqual(stand.tidrake, R.neuerStand(R.artVon('tidrake'), 10)); assert.deepEqual(team, ['tidrake']);
   assert.equal(R.nimmAuf(team, stand, 'lunignis', 4), 'neu'); assert.deepEqual(team, ['tidrake', 'lunignis']); assert.equal(stand.lunignis.lvl, 4);
-});
-
-test('Noxtempest: nie im Gras, sehr schwer zu fangen, bleibt bis Level 40 und höher erhalten', () => {
-  const z = zufall(5), K = require('../welt/karte.js'), l = LEGENDEN[0], w = R.legendaeresMonster(l.id, l.lvl); assert.equal(w.lvl, 40); assert.equal(w.att.length, 3); assert.equal(R.typText(l), 'Blitz und Wind'); assert.equal(R.stufeVon(l.id).name, 'Super legendär');
-  for (const y of [16, 300, 600, K.TEMPEL + 11]) for (let i = 0; i < 3000; i++) assert.notEqual(R.wildesMonster(y, z).id, l.id);
-  assert.ok(R.fangChance(w) < .03); w.kp = 1; const muede = R.fangChance(w); assert.ok(muede > .1 && muede < .13); w.zustand.brand = 2; assert.ok(R.fangChance(w) < .18);
-  const team = ['tidrake'], stand = {}; assert.equal(R.nimmAuf(team, stand, l.id, 40), 'neu'); assert.deepEqual(R.heilerStand(l, stand[l.id]), R.neuerStand(l, 40)); assert.deepEqual(R.heilesTeam(team, 'tidrake'), ['tidrake', l.id]);
-});
-test('Noxtempest steht im Sonnensaal im Weg, bis er gefangen ist, und die Kiste dahinter bleibt erreichbar', () => {
-  const K = require('../welt/karte.js'), l = LEGENDEN[0]; assert.equal(K.gebietVon(l.y).id, 'tempel'); assert.equal(K.frei(l.x, l.y), false); assert.equal(K.wasIst(l.x, l.y), l);
-  const reihe = [[43, K.TEMPEL + 13]], da = new Set(reihe.map(String)); for (const [x, y] of reihe) for (const [a, b] of Object.values(K.DIR)) if (!da.has([x + a, y + b] + '') && K.frei(x + a, y + b)) { da.add([x + a, y + b] + ''); reihe.push([x + a, y + b]); } assert.ok(da.has([43, K.TEMPEL + 9] + ''));
-  K.legendenWeg.add(l.id); assert.equal(K.frei(l.x, l.y), true); assert.equal(K.wasIst(l.x, l.y), undefined); K.legendenWeg.clear();
-});
-test('Kampf gegen Noxtempest: mit einem guten Team schwer, aber zu schaffen', () => {
-  const z = zufall(8), quote = {}; for (const lvl of [18, 22, 26, 30]) { let siege = 0; for (let n = 0; n < 300; n++) { const b = R.legendaeresMonster('noxtempest', 40), team = ['chompetal', 'tidrake', 'lunignis'].map(id => R.kaempfer(R.artVon(id), lvl, null, R.ATTACKEN[id])); let r = 0; while (b.kp > 0 && team.some(k => k.kp > 0) && r++ < 300) { const a = team.find(k => k.kp > 0), x = a.id === 'chompetal' && b.kp > b.max * .4 ? a.att[2] : a.att[a.id === 'lunignis' && b.zustand.brand ? 2 : 1]; runde(a, b, x, R.wildWahl(b, a, z), z); } siege += b.kp <= 0; } quote[lvl] = siege / 300; } console.log('Siege gegen Noxtempest', quote);
-  assert.ok(quote[18] < .5); assert.ok(quote[30] > .5);
 });

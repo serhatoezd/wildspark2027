@@ -2,8 +2,9 @@
 
 ## Sparks im Kampf
 
-- Die beiden Sparks schauen sich immer an: Der Gegner (`welt/pixel/<id>.webp`) schaut nach links unten zum eigenen Spark, der eigene (`welt/pixel/<id>-hinten.webp`) nach rechts oben zum Gegner. Kein Spark schaut nach vorn zum Spieler.
+- Die beiden Sparks schauen sich immer an: Der Gegner (`welt/anime/<id>.webp`) schaut nach links unten zum eigenen Spark, der eigene (`welt/anime/<id>-hinten.webp`) nach rechts oben zum Gegner. Kein Spark schaut nach vorn zum Spieler.
 - Beide stehen kampfbereit: Beine breit, Körper leicht vorgebeugt, entschlossener Blick. Nicht nur freundlich dastehen.
+- Die Kampfbilder sind scharf im Anime-Stil: glatte Linien, zwei Farbtöne je Fläche. Vorlagen in `monster/kampf/anime/<id>.png`, ausgeschnitten mit `werkzeug/animebild.py`. Diesen Stil gibt es nur im Kampf; Welt und Menüs bleiben aus Pixeln.
 - Von vorn und von hinten hat ein Spark dieselben Farben.
 - Neue oder geänderte Kampfbilder immer in einem echten Kampf ansehen, bevor sie online gehen.
 
@@ -18,7 +19,7 @@
 
 ## Animationen im Kampf
 
-- Wie bei alten Handheld-Spielen: wenige kleine Teile aus `teile.webp` (über `werkzeug/fxteile.py` aus gemalten Bildern geschnitten), so grob wie die Sparks, aber flüssig (volle Bildrate), schnell und mit Wucht: Anlauf, Rückstoß, kurzes Wackeln. Kein Leuchten, Abdunkeln, Heranzoomen, keine riesigen Explosionen.
+- Wie bei alten Handheld-Spielen: wenige kleine Teile aus `teile.webp` (über `werkzeug/fxteile.py` aus gemalten Bildern geschnitten), so grob wie die Welt, aber flüssig (volle Bildrate), schnell und mit Wucht: Anlauf, Rückstoß, kurzes Wackeln. Kein Leuchten, Abdunkeln, Heranzoomen, keine riesigen Explosionen.
 - Sparks werden im Kampf nur verschoben, nie gedreht oder gedehnt. Wer getroffen wird, blinkt.
 - Ein besiegter Spark ist sofort weg, ohne Animation.
 
@@ -26,6 +27,6 @@
 
 - Sparks und Figuren nie selbst malen oder von Hand Punkte ändern. Neue oder geänderte Bilder macht ElevenLabs, der Preis wird vorher genannt. Erlaubt sind nur Zuschneiden, Verkleinern und Anordnen.
 - Tidrake und Lunignis kommen für Welt und Menüs aus `monster/lauf/<id>.png` über `werkzeug/sparkbild.py`. Chompetal bleibt beim alten Bild, das wollte der Besitzer so.
-- Noxtempest ist die erste Legende (`LEGENDEN` in `welt/karte.js`): nur einmal im Spiel, wartet im Sonnensaal auf Level 40, keine Entwicklung, nie im Gras. Kampfbild mit `kampffein.py noxtempest=4.24`.
+- Noxtempest (Legende) wollte der Besitzer wieder aus dem Spiel haben. Nicht wieder einbauen, ohne dass er es sagt.
 - Leute kommen aus `monster/leute/leute1.png` bis `leute3.png` über `werkzeug/leutebild.py`, im Stil und in der Punktgröße von Kael.
 - Die Augen müssen so aussehen wie gemalt, von vorne beide gleich. Nach jedem Zuschnitt die Gesichter groß neben dem gemalten Bild ansehen.
