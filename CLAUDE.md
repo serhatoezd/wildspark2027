@@ -13,7 +13,7 @@
 - Erste Entwicklungen sind in der Welt klein: 25 bis 28 Punkte hoch, Kael 35.
 - In der Welt schauen Sparks ruhig. Kampfhaltung und Angriffsblick gibt es nur im Kampf.
 - Team, Schild oben links, Starterwahl, Sammelliste, Weltkarte und Entwicklung zeigen `welt/pixel/<id>-ruhig.webp`, nie das Kampfbild.
-- Beim Laufen bleiben Kopf und Rücken ruhig, und die Beine wechseln sich ab. Nach neu gebauten Laufbildern `werkzeug/laufruhe.py` ausführen.
+- Beim Laufen bleiben Kopf und Rücken ruhig, und die Beine wechseln sich ab. `werkzeug/sparkbild.py` macht das von selbst.
 - Alle Sparks haben am selben Platz gleich große Punkte: im Kampf über die gemeinsame Größe in `stelleAuf()`, in den Menüs über die gleich große Fläche (54×66) der `-ruhig`-Bilder.
 
 ## Animationen im Kampf
@@ -25,5 +25,6 @@
 ## Zeichnen
 
 - Sparks und Figuren nie selbst malen oder von Hand Punkte ändern. Neue oder geänderte Bilder macht ElevenLabs, der Preis wird vorher genannt. Erlaubt sind nur Zuschneiden, Verkleinern und Anordnen.
+- Tidrake und Lunignis kommen für Welt und Menüs aus `monster/lauf/<id>.png` über `werkzeug/sparkbild.py`. Chompetal bleibt beim alten Bild, das wollte der Besitzer so.
 - Leute kommen aus `monster/leute/leute1.png` bis `leute3.png` über `werkzeug/leutebild.py`, im Stil und in der Punktgröße von Kael.
 - Die Augen müssen so aussehen wie gemalt, von vorne beide gleich. Nach jedem Zuschnitt die Gesichter groß neben dem gemalten Bild ansehen.

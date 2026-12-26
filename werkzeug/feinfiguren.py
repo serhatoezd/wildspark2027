@@ -39,7 +39,7 @@ def ruhig(n,zw,zh,kopfhoch,flamme=0):  # vorn in jedem Schritt derselbe Kopf wie
     Image.fromarray(o).save(p,lossless=True)
 if __name__=='__main__':
     # Die Leute kommen aus werkzeug/leutebild.py
-    # Erste Entwicklungen sind klein (25 bis 28 Punkte, Kael 35). Tidrake kommt aus werkzeug/lauffein.py.
+    # Erste Entwicklungen sind klein (25 bis 28 Punkte, Kael 35). Tidrake und Lunignis kommen aus werkzeug/sparkbild.py.
     # Breite und Höhe der Zellen und die Mitte je Ansicht bestimmen, wie nah der Spark am Helden läuft
     blatt('chompetal-lauf',raster('chompetal-lauf',3),32,29,29,[25]*3,[19,19,18],[18,44,30]);blatt('lunignis-lauf',raster('lunignis-lauf',3),44,34,32,[28]*3,[22,22,22],[40,10,20])
     ruhig('chompetal-lauf',32,29,15);ruhig('lunignis-lauf',44,34,16,flamme=10)
