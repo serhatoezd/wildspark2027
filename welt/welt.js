@@ -50,14 +50,10 @@ bilderBereit.then(() => {
   }
   ladeGebiet();
   // Die Welt wird klein gemalt (16 Punkte je Feld) und in ganzen Bildschirmpunkten vergrößert. Schilder mit Schrift liegen scharf darüber (#oben).
-  let FEIN = 3; // Leinwandpunkte je Weltpunkt: 3, weil die Figuren eineinhalbmal so fein sind (2 Punkte je Figurenpunkt)
-  let B = 0, H = 0, F = 48, dpr = 1, wb = 0, wh = 0;
+  let B = 0, H = 0, F = 48, dpr = 1;
   function groesse() {
-    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; let z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD);
-    // Vielfache von 3 Bildschirmpunkten halten alle Figurenpunkte gleich groß. Weicht das zu stark von der gewünschten Größe ab, bleibt es bei n.
-    { const d = devicePixelRatio || 1, n = Math.round(z * d), m = Math.max(1, Math.round(n / 3)) * 3, deckt = m / d * FELD * KW >= B && m / d * FELD * (gebiet.bis - gebiet.von) >= H; FEIN = Math.abs(m / n - 1) < .24 && deckt ? 3 : n; if (FEIN === 3) z = m / d; }
-    F = z * FELD;
-    wb = Math.min(KW * FELD, Math.ceil(B / z)); wh = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); cv.width = wb * FEIN; cv.height = wh * FEIN; cv.style.width = wb * z + 'px'; cv.style.height = wh * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
+    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; const z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD); F = z * FELD;
+    cv.width = Math.min(KW * FELD, Math.ceil(B / z)); cv.height = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); cv.style.width = cv.width * z + 'px'; cv.style.height = cv.height * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
   }
   addEventListener('resize', groesse); groesse();
 
@@ -313,10 +309,10 @@ bilderBereit.then(() => {
     for (let i = 0; i < 3; i++) { const t = (zeit / 2600 + i / 3) % 1; if (t < .85) maleZeichen(g, h.heil ? 'plus' : 'stern', x + [-1.05, .95, -.8][i] + Math.round(Math.sin(t * 6 + i) * 2) / FELD, y - t * 1.6); }
   }
   let imGrasPartner; function zeichne() {
-    const px = ich.vx + .5, py = ich.vy + .5, bw = wb / FELD, bh = wh / FELD;
-    const mx = (wb >> 1) / FELD, my = ((wh >> 1) - 6) / FELD, kx = Math.max(0, Math.min(KW - bw, punkt(px) - mx)), ky = Math.max(gebiet.von, Math.min(gebiet.bis - bh, punkt(py) - my));
+    const px = ich.vx + .5, py = ich.vy + .5, bw = cv.width / FELD, bh = cv.height / FELD;
+    const mx = (cv.width >> 1) / FELD, my = ((cv.height >> 1) - 6) / FELD, kx = Math.max(0, Math.min(KW - bw, punkt(px) - mx)), ky = Math.max(gebiet.von, Math.min(gebiet.bis - bh, punkt(py) - my));
     const q = FELD, ox = Math.round(kx * q) / q, oy = Math.round(ky * q) / q; kameraX = ox; kameraY = oy;
-    g.setTransform(q * FEIN, 0, 0, q * FEIN, -ox * q * FEIN, -oy * q * FEIN); g.imageSmoothingEnabled = false;
+    g.setTransform(q, 0, 0, q, -ox * q, -oy * q); g.imageSmoothingEnabled = false;
     const sw = Math.min(bw, KW - ox), sh = Math.min(bh, gebiet.bis - oy), bs = FELD; g.drawImage(boden.c, ox * bs, (oy - gebiet.von) * bs, sw * bs, sh * bs, ox, oy, sw, sh);
     const x0 = Math.max(0, Math.floor(ox) - 1), x1 = Math.min(KW - 1, Math.ceil(ox + bw) + 1), y0 = Math.max(gebiet.von, Math.floor(oy) - 1), y1 = Math.min(gebiet.bis - 1, Math.ceil(oy + bh) + 2), dinge = [];
     g.lineCap = 'round';
@@ -360,7 +356,7 @@ bilderBereit.then(() => {
     for (const b of sterne) maleZeichen(g, 'stern', b.x + b.a * b.t, b.y + b.b * b.t);
     if (gebiet.id === 'schnee' && !ruhig) for (let i = 0; i < 60; i++) { const a = zufallBei(i, 3), v = .5 + a * .7, h = bh + 1, w = bw + 1, y = ((zufallBei(i, 7) * h + zeit / 1000 * v - oy) % h + h) % h, x = ((zufallBei(i, 11) * w + Math.sin(zeit / 1700 + i) * .35 - ox) % w + w) % w, n = a > .5 ? 3 : 2; tupf(ox + x - .5, oy + y - .5 + P, n, n, '#7fa6cf'); tupf(ox + x - .5, oy + y - .5, n, n, '#ffffff'); }
     if (!partnerId && !rede) { const l = LEUTE[0]; maleZeichen(g, 'ausruf', l.x + .5, l.y - .72 + (ruhig ? 0 : Math.sin(zeit / 220) * .07)); }
-    g.setTransform(q * FEIN, 0, 0, q * FEIN, -ox * q * FEIN, -oy * q * FEIN);
+    g.setTransform(q, 0, 0, q, -ox * q, -oy * q);
     // Hinweis über ansprechbaren Dingen
     if (!rede && ich.t >= 1) { const [a, b] = DIR[ich.dir], o = wasIst(ich.x + a, ich.y + b) || partnerDa(ich.x + a, ich.y + b); $('#aktion').classList.toggle('an', !!o); if (o && o !== true && !(o.id === 'linde' && !partnerId) && KARTE[ich.y + b]?.[ich.x + a] !== '~') { const x = ich.x + a + .5, h = STARTER.includes(o) ? 1.1 : LEUTE.includes(o) ? .95 : o.teil === 'schneemann' || o.teil === 'laterne' ? .75 : .35, y = ich.y + b - h + (ruhig ? 0 : Math.sin(zeit / 250) * .05); maleZeichen(g, 'punkte', x, y); } } else $('#aktion').classList.toggle('an', !!rede);
   }
