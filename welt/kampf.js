@@ -26,7 +26,6 @@
       if (eigen && !weit) rechts = Math.max(links + br, Math.min(rechts, $('#tich').offsetLeft - 2)); // der Kopf schaut nach rechts und soll nicht hinter dem Schild stecken
       if (eigen !== undefined && q.y > hf - 6) q.y += Math.round(ho * .3); // der eigene Spark steht ganz vorne, das Textfeld schneidet ihn unten ab
       { const d = devicePixelRatio || 1, n = e.naturalWidth || 1, k = Math.max(1, Math.round(br * d / n)) / d; if (Math.abs(n * k / br - 1) < .045) { br = n * k; ho = br / f; } } // ganze Bildpunkte sind schärfer, aber nur, wenn die Größe dabei fast gleich bleibt
-      { const d = devicePixelRatio || 1; e.style.setProperty('--p', Math.max(1, Math.round(br * d / (e.naturalWidth || br))) / d + 'px'); } // ein gemalter Punkt, so weit bewegt er sich beim Atmen je Schritt
       q.x = Math.max(links + br / 2, Math.min(rechts - br / 2, q.x)); q.br = br; e.style.width = br + 'px'; e.style.height = ho + 'px'; e.style.left = Math.round(q.x - br / 2) + 'px'; e.style.top = Math.round(q.y - ho) + 'px';
     }, hochkant = w < 600 && !quer;
     setze($('#kwild'), wild, Math.round(m * (.4 + groesseVon(platz.wild) * .38) * KLEIN), w * .56 * KLEIN, 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (hochkant ? .56 + groesseVon(platz.ich) * .336 : .68 + groesseVon(platz.ich) * .3) * KLEIN), w * (hochkant ? .72 : .56) * KLEIN, 4, w - 4, null, hochkant && h - unten - 22 - $('#tich').offsetHeight); $('#tich').style.bottom = unten + 24 + 'px';
