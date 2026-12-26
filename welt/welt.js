@@ -53,7 +53,7 @@ bilderBereit.then(() => {
   const FEIN = 2; // Figuren sind doppelt so fein gezeichnet wie die Umgebung
   let B = 0, H = 0, F = 48, dpr = 1, wb = 0, wh = 0;
   function groesse() {
-    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; const z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD); F = z * FELD;
+    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; const z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD, FEIN); F = z * FELD;
     wb = Math.min(KW * FELD, Math.ceil(B / z)); wh = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); cv.width = wb * FEIN; cv.height = wh * FEIN; cv.style.width = wb * z + 'px'; cv.style.height = wh * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
   }
   addEventListener('resize', groesse); groesse();

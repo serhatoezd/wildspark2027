@@ -2,7 +2,8 @@
 // Ein Bildpunkt ist 1/16 Feld. Die Welt wird klein gemalt und dann in ganzen Punkten vergrößert.
 const FELD = 16;
 // Wie viele CSS-Punkte ein Bildpunkt groß ist, damit er auf dem Bildschirm immer aus ganzen Punkten besteht
-const pixelMass = (wunsch, mindest = 0) => { const d = devicePixelRatio || 1; return Math.max(1, Math.round(wunsch * d), Math.ceil(mindest * d - 1e-6)) / d; };
+// teiler 2: immer eine gerade Zahl, damit auch die halben Punkte der feinen Figuren gleich groß bleiben
+const pixelMass = (wunsch, mindest = 0, teiler = 1) => { const d = devicePixelRatio || 1; return Math.max(1, Math.round(wunsch * d / teiler), Math.ceil(mindest * d / teiler - 1e-6)) * teiler / d; };
 const INK = '#3a3030';
 const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const blatt = (w, h, s, f) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const g = c.getContext('2d'); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; f(g); return { c, w, h }; };

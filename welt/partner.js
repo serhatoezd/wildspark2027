@@ -1,11 +1,11 @@
 // Der Spark, der hinter einem herläuft, klein für die Welt. Bilder: Spalten vorne, hinten, Seite (Blick nach links); Zeilen stehen, linker, rechter Schritt.
 {
   const PX = 1 / FELD, bild = {}, FLIEGT = [], SPRINGT = []; 
-  // Größe je Spark: [Höhe in Feldern, Faktor für sein Laufbild, den braucht werkzeug/pixelbau.py]. Der Held ist etwa 1,75 Felder groß, letzte Entwicklungen überragen ihn.
+  // Größe je Spark: [Höhe in Feldern, Faktor für das alte Laufbild, nur noch für werkzeug/pixelbau.py]. Der Held ist etwa 1,75 Felder groß, letzte Entwicklungen überragen ihn.
   const GROESSE = { tidrake: [1.28, 1.033], lunignis: [1.6, 1.297], chompetal: [1.3, 1.019] };
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
   // Jedes Laufbild wird erst geladen, wenn der Spark zum ersten Mal zu sehen ist
-  const hole = id => { if (!(id in bild)) { bild[id] = null; const b = new Image(); b.onload = () => { bild[id] = b; }; b.src = `pixel/fein/${id}-lauf.webp`; } return bild[id]; };
+  const hole = id => { if (!(id in bild)) { bild[id] = null; const b = new Image(); b.onload = () => { bild[id] = b; }; b.src = `pixel/${id}-lauf.webp`; } return bild[id]; };
   globalThis.groesseVon = id => GROESSE[id][0];
   // Wie weit ein Spark seitlich hinter dem Helden bleibt, damit er ihn nicht berührt
   globalThis.abstandZu = id => { if (id === 'tidrake') return .3; if (id === 'chompetal') return .1; const b = hole(id); return Math.max(.34, b ? (b.width / 6 - 2) * PX / 2 - .48 : 0); };
