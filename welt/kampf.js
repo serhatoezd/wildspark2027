@@ -5,7 +5,7 @@
   let weiterJa = null, wahlJa = null;
   const warte = ms => new Promise(ja => { const t = setTimeout(fertig, ms); function fertig() { clearTimeout(t); weiterJa = null; ja(); } weiterJa = fertig; });
   const pause = ms => new Promise(ja => setTimeout(ja, ruhig ? Math.min(ms, 120) : ms));
-  const sag = async t => { text.textContent = t; await warte(650 + t.length * 26); };
+  const sag = async t => { text.textContent = t; await warte(420 + t.length * 15); };
   feld.addEventListener('click', e => { if (!e.target.closest('button')) weiterJa?.(); });
 
   // Figuren passend zur Bildschirmgröße aufstellen, dann den Kampfplatz malen
@@ -66,6 +66,9 @@
     const s = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[e.key]; if (s) { e.preventDefault(); b[Math.max(0, Math.min(b.length - 1, i + s))].focus(); } else if (e.key >= '1' && e.key <= '4') { const k = knoepfe.children[e.key - 1]; if (k && !k.disabled) k.click(); } else if (e.key === 'Escape') flucht.click();
   };
 
+  // Alle Kampfbilder schon beim Spielstart holen und behalten, damit beim Kampfanfang niemand auf das Netz wartet
+  const vorrat = Object.keys(ATTACKEN).flatMap(id => [`pixel/${id}.webp`, vonHinten(id)]).map(q => { const b = new Image(); b.src = q; b.decode().catch(() => {}); return b; });
+
   let gegner = 'Der wilde ';
   // Zeigt Meldungen der Reihe nach: Zahl oder Wort am Spark, kleine Szene, Text
   async function folgen(liste, bildVon) {
@@ -80,7 +83,7 @@
     const v = vorZug(von, z), bildVon = k => k === von ? ev : ea; zeige();
     if (v.text) { if (v.wert) { zahl(ev, v.wert, ''); if (!ruhig) einschlagFx(ev, 'normal', 1); } else if (!ruhig && !v.darf) zustandFx(ev, von.zustand.schlaf ? 'schlaf' : von.zustand.laehm ? 'laehm' : 'wirr'); await sag(v.text); }
     if (!v.darf || a.pause) return;
-    text.textContent = `${ev.id === 'kwild' ? gegner : ''}${von.name} setzt ${a.name} ein!`; const k = ev.id === 'kich' ? 'ich' : 'wild'; await warte(ruhig ? 1200 : 90); // die Attacke beginnt sofort, der Text läuft nebenher
+    text.textContent = `${ev.id === 'kwild' ? gegner : ''}${von.name} setzt ${a.name} ein!`; const k = ev.id === 'kich' ? 'ich' : 'wild'; await warte(ruhig ? 1200 : 60); // die Attacke beginnt sofort, der Text läuft nebenher
     const r = fuehreAus(a, von, auf, z);
     const seite = vor(ev, ea) ? 1 : -1, zurueck = () => { };
     if (r.art === 'laden') { if (!ruhig) await hilfeFx(ev, 'kraft', a.el, 'Aufladen'); zurueck(); zeige(); return sag(r.text); }
@@ -89,11 +92,11 @@
     const wucht = (a.staerke > 60 ? 2 : 1) + (r.wirkung > 1 ? .6 : 0) + (r.voll ? 1 : 0); if (!ruhig) await attackeFx(a, ev, ea);
     zeige(); const viele = r.hiebe.length > 1;
     for (const [i, h] of r.hiebe.entries()) {
-      if (i) await pause(210); zahl(ea, h.wert || (r.folgen.some(f => f.kurz === 'Schild') ? 'Schild' : 'daneben'), h.voll ? 'voll' : !h.wert ? 'leicht' : r.wirkung > 1 ? 'stark' : r.wirkung < 1 ? 'leicht' : ''); if (ruhig || !h.wert) continue;
-      einschlagFx(ea, a.el, viele ? .4 : wucht, a); if (wucht >= 2 && !viele) ruettle(3); await pause(viele ? 60 : 190); const b = blinke(ea, viele ? 1 : 3); if (!viele) await b; // der Getroffene blinkt
+      if (i) await pause(130); zahl(ea, h.wert || (r.folgen.some(f => f.kurz === 'Schild') ? 'Schild' : 'daneben'), h.voll ? 'voll' : !h.wert ? 'leicht' : r.wirkung > 1 ? 'stark' : r.wirkung < 1 ? 'leicht' : ''); if (ruhig || !h.wert) continue;
+      einschlagFx(ea, a.el, viele ? .4 : wucht, a); if (!viele) ruettle(2 + wucht * 1.5); stoss(ea, ev, wucht); await pause(viele ? 40 : 110); const b = blinke(ea, viele ? 1 : 3); if (!viele) await b; // der Getroffene blinkt
     }
     if (auf.kp <= 0) weg(ea); // sofort mit dem letzten Treffer
-    if (!ruhig) await pause(viele ? 380 : 180);
+    if (!ruhig) await pause(viele ? 180 : 60);
     if (r.voll) await sag('Volltreffer!');
     if (r.wirkung > 1) await sag('Das war sehr stark!'); else if (r.wirkung < 1) await sag('Das wirkt nur schwach ...');
     zurueck(); await folgen(r.folgen, bildVon);
@@ -105,21 +108,21 @@
     const ball = $('#kball'), m = ew.offsetWidth, g = Math.max(46, m * .3), x = ew.offsetLeft + m / 2, mh = ew.offsetHeight, y = ew.offsetTop + mh, p = fangChance(w), ok = z() < p, wackler = ok ? 3 : 1 + Math.floor(z() * 2);
     ball.style.cssText = `width:${g}px;left:${x - g / 2}px;top:${y - g * 1.05}px`; ball.className = ''; ball.hidden = false;
     const boden = y - g * .55, start = [-g * 1.5 - x, $('#arena').clientHeight * .8 - boden], treff = [-m * .1, -mh * .42], oben = [Math.min(m * .5, $('#arena').clientWidth - x - g * .7), -mh * .52];
-    await laeuft(ball, wurfbogen(start, treff, m * .95, -1080, 0, 1.9, 1), { duration: 680, easing: 'cubic-bezier(.3,.5,.7,.9)' });
+    await laeuft(ball, wurfbogen(start, treff, m * .95, -1080, 0, 1.9, 1), { duration: 480, easing: 'cubic-bezier(.3,.5,.7,.9)' });
     if (!ruhig) { aufprall(x + treff[0], boden + treff[1], m); laeuft(ew, [{ transform: 'none' }, { transform: 'translate(5%,2%) scale(1.05,.93)' }, { transform: 'none' }], { duration: 200 }); }
-    await laeuft(ball, wurfbogen(treff, oben, m * .24, 0, 360, 1, 1), { duration: 340, easing: 'ease-out' });
-    await pause(90); ball.className = 'offen'; await pause(150);
-    const wegX = oben[0], wegY = boden + oben[1] - (ew.offsetTop + ew.offsetHeight / 2); if (!ruhig) lichtstrahl(x + oben[0] - g * .1, boden + oben[1], ew, 620);
-    await laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(1.04)', filter: 'brightness(5) saturate(.3)', opacity: 1, offset: .35 }, { transform: `translate(${wegX * .55}px,${wegY * .5}px) scale(.45)`, filter: 'brightness(6)', opacity: 1, offset: .75 }, { transform: `translate(${wegX}px,${wegY}px) scale(.04)`, filter: 'brightness(7)', opacity: 0 }], { duration: 620, easing: 'ease-in' });
-    ew.style.opacity = 0; ball.className = 'voll'; await pause(220);
+    await laeuft(ball, wurfbogen(treff, oben, m * .24, 0, 360, 1, 1), { duration: 240, easing: 'ease-out' });
+    await pause(40); ball.className = 'offen'; await pause(70);
+    const wegX = oben[0], wegY = boden + oben[1] - (ew.offsetTop + ew.offsetHeight / 2); if (!ruhig) lichtstrahl(x + oben[0] - g * .1, boden + oben[1], ew, 420);
+    await laeuft(ew, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'scale(1.04)', filter: 'brightness(5) saturate(.3)', opacity: 1, offset: .35 }, { transform: `translate(${wegX * .55}px,${wegY * .5}px) scale(.45)`, filter: 'brightness(6)', opacity: 1, offset: .75 }, { transform: `translate(${wegX}px,${wegY}px) scale(.04)`, filter: 'brightness(7)', opacity: 0 }], { duration: 420, easing: 'ease-in' });
+    ew.style.opacity = 0; ball.className = 'voll'; await pause(80);
     // Fallen und zweimal aufspringen
     const fall = [], hops = [[0, .42, null], [.42, .74, .26], [.74, 1, .09]];
     for (const [von, bis, hoch] of hops) for (let i = 0; i <= 8; i++) { const t = i / 8, h = hoch === null ? oben[1] * (1 - t * t) : -mh * hoch * 4 * t * (1 - t), o = von + (bis - von) * t; fall.push({ offset: o, transform: `translate(${oben[0] * (1 - o)}px,${h}px) rotate(${-360 * o}deg)` }); }
-    await laeuft(ball, fall, { duration: 760, easing: 'linear' }); ball.className = '';
+    await laeuft(ball, fall, { duration: 560, easing: 'linear' }); ball.className = '';
     // Beim Wackeln rollt der Ball ein Stück hin und zurück
     const rolle = grad => ({ transform: `translateX(${grad * Math.PI / 180 * g / 2}px) rotate(${grad}deg)` });
-    for (let i = 0; i < wackler; i++) { await pause(380); ball.className = 'voll'; await laeuft(ball, [0, -28, 22, -10, 0].map(rolle), { duration: 520, easing: 'ease-in-out' }); ball.className = ''; }
-    await pause(380);
+    for (let i = 0; i < wackler; i++) { await pause(230); ball.className = 'voll'; await laeuft(ball, [0, -28, 22, -10, 0].map(rolle), { duration: 400, easing: 'ease-in-out' }); ball.className = ''; }
+    await pause(230);
     if (ok) { funkeln(ball, 'heilen', 26); ball.className = 'voll'; await laeuft(ball, [{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.18)' }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out' }); ball.className = ''; await pause(250); }
     else { ball.className = 'offen'; await pause(200); ball.hidden = true; ew.style.opacity = ''; funkeln(ew, w.el, 18); await laeuft(ew, [{ transform: 'translateY(38%) scale(.08)', filter: 'brightness(6)', opacity: 1 }, { transform: 'translateY(-5%) scale(1.1)', filter: 'brightness(2)', opacity: 1, offset: .6 }, { transform: 'none', filter: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' }); ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); }
     return ok;
@@ -132,17 +135,17 @@
     const hole = id => { if (ich) frisch(ich); st = stand[id]; s = artVon(id, st); ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]); drin.set(id, ich); ich.platz = id; ei.src = vonHinten(s.id); if (platz) { platz.ich = s.id; platz.ichWeg = false; } ei.alt = s.name; ei.className = ''; ei.style.opacity = ''; ti.className = 'tafel ' + s.el; };
     const merke = () => { st.kp = ich.kp; };
     zeige = () => { maleMarken(ti, ich); maleMarken(tw, w); ei.classList.toggle('unter', ich.unter); ew.classList.toggle('unter', w.unter); w.ruf = w.name === ich.name ? `Gegner ${w.name}` : ''; balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); tw.querySelector('.rest').innerHTML = t ? t.team.map((_, i) => `<i class="${i < t.team.length - reserve.length - 1 ? 'aus' : ''}"></i>`).join('') : ''; };
-    const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; if (!ruhig) ei.style.opacity = 0; await ei.decode().catch(() => {}); stelleAuf(); zeige(); if (!ruhig) await ausBall(ei, $('#kball'), -1); await sag(`Los, ${s.name}!`); };
+    const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; if (!ruhig) ei.style.opacity = 0; await ei.decode().catch(() => {}); stelleAuf(); zeige(); text.textContent = `Los, ${s.name}!`; if (!ruhig) await ausBall(ei, $('#kball'), -1); await warte(ruhig ? 700 : 200); };
     hole(team.find(id => stand[id].kp > 0) || team[0]);
     const zeigeGegner = () => { ew.src = `pixel/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; const st = stufeVon(w.id), sr = tw.querySelector('.stufe'); sr.textContent = st.name; sr.style.setProperty('--s', st.farbe); ew.className = ''; if (platz) { platz.elw = w.el; platz.wild = w.id; platz.wildWeg = false; } };
     platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { gebiet: gebietVon(lage.y).stil, art: ortFuer(lage.x, lage.y), boden: bodenFuer(lage.x, lage.y), zeit: zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, ich: s.id, wild: w.id };
     arena.style.visibility = 'hidden'; feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); arena.style.visibility = ''; // erst zeigen, wenn alles an seinem Platz steht
-    if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(70%,-30%) scale(.8)', opacity: 0 }, { transform: 'translate(30%,-42%)', opacity: 1, offset: .45 }, { transform: 'scale(1.08,.9)', offset: .8 }, { transform: 'none' }], 560); staub(ew); } }
+    if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(130%,0)' }, { transform: 'none' }], 300, 'cubic-bezier(.2,.8,.3,1)'); staub(ew); } }
     let ende; const waehle = () => zwang(w) || wildWahl(w, ich, z), wildDran = () => zug(waehle(), w, ich, ew, ei);
     // Brand, Dornen und Ähnliches am Rundenende. Wer schon gewonnen hat, dem passiert nichts mehr.
     const rundeAus = async () => { for (const [k, n] of [[w, ich], [ich, w]]) if (k.kp > 0 && n.kp > 0) await folgen(rundenEnde(k), () => k === w ? ew : ei); zeige(); };
     if (t) { await sag(`${t.name} fordert dich heraus!`); if (!ruhig) await ausBall(ew, $('#kball'), 1); await sag(`${t.name} schickt ${w.name} in den Kampf!`); } else if (stufeVon(w.id) === STUFEN.selten) { if (!ruhig) funkeln(ew, 'heilen', 34); await sag(`Wow, ein seltener ${w.name} springt aus dem Gras!`); } else await sag(`Ein wilder ${w.name} springt aus dem Gras!`);
-    if (!ruhig) await ausBall(ei, $('#kball'), -1); await sag(`Los, ${s.name}!`);
+    text.textContent = `Los, ${s.name}!`; if (!ruhig) await ausBall(ei, $('#kball'), -1); await warte(ruhig ? 700 : 120);
     const erfahrung = async faktor => {
       const ep = Math.round(epFuerSieg(w.lvl) * faktor); await sag(`${s.name} bekommt ${ep} Erfahrung.`);
       const neu = bekommeEP(s, st, ep); ich.kp = st.kp; ich.lvl = st.lvl; ich.max = maxKP(s.werte, st.lvl); const n = kaempfer(s, st.lvl, st.kp, []); ich.ang = n.ang; ich.ver = n.ver; ich.tempo = n.tempo; zeige();

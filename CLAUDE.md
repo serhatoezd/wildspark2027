@@ -18,7 +18,7 @@
 
 ## Animationen im Kampf
 
-- Wie bei alten Handheld-Spielen: wenige kleine Teile aus `teile.webp` (über `werkzeug/fxteile.py` aus gemalten Bildern geschnitten), so grob wie die Sparks, 16 Bilder je Sekunde. Kein Leuchten, Abdunkeln, Heranzoomen, keine riesigen Explosionen.
+- Wie bei alten Handheld-Spielen: wenige kleine Teile aus `teile.webp` (über `werkzeug/fxteile.py` aus gemalten Bildern geschnitten), so grob wie die Sparks, aber flüssig (volle Bildrate), schnell und mit Wucht: Anlauf, Rückstoß, kurzes Wackeln. Kein Leuchten, Abdunkeln, Heranzoomen, keine riesigen Explosionen.
 - Sparks werden im Kampf nur verschoben, nie gedreht oder gedehnt. Wer getroffen wird, blinkt.
 - Ein besiegter Spark ist sofort weg, ohne Animation.
 
