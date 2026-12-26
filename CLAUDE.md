@@ -20,3 +20,4 @@
 
 - Sparks und Figuren nie selbst malen oder von Hand Punkte ändern. Neue oder geänderte Bilder macht ElevenLabs, der Preis wird vorher genannt. Erlaubt sind nur Zuschneiden, Verkleinern und Anordnen.
 - Leute kommen aus `monster/leute/leute1.png` bis `leute3.png` über `werkzeug/leutebild.py`, im Stil und in der Punktgröße von Kael.
+- Die Augen müssen so aussehen wie gemalt, von vorne beide gleich. Nach jedem Zuschnitt die Gesichter groß neben dem gemalten Bild ansehen.

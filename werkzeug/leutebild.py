@@ -2,8 +2,8 @@
 Es wird nur entlang der gemalten Punkte geschnitten, nichts von Hand gemalt. Zeilen: vorne, hinten, Seite nach links.
 Aufruf im Hauptordner (monster/leute/leute1.png -> welt/pixel/leute.webp und so weiter):
   python3 werkzeug/leutebild.py leute1 leute
-  python3 werkzeug/leutebild.py leute2 leute2 kksskkskkskk
-  python3 werkzeug/leutebild.py leute3 leute3 skkkkkkkkskk"""
+  python3 werkzeug/leutebild.py leute2 leute2
+  python3 werkzeug/leutebild.py leute3 leute3"""
 import sys,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -24,22 +24,73 @@ def lies(blatt):
     v=~((R>150)&(B>150)&(G<110)&(abs(R-B)<90));l,k=nd.label(v,np.ones((3,3)));g=nd.sum(v,l,range(1,k+1));K=[(o[0].stop*3//(a.shape[0]+9),o[1].start,j+1,o) for j,o in enumerate(nd.find_objects(l)) if g[j]>6000];assert len(K)==15,len(K)
     kael=nd.find_objects(l)[sorted(K,key=lambda t:t[:2])[0][2]-1][0];M=(kael.stop-kael.start)/35;g=mass(a);M=g if abs(g-M)<.2 else M;print('gemalt',round(g,2),'im Spiel',round(M,2))  # Kael ist im Spiel 35 Punkte hoch, danach richtet sich alles
     return [[(lambda t,m:(punkte(t,m,M),t,m,M))(a[o],l[o]==j) for _,_,j,o in sorted(K,key=lambda t:t[:2])[r*5:r*5+5]] for r in range(3)]
-def blatt(quelle,ziel,ART='sssssssss'*2):
-    # ART: je Person drei Buchstaben (vorne, hinten, Seite). s schneidet an den gemalten Punkten, k nimmt die häufigste Farbe je Punkt
+# Wo die Augen im gemalten Bild liegen (Anteil der Breite von, bis, Anteil der Höhe von, bis): je Person vorne und Seite
+AUGEN=dict(
+leute1=[((.27,.72,.36,.49),(.17,.34,.31,.48)),((.33,.69,.31,.44),(.18,.36,.27,.43)),((.32,.66,.27,.41),(.22,.40,.25,.39)),((.19,.58,.34,.49),(.17,.33,.32,.48))],
+leute2=[((.30,.70,.32,.47),(.20,.37,.30,.47)),((.32,.70,.32,.46),(.22,.39,.31,.46)),((.26,.66,.35,.49),(.31,.49,.27,.43)),((.32,.70,.32,.47),(.17,.33,.32,.46))],
+leute3=[((.28,.70,.32,.46),(.22,.40,.28,.43)),((.34,.77,.33,.48),(.22,.39,.29,.46)),((.30,.68,.32,.47),(.19,.38,.28,.44)),((.28,.72,.34,.50),(.14,.36,.28,.46))])
+def linien(a0,M,p,l,n):  # Schnittlinien: ab a0 zur Mitte hin l Punkte im Abstand p, davor und dahinter im Abstand M
+    v=np.arange(a0,-M,-M)[::-1][:-1];m=a0+p*np.arange(l+1);h=np.arange(m[-1]+M,n+M,M);return np.concatenate([v,m,h])
+def zellen(I,X,Y,n):  # häufigste Farbe je Punkt, dazu der Anteil dieser Farbe
+    h,w=I.shape;o=np.full((len(Y)-1,len(X)-1),-1);voll=np.median(np.diff(X))*np.median(np.diff(Y));g=np.zeros(o.shape)
+    X=np.clip(np.round(X).astype(int),0,w);Y=np.clip(np.round(Y).astype(int),0,h)
+    for y in range(len(Y)-1):
+        for x in range(len(X)-1):
+            q=I[Y[y]:Y[y+1],X[x]:X[x+1]].ravel()
+            if q.size and (q>=0).sum()>=.5*voll:b=np.bincount(q[q>=0],minlength=n);o[y,x]=b.argmax();g[y,x]=b.max()/q.size
+    return o,g
+def passend(t,m,M,auge,vorne):
+    """Verkleinert auf Punktgröße M. Die Schnittlinien werden so gesucht, dass die Augen sauber getroffen sind und vorne beide gleich aussehen."""
+    i=np.dstack([t,m*255]).astype('uint8');P=tafel([i],40).astype(float);I=((t[:,:,None]-P)**2).sum(3).argmin(2);I[~m]=-1;h,w=m.shape;n=len(P);D=np.sqrt(((P[:,None]-P[None])**2).sum(2))
+    x0,x1,y0,y1=auge[0]*w,auge[1]*w,auge[2]*h,auge[3]*h;best=(1e9,);hell=P.min(1)>205;tief=P.sum(1)<230;A=I[int(y0):int(y1),int(x0):int(x1)];A=A[A>=0];wh,wt=hell[A].mean(),tief[A].mean()
+    lx=round((x1-x0)/M);ly=round((y1-y0)/M)
+    def fehler(X,Y):  # Abstand jedes gemalten Bildpunktes von der Farbe seines Punktes
+        o,_=zellen(I[:, :],X,Y,n);e=0
+        for y in range(len(Y)-1):
+            for x in range(len(X)-1):
+                q=I[int(round(Y[y])):int(round(Y[y+1])),int(round(X[x])):int(round(X[x+1]))];q=q[q>=0]
+                if o[y,x]>=0 and q.size:e+=D[o[y,x]][q].mean()
+        return e/o.size,o
+    for nx in ({lx-1,lx,lx+1} if vorne else {lx}):
+        for px in np.linspace(.9,1.1,9)*M:
+            for ax in np.arange(0,M,M/8):
+                X=x0-M/2+ax+px*np.arange(nx+1)
+                for py in np.linspace(.9,1.1,5)*M:
+                    for ay in np.arange(0,M,M/7):
+                        Y=y0-M/2+ay+py*np.arange(ly+1)
+                        if Y[-1]<y1-M*.6 or X[-1]<x1-M*.6:continue
+                        e,o=fehler(X,Y)
+                        if vorne:e+=.9*D[o,o[:,::-1]].mean()
+                        e+=350*abs(hell[o].mean()*o.size*M*M/A.size-wh)+120*abs(tief[o].mean()*o.size*M*M/A.size-wt)  # so viel Weiß und Dunkel wie gemalt
+                        if e<best[0]:best=(e,X[0],px,nx,Y[0],py,ly)
+    e,a,px,nx,b,py,ly=best;print(' Fehler',round(e,1),end='')
+    # Weiter oben und unten geht es mit der normalen Punktgröße weiter
+    o,_=zellen(I,linien(a,M,px,nx,w),linien(b,M,py,ly,h),n);r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
+    l,k=nd.label(r[...,3]>0,np.ones((3,3)));r[l!=1+np.argmax(nd.sum(l>0,l,range(1,k+1)))]=0;r=r[r[...,3].any(1)][:,r[...,3].any(0)];return r
+def raster_genau(t,m,M,auge):
+    """Für ein gleichmäßig gemaltes Bild: Lage und Weite des Rasters im Gesicht messen und genau dort schneiden."""
+    i=np.dstack([t,m*255]).astype('uint8');P=tafel([i],40).astype(float);I=((t[:,:,None]-P)**2).sum(3).argmin(2);I[~m]=-1;h,w=m.shape
+    a,b,c,d=[int(v) for v in(auge[0]*w-2*M,auge[1]*w+2*M,auge[2]*h-3*M,auge[3]*h+2*M)];a,c=max(0,a),max(0,c);q=t[c:d,a:b].astype(float);L=[]
+    for ax,o in((1,a),(0,c)):
+        e=np.abs(np.diff(q,axis=ax)).sum(2).sum(1-ax);x=np.arange(len(e))+1+o;z={p:(e*np.exp(2j*np.pi*x/p)).sum() for p in np.arange(M*.975,M*1.025,.01)};p=max(z,key=lambda k:abs(z[k]));L.append((p,np.angle(z[p])*p/2/np.pi%p))
+    (px,ax),(py,ay)=L;o,_=zellen(I,np.arange(ax-px,w+px,px),np.arange(ay-py,h+py,py),len(P));r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
+    l,k=nd.label(r[...,3]>0,np.ones((3,3)));r[l!=1+np.argmax(nd.sum(l>0,l,range(1,k+1)))]=0;return r[r[...,3].any(1)][:,r[...,3].any(0)]
+def blatt(quelle,ziel):
     F=lies(quelle);o=Image.new('RGBA',(192,144))
     for c in range(1,5):
-        S=[F[r][c][0] for r in range(3)];h=S[0].shape[0]
+        S=[]
         for r in range(3):
-            if ART[(c-1)*3+r]=='k':t,m=F[r][c][1:3];i=np.dstack([t,m*255]).astype('uint8');S[r]=klein(i,round(i.shape[0]/F[r][c][3]),tafel([i],40),[14,14,24])
-        h=S[0].shape[0]
-        for r in (1,2):  # eine Ansicht zu groß gemalt: auf die Größe von vorne verkleinern
-            if S[r].shape[0]>h+3:
-                t,m=F[r][c][1:3];S[r]=klein(np.dstack([t,m*255]).astype('uint8'),h,tafel([np.dstack([t,m*255]).astype('uint8')],18),[14,14,24])
+            b,t,m,M=F[r][c]
+            if r==2:M*=max(1,t.shape[0]/F[0][c][1].shape[0]) if t.shape[0]>F[0][c][1].shape[0]*1.12 else 1  # Seite zu groß gemalt
+            if r==1:
+                if quelle!='leute1':i=np.dstack([t,m*255]).astype('uint8');b=klein(i,round(i.shape[0]/M),tafel([i],40),[14,14,24])
+            elif quelle=='leute1' and M<7.2:b=raster_genau(t,m,M,AUGEN[quelle][c-1][r//2])
+            else:b=passend(t,m,M,AUGEN[quelle][c-1][r//2],r==0)
+            S.append(b)
         T=tafel(S,56);dunkel=T[T.sum(1).argmin()]
         for r,b in enumerate(S):
             f=b[...,3]>0;b=b.copy();b[f,:3]=T[((b[f][:,None,:3].astype(int)-T[None])**2).sum(2).argmin(1)];b[f&~nd.binary_erosion(np.pad(f,1))[1:-1,1:-1],:3]=dunkel
-            fuss=np.where(b[-6:,:,3].any(0))[0];x=24-round((fuss[0]+fuss[-1]+1)/2);x=max(0,min(48-b.shape[1],x));assert b.shape[1]<=48
-            o.alpha_composite(Image.fromarray(b),((c-1)*48+x,r*48+44-b.shape[0]));print(c,r,b.shape[1],'x',b.shape[0],end=' | ')
-        print()
-    print('Kael',[F[r][0][0].shape[:2] for r in range(3)]);o.save(f'welt/pixel/{ziel}.webp',lossless=True)
-if __name__=='__main__':blatt(*sys.argv[1:])
+            fuss=np.where(b[-6:,:,3].any(0))[0];x=24-round((fuss[0]+fuss[-1]+1)/2);x=max(0,min(48-b.shape[1],x));assert b.shape[1]<=48 and b.shape[0]<=44
+            o.alpha_composite(Image.fromarray(b),((c-1)*48+x,r*48+44-b.shape[0]));print(' |',c,r,b.shape[1],'x',b.shape[0],end='')
+    print();o.save(f'welt/pixel/{ziel}.webp',lossless=True)
+if __name__=='__main__':blatt(*sys.argv[1:3])
