@@ -13,3 +13,4 @@
 - Erste Entwicklungen sind in der Welt klein: 25 bis 28 Punkte hoch, Kael 35.
 - In der Welt schauen Sparks ruhig. Kampfhaltung und Angriffsblick gibt es nur im Kampf.
 - Team, Schild oben links, Starterwahl, Sammelliste, Weltkarte und Entwicklung zeigen `welt/pixel/<id>-ruhig.webp`, nie das Kampfbild.
+- Beim Laufen bleiben Kopf und Rücken ruhig, und die Beine wechseln sich ab. Nach neu gebauten Laufbildern `werkzeug/laufruhe.py` ausführen.
