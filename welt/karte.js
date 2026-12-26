@@ -25,10 +25,6 @@ const tuer = h => ({ x: h.x + (h.w >> 1), y: h.y + h.h - 1 });
 const HELDEN = [
   { id: 'held1', name: 'Jaro', info: 'Immer gut gelaunt und nie müde.', farbe: '#f4b9a0' },
   { id: 'held2', name: 'Kael', info: 'Bleibt cool, egal was passiert.', farbe: '#a9d3ee' },
-  { id: 'held3', name: 'Rusk', info: 'Wild, mutig und immer hungrig.', farbe: '#bfdc9a' },
-  { id: 'held4', name: 'Nox', info: 'Redet wenig, sieht alles.', farbe: '#cbbbe6' },
-  { id: 'held5', name: 'Zeph', info: 'Schnell wie der Blitz.', farbe: '#f8dc86' },
-  { id: 'held6', name: 'Luma', info: 'Ruhig, klug und lieb zu Sparks.', farbe: '#bfe6ea' },
 ];
 const LEUTE = [
   { id: 'linde', name: 'Dr. Linde', x: 21, y: 30, dir: 'down', text: ['Ah, da bist du ja! Ich bin Dr. Linde und erforsche wilde Sparks.', 'Tidrake, Lunignis und Chompetal suchen jemanden, der mit ihnen auf Reise geht.', 'Such dir einen Partner aus. Lass dir ruhig Zeit!'] },

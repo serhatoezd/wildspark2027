@@ -23,9 +23,9 @@ test('ohne Partner ist der Weg nach Norden zu, mit Partner offen', () => {
 });
 test('nur die Lücke im Zaun führt nach Norden', () => { for (let x = 0; x < KW; x++) if (frei(x, 22)) assert.ok(x >= 13 && x <= 16); });
 
-test('sechs Spielfiguren mit eigenem Bild und Namen', () => {
+test('zwei Spielfiguren mit eigenem Bild und Namen', () => {
   const { HELDEN } = require('../welt/karte.js'), fs = require('node:fs'), path = require('node:path');
-  assert.equal(HELDEN.length, 6); assert.equal(new Set(HELDEN.map(h => h.name)).size, 6);
+  assert.equal(HELDEN.length, 2); assert.equal(new Set(HELDEN.map(h => h.name)).size, 2);
   for (const h of HELDEN) { assert.ok(h.info); assert.ok(fs.existsSync(path.join(__dirname, '../welt/bilder', h.id + '.webp')), h.id); }
 });
 

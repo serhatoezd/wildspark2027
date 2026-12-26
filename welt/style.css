@@ -61,7 +61,7 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#gross{animation:none}}
 #held{position:fixed;inset:0;z-index:3;background:#8fcf5a linear-gradient(#bfe9f7,#d9f1c0 55%,#8fcf5a);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow-y:auto}
 #held h2{margin:0;padding:18px 16px 8px;text-align:center;font:600 clamp(23px,6vw,38px)/1.1 Pixelschrift,system-ui,sans-serif;text-wrap:balance}
-#helden{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:760px;margin:0 auto;padding:8px 14px 14px;align-content:center}
+#helden{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:520px;margin:0 auto;padding:8px 14px 14px;align-content:center}
 #helden button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:end;border:3px solid var(--ink);border-radius:16px;padding:8px 4px 6px;font-size:17px;font-weight:600;touch-action:manipulation}
 #helden i{display:block;width:min(100%,21vh,160px);aspect-ratio:200/244;background-size:360% 300%;background-position:3.846% 0}
 #helden [aria-pressed=true]{box-shadow:0 0 0 4px var(--spark),0 0 0 7px var(--ink)}
@@ -70,7 +70,7 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 .unten{background:var(--paper);border-top:4px solid var(--ink);padding:12px 16px 18px;display:grid;gap:10px}
 .unten>*{width:100%;max-width:620px;margin:0 auto;text-align:center}
 #hnimm{flex:1 1 190px;background:var(--spark)}
-@media(max-height:480px){#held h2{padding:10px 10px 2px;font-size:22px}#helden{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:6px 12px}#helden button{font-size:15px}#helden i{width:min(100%,31vh)}.unten{grid-template-columns:1fr auto;align-items:center;padding:8px 14px}.unten>*{text-align:left;width:auto;margin:0}#hinfo{font-size:16px}}
+@media(max-height:480px){#held h2{padding:10px 10px 2px;font-size:22px}#helden{gap:8px;padding:6px 12px}#helden button{font-size:15px}#helden i{width:min(100%,31vh)}.unten{grid-template-columns:1fr auto;align-items:center;padding:8px 14px}.unten>*{text-align:left;width:auto;margin:0}#hinfo{font-size:16px}}
 @media(prefers-reduced-motion:reduce){#helden [aria-pressed=true] i{animation:none}}
 #partner{grid-template-rows:auto auto auto;row-gap:2px}
 .kp{display:block;height:12px;border:2px solid var(--ink);border-radius:8px;background:#fffaf0;overflow:hidden}.kp i{display:block;height:100%;width:100%;background:#4db04a;transition:width .45s}.kp i.gelb{background:#f2b52c}.kp i.rot{background:#e04b36}
