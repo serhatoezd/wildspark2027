@@ -19,6 +19,6 @@
     const b = hole(id); if (!b) return;
     const sp = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, z = fliegt ? Math.floor(t / (p ? 130 : 230)) % 2 : p < .45 ? 0 : phase > 0 ? 1 : 2, B = b.width / 3, H = b.height / 3, h = H * PX, w = B * PX;
     g.save(); g.translate(Math.round(x * FELD) / FELD, Math.round((y - hoch - (p > .45 && !fliegt ? .06 : 0)) * FELD) / FELD); if (dir === 'right') g.scale(-1, 1);
-    g.imageSmoothingEnabled = false; g.drawImage(getoent(b), sp * B, z * H, B, H, -(B >> 1) * PX, PX - h, w, h); g.restore();
+    g.imageSmoothingEnabled = false; g.drawImage(getoent(b, true), sp * B, z * H, B, H, -(B >> 1) * PX, PX - h, w, h); g.restore();
   };
 }

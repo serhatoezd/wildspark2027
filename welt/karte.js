@@ -97,6 +97,7 @@ const ORTE = [
 ];
 
 // Felder: . Wiese, # Weg, ~ Wasser, B Brücke, w hohes Gras, * Blumen, T Baum, S Stein, Z Zaun, H Haus, G Tor, A Ausgang zurück zum Tor, K Kante (nur nach unten springen), D Ding aus DINGE
+const FELSEN = { gruen: [['v', 1, 0, 7], ['v', 1, 12, 22], ['h', 3, 27, 1], ['h', 3, 12, 22], ['h', 17, 27, 22]], weite: [['v', 1, 0, 33], ['v', 1, 37, 48], ['h', 3, 13, 1], ['h', 16, 27, 1], ['h', 3, 12, 24], ['h', 17, 27, 24]], see: [['v', 1, 0, 11], ['v', 1, 20, 46], ['h', 3, 13, 1], ['h', 16, 27, 1], ['h', 3, 12, 22], ['h', 17, 27, 22]], schnee: [['h', 2, 27, 1]] };
 function baueGruen() {
   const KH = GEBIETE[0].bis, k = Array.from({ length: KH }, () => Array(KW).fill('.'));
   const feld = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) k[j][i] = c; };
@@ -186,6 +187,8 @@ function baueSee() {
   return bepflanze(k, 24);
 }
 const KARTE = [...baueGruen(), ...baueSchnee(), ...baueWeite(), ...baueSee()];
+// Felsen: h = Kante von x bis x in Reihe y, v = Grat ab x von y bis y. Wege, Wasser und Tore bleiben frei.
+for (const g of GEBIETE) for (const [art, a, b, c] of FELSEN[g.id]) { const F = (x, y) => { if ('T.*'.includes(KARTE[g.von + y][x])) KARTE[g.von + y][x] = 'F'; }; if (art === 'h') for (let x = a; x <= b; x++) { F(x, c); if (c === 1) F(x, 0); } else for (let y = b; y <= c; y++) { F(a, y); F(a + 1, y); } }
 for (const h of HAEUSER) for (let y = h.y; y < h.y + h.h; y++) for (let x = h.x; x < h.x + h.w; x++) KARTE[y][x] = 'H';
 for (const d of DINGE) for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) if (KARTE[y][x] !== '~') KARTE[y][x] = 'D';
 const START = { x: 7, y: 31, dir: 'down' };

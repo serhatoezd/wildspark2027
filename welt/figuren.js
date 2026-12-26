@@ -12,6 +12,6 @@
     const sicht = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, w = 32, h = 32;
     const sx = ich ? sicht : SPALTE[id][1], sy = !ich ? sicht : Math.abs(phase) < .45 ? 0 : phase > 0 ? 1 : 2;
     g.save(); g.translate(Math.round(x * FELD) / FELD, Math.round(y * FELD) / FELD); if (dir === 'right') g.scale(-1, 1);
-    g.imageSmoothingEnabled = false; g.drawImage(hell ? b : getoent(b), sx * w, sy * h, w, h, -(w >> 1) * PX, PX * 3 - h * PX, w * PX, h * PX); g.restore();
+    g.imageSmoothingEnabled = false; g.drawImage(hell ? b : getoent(b, true), sx * w, sy * h, w, h, -(w >> 1) * PX, PX * 3 - h * PX, w * PX, h * PX); g.restore();
   };
 }

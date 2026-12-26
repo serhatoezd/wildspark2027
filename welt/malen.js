@@ -13,12 +13,13 @@ const lade = n => new Promise((ja, nein) => { const b = new Image(); b.onload = 
 const kampfMass = () => pixelMass(innerWidth < 600 ? 1.5 : innerWidth < 1100 ? 2 : 3);
 // Tageszeit nach der Uhr des Geräts: abends wird alles violett, nachts blau, und die Fenster leuchten
 const TAGESZEIT = () => globalThis.ZEIT_FEST || (h => h >= 21 || h < 6 ? 'nacht' : h >= 17 || h < 8 ? 'abend' : 'tag')(new Date().getHours());
-const TOENUNG = { tag: null, abend: '#a196da', nacht: '#7078cc' };
+const TOENUNG = { tag: null, abend: '#a196da', nacht: '#8a92d8' };
 let tageszeit = TAGESZEIT();
 // Bild in der Farbe der Tageszeit, wird je Bild und Zeit nur einmal gerechnet
 const getoentBild = new WeakMap();
-function getoent(b) {
-  const ton = TOENUNG[tageszeit]; if (!ton) return b;
+const TON_FIGUR = { tag: null, abend: '#cfc8f0', nacht: '#bcc0ee' }; // Figuren bleiben auch nachts gut zu erkennen
+function getoent(b, figur) {
+  const ton = (figur ? TON_FIGUR : TOENUNG)[tageszeit]; if (!ton) return b;
   let k = getoentBild.get(b); if (!k) getoentBild.set(b, k = {}); if (k[tageszeit]) return k[tageszeit];
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = b.width; c.height = b.height;
   g.drawImage(b, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = ton; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return k[tageszeit] = c;
@@ -30,7 +31,7 @@ const STIL = {
   schnee: { teile: PIXELTEILE.schnee, schatten: '#34588a50', blatt: ['#ffffff', '#7fa6cf'],
     wiese: ['#e8f1fb', '#dde9f7', '#ffffff'], halm: '#b9cfea', grasRand: ['#ffffff', '#7fa8c2'], weg: ['#cbd8ec', '#b9c8e2', '#dde7f6', '#a9bbd8'], rand: ['#b6c6e0', '#9fb4d6', '#bccfe8', '#d2e0f2'], nass: ['#a6def0', '#bfeaf7', '#e6fbff'], ufer: ['#6fb8d6', '#9fb4d6'], erde: ['#b8a090', '#94806f', '#78665a', '#d0bcae'] },
 };
-const bilderBereit = Promise.all(['gruen', 'boden', 'schnee', 'schneeboden', 'sparkball'].map(lade)).then(([t, b, s, sb]) => { Object.assign(STIL.gruen, { bild: t, boden: b }); Object.assign(STIL.schnee, { bild: s, boden: sb }); });
+const bilderBereit = Promise.all(['gruen', 'boden', 'schnee', 'schneeboden', 'flaeche', 'flaeche-schnee', 'sparkball'].map(lade)).then(([t, b, s, sb, fl, fs]) => { const punkte = f => { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 288; c.height = 240; q.drawImage(f, 0, 0); return q.getImageData(0, 0, 288, 240).data; }; STIL.gruen.flaeche = punkte(fl); STIL.schnee.flaeche = punkte(fs); Object.assign(STIL.gruen, { bild: t, boden: b }); Object.assign(STIL.schnee, { bild: s, boden: sb }); });
 // Ein Teil in Originalgröße. licht: abends mit leuchtenden Fenstern
 function maleTeil(st, n, spiegel) {
   if (!st.teile[n]) st = STIL.gruen; const [x, y, a, b] = st.teile[n], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = a; c.height = b;
@@ -61,7 +62,9 @@ function baeumeVon(von, bis) {
 }
 function maleBoden({ id, stil, von, bis }) {
   const st = STIL[stil], KH = bis - von, B = KW * FELD, H = KH * FELD, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = B; c.height = H;
-  const karte = (x, y) => KARTE[Math.max(von, Math.min(bis - 1, y))][Math.max(0, Math.min(KW - 1, x))], z = rnd(5), N = Float32Array.from({ length: 4096 }, z), n = (x, y) => N[((y & 63) << 6) | (x & 63)];
+  const karte = (x, y) => KARTE[Math.max(von, Math.min(bis - 1, y))][Math.max(0, Math.min(KW - 1, x))], z = rnd(5), N = Float32Array.from({ length: 4096 }, z), n = (x, y) => N[((y & 63) << 6) | (x & 63)], FL = st.flaeche;
+  // Weiches Rauschen für wellige Wegränder
+  const welle = (x, y) => { const a = x / 11, b = y / 11, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j; return (n(i, j) * (1 - u) + n(i + 1, j) * u) * (1 - v) + (n(i, j + 1) * (1 - u) + n(i + 1, j + 1) * u) * v - .5; };
   // Wie nah ein Punkt an einer Art von Feld liegt: 0 bis 1, dazwischen weich. So werden alle Ränder rund und unregelmäßig.
   const maske = ist => { const m = new Uint8Array((KW + 2) * (KH + 2)); for (let y = -1; y <= KH; y++) for (let x = -1; x <= KW; x++) m[(y + 1) * (KW + 2) + x + 1] = ist(karte(x, y + von), x, y + von) ? 1 : 0; return m; };
   const weg = maske((k, x, y) => '#BGA'.includes(k) || dingBei(x, y)?.teil === 'brunnen'), nass = maske(k => k === '~' || k === 'B'), hoch = maske(k => k === 'w');
@@ -71,12 +74,13 @@ function maleBoden({ id, stil, von, bis }) {
     for (let x = 0; x < B; x++, o += 4) {
       const xx = x + halb, i = r0 + (xx / FELD | 0), fx = (xx % FELD + .5) / FELD, a = m => { const p = m[i], q = m[i + 1], r = m[i + W], s = m[i + W + 1]; return p + q + r + s === 0 ? 0 : (p + (q - p) * fx) * (1 - fy) + (r + (s - r) * fx) * fy; };
       // Der Rand hat kleine Bögen wie Grasbüschel
-      const r = (n(x / 3 | 0, (y / 3 | 0) + 9) - .5) * .13, w = a(nass) + r * .4, p = a(weg) + r; let f;
+      const r = (n(x / 3 | 0, (y / 3 | 0) + 9) - .5) * .13, w = a(nass) + r * .4, p0 = a(weg), p = p0 > 0 && FL ? p0 + r * .7 + welle(x, y) * .62 : p0 + r; let f;
       if (w > .5) f = w < .6 ? farben.ufer[0] : (y % 8 === (x >> 4 & 1) * 4 && n(x >> 3, y) > .72) ? farben.nass[1] : farben.nass[0];
       else if (w > .38) f = farben.ufer[1];
       else if (p > .5) f = p < .57 ? farben.rand[1] : p < .64 ? farben.rand[0] : n(x >> 1, y + 31) > .975 ? farben.weg[1] : n(x, y + 17) > .985 ? farben.weg[2] : farben.weg[0];
       else if (p > .32) f = p > .42 ? farben.rand[2] : farben.rand[3];
       else f = y % 4 === 0 && n(x >> 2, y) > .8 ? farben.wiese[1] : n(x, y) > .985 ? farben.wiese[2] : farben.wiese[0];
+      if (FL && (f === farben.wiese[0] || f === farben.wiese[1] || f === farben.wiese[2] || f === farben.weg[0] || f === farben.weg[1] || f === farben.weg[2] || f === farben.nass[0] || f === farben.nass[1])) { const t = ((y % 240) * 288 + x % 96 + (farben.weg.includes(f) ? 96 : farben.nass.includes(f) ? 192 : 0)) * 4; f = [FL[t], FL[t + 1], FL[t + 2]]; }
       D[o] = f[0]; D[o + 1] = f[1]; D[o + 2] = f[2]; D[o + 3] = 255;
     }
   }
@@ -90,22 +94,30 @@ function maleBoden({ id, stil, von, bis }) {
       teil('gras', a + 8, b + 16); const R = st.grasRand; // ausgefranster Rand mit dunkler Kante
       for (let i = 0; i < 16; i++) { const e = n(a + i >> 1, b) > .5 ? 1 : 0; if (feld(x, y - 1) !== 'w') { r(a + i, b, 1, 1 + e, st.wiese[0]); r(a + i, b + 1 + e, 1, 1, R[0]); } if (feld(x, y + 1) !== 'w') r(a + i, b + 15 - e, 1, 1 + e, R[1]); if (feld(x - 1, y) !== 'w') { r(a, b + i, e, 1, st.wiese[0]); r(a + e, b + i, 1, 1, R[1]); } if (feld(x + 1, y) !== 'w') { r(a + 16 - e, b + i, e, 1, st.wiese[0]); r(a + 15 - e, b + i, 1, 1, R[1]); } }
     }
-    if (k === '.' && q > .82) for (const [u, v] of [[2, 5], [7, 8], [10, 4]]) { r(a + u, b + v, 1, 2, st.halm); r(a + u + 1, b + v + 1, 1, 2, st.halm); r(a + u + 3, b + v, 1, 2, st.halm); }
-    if (k === '#' && q > .86) for (const [u, v] of [[3, 5], [8, 8]]) { r(a + u, b + v, 4, 3, st.weg[3]); r(a + u + 1, b + v, 2, 1, st.weg[2]); r(a + u + 1, b + v + 1, 2, 1, st.weg[1]); }
-    if (k === '*') { const sp = (x + y) % 2; teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 5, b + 11, sp); teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 12, b + 15, sp); }
+    if (k === '.' && q > .82 && !FL) for (const [u, v] of [[2, 5], [7, 8], [10, 4]]) { r(a + u, b + v, 1, 2, st.halm); r(a + u + 1, b + v + 1, 1, 2, st.halm); r(a + u + 3, b + v, 1, 2, st.halm); }
+    if (k === '#' && q > .86 && !FL) for (const [u, v] of [[3, 5], [8, 8]]) { r(a + u, b + v, 4, 3, st.weg[3]); r(a + u + 1, b + v, 2, 1, st.weg[2]); r(a + u + 1, b + v + 1, 2, 1, st.weg[1]); }
+    if (k === '*' && FL) { if (q > .7 && stil === 'gruen') teil(q > .92 ? 'rot' : q > .81 ? 'gelb' : 'weiss', a + 8, b + 15); else teil('halm', a + 8, b + 12); }
+    else if (k === '*') { const sp = (x + y) % 2; teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 5, b + 11, sp); teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 12, b + 15, sp); }
   });
   if (stil === 'gruen') jedes((x, y, k) => { if (k === '~' && feld(x + 1, y) === '~' && feld(x, y - 1) === '~' && y > 0 && x > 0 && x < KW - 1 && zufallBei(x + 3, y + von) > .8) teil('rose', (x + .6) * FELD, (y + .8) * FELD, x % 2); });
   // Kanten: Erdwand mit Grasrand, von der man nach unten springt
   jedes((x, y, k) => {
     if (k !== 'K' || feld(x - 1, y) === 'K') return; let e = x; while (feld(e + 1, y) === 'K') e++; const a = x * FELD, w = (e - x + 1) * FELD, b = y * FELD, [m, d, t, h] = st.erde;
+    if (FL) { const [q, p, fw] = st.teile.felsH; r(a, b + 15, w, 3, st.schatten); for (let i = 0; i < w; i += fw) g.drawImage(st.bild, q, p, Math.min(fw, w - i), 16, a + i, b - 1, Math.min(fw, w - i), 16); r(a, b + 14, w, 1, '#3a2a30'); return; }
     r(a + 1, b + 14, w - 2, 2, st.schatten); r(a, b + 4, w, 10, t); r(a + 1, b + 4, w - 2, 9, m); r(a + 1, b + 10, w - 2, 3, d); for (let i = 3; i < w - 3; i += 6) { r(a + i, b + 5, 1, 7, d); r(a + i + 1, b + 5, 1, 4, h); }
     r(a, b + 1, w, 3, st.wiese[0]); r(a, b + 1, w, 1, st.wiese[2]); for (let i = 0; i < w; i += 4) { r(a + i, b + 4, 3, 1, st.wiese[0]); r(a + i, b + 5, 3, 1, st.rand[2]); r(a + i + 3, b + 4, 1, 1, st.rand[2]); }
   });
+  // Felskanten und Grate
+  if (FL) for (const [art, a, b0, c0] of FELSEN[id] || []) {
+    const [q, p, w, h] = st.teile[art === 'h' ? 'felsH' : 'felsV'];
+    if (art === 'v') { const X = a * FELD - 1, Y = b0 * FELD, E = (c0 + 1) * FELD; r(X + w, Y, 4, E - Y, st.schatten); for (let y = Y; y < E; y += h) g.drawImage(st.bild, q, p, w, Math.min(h, E - y), X, y, w, Math.min(h, E - y)); if (c0 < KH - 2) { teil('fels', X + 17, E + 9); } }
+    else { const X = a * FELD, E = (b0 + 1) * FELD, Y = (c0 + 1) * FELD - h; r(X, Y + h, E - X, 3, st.schatten); for (let x = X; x < E; x += w) g.drawImage(st.bild, q, p, Math.min(w, E - x), h, x, Y, Math.min(w, E - x), h); r(X - (a > 3 ? 1 : 0), Y + 4, 1, h - 5, '#2e2028'); r(E, Y + 4, 1, h - 5, '#2e2028'); }
+  }
   // Brücken aus Brettern
   for (const [x0, y0, b, h] of { gruen: [[12, 8.8, 2, 2.4]], weite: [[6, 34.8, 2, 2.4]], see: [[5, 11.8, 2, 5.2]] }[id] || []) {
     const a = x0 * FELD, o = Math.round(y0 * FELD), w = b * FELD, t = Math.round(h * FELD); r(a - 1, o + 3, w + 4, t, '#1c4a8060');
-    for (let y = 0; y < t; y += 4) { r(a, o + y, w, 4, (y / 4) % 2 ? '#c89a64' : '#d2a670'); r(a, o + y + 3, w, 1, '#96683e'); }
-    for (const x of [a - 2, a + w - 1]) { r(x, o - 3, 3, t + 2, '#7a5234'); r(x, o - 3, 2, t + 1, '#b9844e'); for (const y of [o - 4, o + (t >> 1) - 3, o + t - 5]) { r(x - 1, y - 3, 5, 8, '#5e3e28'); r(x, y - 2, 3, 6, '#c08a54'); r(x, y - 2, 3, 2, '#e6bc84'); } }
+    for (let y = 0; y < t; y += 4) { r(a, o + y, w, 4, (y / 4) % 2 ? '#a87a52' : '#b4865c'); r(a, o + y + 3, w, 1, '#6e4a30'); }
+    for (const x of [a - 2, a + w - 1]) { r(x, o - 3, 3, t + 2, '#4e3424'); r(x, o - 3, 2, t + 1, '#8a6040'); for (const y of [o - 4, o + (t >> 1) - 3, o + t - 5]) { r(x - 1, y - 3, 5, 8, '#38261c'); r(x, y - 2, 3, 6, '#8a6040'); r(x, y - 2, 3, 2, '#c49a70'); } }
   }
   // Schatten
   g.save(); g.scale(FELD, FELD); const s = (x, y, a, b) => schattenPunkte(g, x, y, a, b, st.schatten);

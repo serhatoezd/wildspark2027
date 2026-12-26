@@ -40,19 +40,19 @@ bilderBereit.then(() => {
   const punkt = v => Math.round(v * FELD) / FELD;
   function ladeGebiet() {
     if (gebiet === gebietVon(ich.y) && tageszeit === TAGESZEIT()) return; tageszeit = TAGESZEIT(); if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
-    const teil = (n, sp) => maleTeil(stil, n, sp), schnee = gebiet.id === 'schnee'; boden = maleBoden(gebiet); baeume = schnee ? [teil('baum'), teil('tanne')] : [teil('baum'), teil('apfel')]; jung = teil('jung'); baumListe = baeumeVon(gebiet.von, gebiet.bis);
+    const teil = (n, sp) => maleTeil(stil, n, sp), schnee = gebiet.id === 'schnee'; boden = maleBoden(gebiet); baeume = schnee ? [teil('baum'), teil('tanne')] : [teil('baum'), teil('tanne2')]; jung = teil('jung'); baumListe = baeumeVon(gebiet.von, gebiet.bis);
     // Im Flüsterwald stehen alte Eichen, am Uferweg Birken
     waldBaeume = gebiet.id === 'weite' ? [teil('eiche'), teil('tanne')] : gebiet.id === 'see' ? [teil('birke'), baeume[0]] : null;
     waldKram = waldBaeume && [teil('stumpf'), teil('pilze')];
     dingBild = DINGE.filter(d => gebietVon(d.y) === gebiet).map(d => ({ d, b: teil(d.teil) }));
-    stein = teil('stein'); busch = teil('busch'); zaun = teil('zaun'); schild = { schild: teil('schild') }; if (schnee) Object.assign(schild, { schneemann: teil('schneemann'), laterne: teil('laterne') }); tor = gebiet.tor ? teil('tor') : null;
+    stein = teil('stein'); busch = teil('busch'); zaun = teil('zaun'); schild = { schild: teil('schild') }; if (schnee) Object.assign(schild, { schneemann: teil('schneemann'), laterne: teil('laterne') }); tor = gebiet.tor ? teil(gebiet.id === 'gruen' ? 'treppe' : 'tor') : null;
     gras = teil('grasvorn'); haus = HAEUSER.filter(h => gebietVon(h.y) === gebiet).map(h => ({ ...maleHaus(stil, h), u: h.y + h.h, o: h }));
   }
   ladeGebiet();
   // Die Welt wird klein gemalt (16 Punkte je Feld) und in ganzen Bildschirmpunkten vergrößert. Schilder mit Schrift liegen scharf darüber (#oben).
   let B = 0, H = 0, F = 48, dpr = 1;
   function groesse() {
-    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; const z = pixelMass(Math.min(68, Math.max(40, Math.min(B / 9, H / 9.5))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD); F = z * FELD;
+    dpr = Math.min(devicePixelRatio || 1, 2); B = innerWidth; H = innerHeight; const z = pixelMass(Math.min(48, Math.max(32, Math.min(B / 12, H / 12))) / FELD, Math.max(B / KW, H / (gebiet.bis - gebiet.von)) / FELD); F = z * FELD;
     cv.width = Math.min(KW * FELD, Math.ceil(B / z)); cv.height = Math.min((gebiet.bis - gebiet.von) * FELD, Math.ceil(H / z)); cv.style.width = cv.width * z + 'px'; cv.style.height = cv.height * z + 'px'; oben.width = B * dpr; oben.height = H * dpr;
   }
   addEventListener('resize', groesse); groesse();
