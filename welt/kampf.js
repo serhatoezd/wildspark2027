@@ -18,19 +18,17 @@
     const m = Math.round(quer ? Math.min(breit * .4, hf * .6, 330) : hf * .5), mi = Math.round(quer ? Math.min(breit * .56, hf * .86, 470) : hf * .82);
     // Schräg gegenüber: der Gegner hinten rechts oben, der eigene Spark vorne links unten
     const wild = { x: l + breit * (quer ? .8 : .78), y: hf * (quer ? .59 : .61) }, ich = { x: l + (quer ? breit * .2 : Math.max(mi * .4, breit * .235)), y: hf - 5 };
-    // Kasten genau so groß wie der gemalte Spark. Er bleibt ganz im Bild (links, rechts, oben) und höchstens so breit wie erlaubt.
-    const tw = $('#twild');
+    // Alle Sparks haben gleich große Punkte, egal wie breit ihr Bild ist: BB und BH sind das breiteste und höchste Kampfbild.
+    const tw = $('#twild'), BB = 134, BH = 114;
     const setze = (e, q, b, max, links, rechts, schild, eigen) => {
-      const f = e.naturalWidth / e.naturalHeight || 1, weit = f > 1.6; if (weit) max *= eigen ? 1.2 : 1.35; // weite Flügel dürfen mehr Platz haben, sonst wird der ganze Spark zu klein
-      let br = Math.min(b * Math.max(1, Math.min(f * .8, 1.6)), b * f, eigen && f < 1.4 ? max * .92 : max); let ho = Math.min(br / f, q.y - 6, eigen !== undefined && quer ? (q.y - tw.offsetTop - tw.offsetHeight - 2) / .7 : 1e4); br = ho * f; if (eigen && links + br > $('#tich').offsetLeft + 16) q.y = Math.min(q.y, eigen + ho * (weit ? .3 : .48)); // passt er nicht neben das eigene Schild, steht er höher, sonst verdeckt es den Kopf
-      // Passt er nicht neben das Namensschild, dann darunter: größere der beiden Möglichkeiten
-      if (schild && rechts - br < schild.x && q.y - ho < schild.y) { const neben = Math.min(br, rechts - schild.x), darunter = Math.min(br, (q.y - schild.y) * f); br = Math.max(neben, darunter); ho = br / f; if (neben >= darunter) links = Math.max(links, schild.x); }
-      if (eigen && !weit) rechts = Math.max(links + br, Math.min(rechts, $('#tich').offsetLeft - 2)); // der Kopf schaut nach rechts und soll nicht hinter dem Schild stecken
-      if (eigen !== undefined && q.y > hf - 6) q.y += Math.round(ho * .3); // der eigene Spark steht ganz vorne, das Textfeld schneidet ihn unten ab
-      { const d = devicePixelRatio || 1, n = e.naturalWidth || 1, k = Math.max(1, Math.round(br * d / n)) / d; if (Math.abs(n * k / br - 1) < .045) { br = n * k; ho = br / f; } } // ganze Bildpunkte sind schärfer, aber nur, wenn die Größe dabei fast gleich bleibt
+      let k = Math.min(b / 128, max / BB, (q.y - 6) / BH, eigen && quer ? (q.y - tw.offsetTop - tw.offsetHeight - 2) / .7 / BH : 1e4);
+      // Passt der größte Spark nicht neben das Namensschild, dann darunter: größere der beiden Möglichkeiten
+      if (schild && rechts - BB * k < schild.x && q.y - BH * k < schild.y) { const neben = Math.min(k, (rechts - schild.x) / BB), darunter = Math.min(k, (q.y - schild.y) / BH); k = Math.max(neben, darunter); if (neben >= darunter) links = Math.max(links, schild.x); }
+      { const d = devicePixelRatio || 1, g = Math.max(1, Math.round(k * d)) / d; if (Math.abs(g / k - 1) < .16) k = g; } // ganze Bildpunkte sind am schärfsten
+      const br = (e.naturalWidth || 128) * k, ho = (e.naturalHeight || 105) * k; if (eigen) q.y += Math.round(ho * .3); // der eigene Spark steht ganz vorne, das Textfeld schneidet ihn unten ab
       q.x = Math.max(links + br / 2, Math.min(rechts - br / 2, q.x)); q.br = br; e.style.width = br + 'px'; e.style.height = ho + 'px'; e.style.left = Math.round(q.x - br / 2) + 'px'; e.style.top = Math.round(q.y - ho) + 'px';
     }, eng = !quer;
-    setze($('#kwild'), wild, Math.round(m * (eng ? .4 + groesseVon(platz.wild) * .3 : (.4 + groesseVon(platz.wild) * .38) * KLEIN)), w * (eng ? .4 : .56 * KLEIN), 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (eng ? .42 + groesseVon(platz.ich) * .24 : (.68 + groesseVon(platz.ich) * .3) * KLEIN)), eng ? $('#tich').offsetLeft - 4 : w * .56 * KLEIN, 4, w - 4, null, false); $('#tich').style.bottom = unten + (ds ? 14 : 24) + 'px';
+    setze($('#kwild'), wild, Math.round(m * (eng ? .82 : .93 * KLEIN)), w * (eng ? .4 : .56 * KLEIN), 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (eng ? .75 : 1.1 * KLEIN)), eng ? $('#tich').offsetLeft - 4 : w * .56 * KLEIN, 4, w - 4, null, true); $('#tich').style.bottom = unten + (ds ? 14 : 24) + 'px';
     maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat, gebiet: platz.gebiet, boden: platz.boden });
     const d = 1 / kampfMass(); fx.width = Math.ceil(w * d); fx.height = Math.ceil(h * d);
   }

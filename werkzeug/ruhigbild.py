@@ -21,5 +21,6 @@ def feuer():
     male(o,12,28,21,{'m':(253,240,222),'k':(20,8,12),'y':(255,190,32),'o':(248,146,16),'w':(255,255,255)},['mkkmmmm','kyykkkm','kyyokkm','kyykwkm','myykkkm','mmyyymm','mmmmmmm'])
     o[36,[18,24]]=(20,8,12,255);o[37,19:24]=(20,8,12,255);return o  # leichtes Lächeln, damit er nicht traurig wirkt
 def pflanze():q=raster('chompetal-lauf',3)[0][0];return klein(q,H,tafel([q],28),[18,44,30])
+# Alle drei stehen auf einer gleich großen Fläche, damit ihre Punkte überall gleich groß erscheinen
 if __name__=='__main__':
-    for n,f in (('tidrake',tidrake),('chompetal',pflanze),('lunignis',feuer)):i=Image.fromarray(f());i=i.crop(i.getbbox());i.save(f'welt/pixel/{n}-ruhig.webp',lossless=True);print(n,i.size)
+    for n,f in (('tidrake',tidrake),('chompetal',pflanze),('lunignis',feuer)):i=Image.fromarray(f());i=i.crop(i.getbbox());z=Image.new('RGBA',(54,66));z.paste(i,((54-i.width)//2,66-i.height));z.save(f'welt/pixel/{n}-ruhig.webp',lossless=True);print(n,i.size)
