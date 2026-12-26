@@ -4,7 +4,7 @@
 
 - Die beiden Sparks schauen sich immer an: Der Gegner (`welt/anime/<id>.webp`) schaut nach links unten zum eigenen Spark, der eigene (`welt/anime/<id>-hinten.webp`) nach rechts oben zum Gegner. Kein Spark schaut nach vorn zum Spieler.
 - Beide stehen kampfbereit: Beine breit, Körper leicht vorgebeugt, entschlossener Blick. Nicht nur freundlich dastehen.
-- Die Kampfbilder haben feine Punkte (zwei je Kampfpunkt) und wenige, ruhige Farben. Ganz glatt und knallig wirkte dem Besitzer zu sehr nach KI. Vorlagen in `monster/kampf/anime/<id>.png`, ausgeschnitten und beruhigt mit `werkzeug/animebild.py`. Diesen Stil gibt es nur im Kampf; Welt und Menüs bleiben aus Pixeln.
+- Die Kampfbilder haben feine Punkte, beim Gegner auf dem Bildschirm genauso groß wie beim eigenen Spark, und wenige, ruhige Farben. Ganz glatt und knallig wirkte dem Besitzer zu sehr nach KI. Vorlagen in `monster/kampf/anime/<id>.png`, ausgeschnitten und beruhigt mit `werkzeug/animebild.py`. Diesen Stil gibt es nur im Kampf; Welt und Menüs bleiben aus Pixeln.
 - Von vorn und von hinten hat ein Spark dieselben Farben.
 - Neue oder geänderte Kampfbilder immer in einem echten Kampf ansehen, bevor sie online gehen.
 
