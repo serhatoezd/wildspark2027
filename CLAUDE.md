@@ -26,5 +26,6 @@
 
 - Sparks und Figuren nie selbst malen oder von Hand Punkte ändern. Neue oder geänderte Bilder macht ElevenLabs, der Preis wird vorher genannt. Erlaubt sind nur Zuschneiden, Verkleinern und Anordnen.
 - Tidrake und Lunignis kommen für Welt und Menüs aus `monster/lauf/<id>.png` über `werkzeug/sparkbild.py`. Chompetal bleibt beim alten Bild, das wollte der Besitzer so.
+- Noxtempest ist die erste Legende (`LEGENDEN` in `welt/karte.js`): nur einmal im Spiel, wartet im Sonnensaal auf Level 40, keine Entwicklung, nie im Gras. Kampfbild mit `kampffein.py noxtempest=4.24`.
 - Leute kommen aus `monster/leute/leute1.png` bis `leute3.png` über `werkzeug/leutebild.py`, im Stil und in der Punktgröße von Kael.
 - Die Augen müssen so aussehen wie gemalt, von vorne beide gleich. Nach jedem Zuschnitt die Gesichter groß neben dem gemalten Bild ansehen.

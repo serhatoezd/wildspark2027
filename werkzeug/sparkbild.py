@@ -1,5 +1,5 @@
 """Schneidet einen Spark für Welt und Menüs aus dem Blatt von ElevenLabs (monster/lauf/<id>.png, durchsichtiger Grund):
-oben rechts die ruhige Ansicht, darunter 3x3 Laufbilder (Spalten vorne, hinten, Seite nach links; Zeilen stehen, Schritt, anderer Schritt).
+oben rechts (oder allein) die ruhige Ansicht, darunter 3x3 Laufbilder (Spalten vorne, hinten, Seite nach links; Zeilen stehen, Schritt, anderer Schritt).
 Es wird nur entlang der gemalten Punkte geschnitten, nichts gemalt. Kopf und Rücken kommen in allen Schritten aus dem stehenden Bild, dann wackelt nichts.
 Aufruf im Hauptordner: python3 -B werkzeug/sparkbild.py tidrake lunignis   -> welt/pixel/<id>-lauf.webp und <id>-ruhig.webp"""
 import sys,numpy as np
@@ -10,13 +10,14 @@ from feinfiguren import tafel
 from schrittblatt import schnitte
 MENUE,LAUF=6/1.4,11/1.4  # Bildpunkte je gemaltem Punkt, wie in der Vorlage
 # kopf: bis zu dieser Zeile von oben bleibt beim Laufen das stehende Bild (vorne, hinten, Seite); rand: Farbe des Umrisses; mund: Lage im Menübild (Anteil der Breite von, bis, Anteil der Höhe von, bis)
-D={'tidrake':dict(kopf=(16,18,13),rand=(10,24,40)),'lunignis':dict(kopf=(18,20,15),rand=(28,8,12),mund=(.37,.62,.56,.62))}
+D={'tidrake':dict(kopf=(16,18,13),rand=(10,24,40)),'lunignis':dict(kopf=(18,20,15),rand=(28,8,12),mund=(.37,.62,.56,.62)),
+  'noxtempest':dict(kopf=(32,25,32),rand=(8,8,12),menue=5,lauf=4.4)}  # menue, lauf: eigene Punktgröße, weil der große Drache auf seinem Blatt feiner gemalt ist
 def teile(n):
     a=np.array(Image.open(f'monster/lauf/{n}.png').convert('RGBA')).astype(int);l,k=nd.label(a[...,3]>127,np.ones((3,3)));T=[]
     for j,o in enumerate(nd.find_objects(l)):
         m=l[o]==j+1
         if m.sum()>5000:T.append((o[0].start,o[1].start,a[o][...,:3],m))
-    assert len(T)==12,len(T);T.sort(key=lambda t:t[0]);R=[sorted(T[r*3:r*3+3],key=lambda t:t[1]) for r in range(4)];return R[0][2][2:],[[R[r+1][s][2:] for r in range(3)] for s in range(3)]
+    o=len(T)-9;assert o in(1,3),len(T);T.sort(key=lambda t:t[0]);R=[sorted(z,key=lambda t:t[1]) for z in(T[:o],T[o:o+3],T[o+3:o+6],T[o+6:])];return R[0][-1][2:],[[R[r+1][s][2:] for r in range(3)] for s in range(3)]
 def aus(t,m,M,P,d,mund=None):
     """Schnittlinien auf die gemalten Kanten legen, dann je Punkt die häufigste Farbe. Dünne dunkle Linien zählen etwas mehr, am Mund deutlich mehr, sonst gingen sie verloren."""
     h,w=m.shape;p=np.pad(np.where(m[...,None],t,[255,0,255]),((1,1),(1,1),(0,0)));p[0]=p[-1]=p[:,0]=p[:,-1]=[255,0,255]
@@ -32,9 +33,9 @@ def aus(t,m,M,P,d,mund=None):
     f=r[...,3]>0;r[(f&~nd.binary_erosion(np.pad(f,1))[1:-1,1:-1])|(f&(r[...,:3].sum(2)<75))]=(*d,255);return r
 def farben(S,n):return tafel([lb.innen(t,m) for t,m in S],n).astype(float)
 def bau(n):
-    ruhig,L=teile(n);K,d=D[n]['kopf'],D[n]['rand'];i=Image.fromarray(aus(*ruhig,MENUE,farben([ruhig],40),d,D[n].get('mund')));print(n,'ruhig',i.size);assert i.width<=54 and i.height<=66
+    ruhig,L=teile(n);K,d=D[n]['kopf'],D[n]['rand'];i=Image.fromarray(aus(*ruhig,D[n].get('menue',MENUE),farben([ruhig],40),d,D[n].get('mund')));print(n,'ruhig',i.size);assert i.width<=54 and i.height<=66
     z=Image.new('RGBA',(54,66));z.paste(i,((54-i.width)//2,66-i.height));z.save(f'welt/pixel/{n}-ruhig.webp',lossless=True)
-    F=farben([q for s in L for q in s],36);b=[[aus(*q,LAUF,F,d) for q in L[s]] for s in range(3)];print(' Laufbilder',[[q.shape[:2] for q in s] for s in b])
+    F=farben([q for s in L for q in s],36);b=[[aus(*q,D[n].get('lauf',LAUF),F,d) for q in L[s]] for s in range(3)];print(' Laufbilder',[[q.shape[:2] for q in s] for s in b])
     H=max(q.shape[0] for s in b for q in s)+1;B=max(q.shape[1] for s in b for q in s)+6;B+=B%2;blatt=np.zeros((H*3,B*3,4),'uint8')
     for s in range(3):
         def setz(o,x,y):z=np.zeros((H,B,4),'uint8');ys,xs=np.where(o[...,3]>0);Y,X=ys+y,xs+x;g=(Y>=0)&(Y<H)&(X>=0)&(X<B);z[Y[g],X[g]]=o[ys[g],xs[g]];return z

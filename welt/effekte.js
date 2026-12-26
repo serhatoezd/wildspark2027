@@ -3,7 +3,7 @@
 {
   const fx = document.querySelector('#kfx'), arena = document.querySelector('#arena'), TAU = Math.PI * 2;
   // Einzelteile aus teile.webp: [x, y, Breite, Höhe]. Kommt aus werkzeug/fxteile.py
-  const TEIL = {tropfen: [[0, 0, 8, 9], [9, 0, 7, 15], [17, 0, 9, 10]], schwall: [[27, 0, 24, 22], [52, 0, 22, 30]], tropf: [[75, 0, 6, 8], [82, 0, 5, 11]], flamme: [[88, 0, 10, 16], [99, 0, 10, 14]], glut: [[110, 0, 7, 13], [118, 0, 8, 13]], lohe: [[127, 0, 31, 44], [159, 0, 27, 42]], blatt: [[187, 0, 16, 14], [204, 0, 16, 17]], blaettchen: [[221, 0, 6, 7], [228, 0, 9, 14]], stern: [[238, 0, 12, 12], [251, 0, 28, 14]], schlag: [[280, 0, 38, 38]], punkt: [[319, 0, 8, 9]], funke: [[328, 0, 12, 16], [341, 0, 10, 12]], plus: [[0, 45, 15, 15], [16, 45, 12, 13], [29, 45, 9, 10]], staub: [[39, 45, 17, 16], [57, 45, 4, 4]], kralle: [[62, 45, 72, 72], [135, 45, 72, 72], [208, 45, 72, 72]], maul: [[281, 45, 72, 72], [0, 118, 72, 72], [73, 118, 72, 72]], welle: [[146, 118, 113, 72], [0, 191, 113, 72], [114, 191, 114, 72]], sonne: [[229, 191, 38, 38]]};
+  const TEIL = {tropfen: [[0, 0, 8, 9], [9, 0, 7, 15], [17, 0, 9, 10]], schwall: [[27, 0, 24, 22], [52, 0, 22, 30]], tropf: [[75, 0, 6, 8], [82, 0, 5, 11]], flamme: [[88, 0, 10, 16], [99, 0, 10, 14]], glut: [[110, 0, 7, 13], [118, 0, 8, 13]], lohe: [[127, 0, 31, 44], [159, 0, 27, 42]], blatt: [[187, 0, 16, 14], [204, 0, 16, 17]], blaettchen: [[221, 0, 6, 7], [228, 0, 9, 14]], stern: [[238, 0, 12, 12], [251, 0, 28, 14]], schlag: [[280, 0, 38, 38]], punkt: [[319, 0, 8, 9]], funke: [[328, 0, 12, 16], [341, 0, 10, 12]], plus: [[0, 45, 15, 15], [16, 45, 12, 13], [29, 45, 9, 10]], staub: [[39, 45, 17, 16], [57, 45, 4, 4]], kralle: [[62, 45, 72, 72], [135, 45, 72, 72], [208, 45, 72, 72]], maul: [[281, 45, 72, 72], [0, 118, 72, 72], [73, 118, 72, 72]], welle: [[146, 118, 113, 72], [0, 191, 113, 72], [114, 191, 114, 72]], sonne: [[229, 191, 38, 38]], bolz: [[268, 191, 72, 72], [0, 264, 72, 72], [73, 264, 72, 72]], zack: [[146, 264, 20, 20], [167, 264, 20, 12]], knall: [[188, 264, 36, 41], [225, 264, 65, 70]], sichel: [[291, 264, 56, 34], [0, 337, 59, 36]], boe: [[60, 337, 62, 32], [123, 337, 68, 40]], wirbel: [[192, 337, 40, 38]], boechen: [[233, 337, 21, 22], [255, 337, 20, 16]], strahl: [[268, 191, 72, 54], [0, 264, 72, 54], [73, 264, 72, 54]]};
   const blatt = new Image(); blatt.src = 'pixel/teile.webp';
   const r = (a, b) => a + Math.random() * (b - a), warte = ms => new Promise(ja => setTimeout(ja, ms));
   const punkt = () => { const w = document.querySelector('#kwild'); return w.naturalWidth && w.offsetWidth ? w.offsetWidth / w.naturalWidth : 1; }; // Größe eines gemalten Punktes
@@ -39,6 +39,11 @@
   // Anlauf, blitzschnell hin, kurz stehen, zurück. Endet bei der Berührung.
   const sprung = async (von, w, weit = .55, anlauf = 110) => { const x = w.dx * weit, y = w.dy * weit; zieh(von, [[-w.ux * w.m * .12, -w.uy * w.m * .12, anlauf], [x, y, 105, 'cubic-bezier(.6,0,1,.7)'], [x, y, 70], [0, 0, 190, 'ease-in-out']]); await warte(anlauf + 100); };
 
+  // Blitz von oben: unten am Ziel schlägt er ein. dx: seitlich, nr: welches der drei Bilder
+  const blitz = (b, dx, nr) => { const x = b.x + dx * b.m, y = b.boden - 34 * D; for (let i = 0; i < 3; i++) for (let h = 0; h < 6; h++) { const o = h ? y - (9 + h * 54) * D : y; if (o > -30 * D) zeig(62, () => [x, o, h ? 'strahl' : 'bolz', nr + i + h], i * 62); } };
+  // Der Kampfplatz wird kurz dunkel
+  const dunkel = ms => document.querySelector('#kbild').animate([{ filter: 'none' }, { filter: 'brightness(.28)', offset: .12 }, { filter: 'brightness(.28)', offset: .85 }, { filter: 'none' }], { duration: ms }).finished.catch(() => {});
+
   // Der Weg jeder Attacke bis zum Treffer. a: vorne am Angreifer, b: Mitte des Ziels
   const ANGRIFF = {
     Rempler: (a, b, von, w) => sprung(von, w, .62),
@@ -49,6 +54,12 @@
     Blattklinge: (a, b) => reihe(a, b, ['blatt', 'blatt', 'blaettchen'], 18, 24, 250, { streu: .26, bogen: .24, dreht: 1 }),
     Flutwelle: (a, b, von, w) => { const y = z => z.boden - 32 * D, x0 = a.x - w.s * w.m * .7, x1 = b.x + w.s * w.m * .25; for (const [k, h, ab] of [[.55, -.12, 70], [.3, 0, 110], [0, -.1, 0], [-.22, .06, 40]]) zeig(560, p => { const q = p * (.5 + .5 * p); return [x0 + (x1 - x0) * q - w.s * k * w.m, y(a) + (y(b) - y(a)) * q + h * w.m, 'welle', p < .12 ? 0 : 1 + (p * 9 | 0) % 2, w.s < 0]; }, ab); setTimeout(() => ruettle(2), 260); return warte(520); },
     Flammenring: (a, b) => { const z = { ...b, y: b.y + b.m * .12 }; kreisen(z, 'flamme', 14, .8, .3, -1.3, 560); return kreisen(z, 'lohe', 8, .72, .26, 1.3, 560); },
+    // Zwei Sicheln aus Wind, dazu kleine Böen
+    Sturmflügel: (a, b, von, w) => { reihe(a, b, ['boechen'], 14, 24, 280, { bogen: .3, streu: .3 }); return reihe(a, b, ['sichel'], 5, 70, 240, { streu: .14, dreht: 1 }); },
+    // Ein Blitz fährt von oben in den Gegner
+    Blitzschlag: async (a, b) => { steigen({ ...a, y: a.y - a.m * .1 }, ['zack'], 7, 220, .4); await warte(180); blitz(b, 0, 0); ruettle(5); await warte(90); },
+    // Der Himmel wird schwarz, dann Blitz auf Blitz
+    Mitternachtssturm: async (a, b) => { dunkel(1150); kreisen(b, 'boechen', 10, .95, .5, 1.6, 900, .1); await warte(260); for (let i = 0; i < 4; i++) { blitz(b, [-.42, .36, -.12, .1][i], i); ruettle(3 + i * 2); await warte(150); } },
     Schnappbiss: async (a, b, von, w) => { for (let i = 0; i < 2; i++) { setTimeout(() => ruettle(3), 130); await zeig(200, p => [b.x - w.s * (8 + 14 * Math.max(0, .5 - p)) * D, b.y, 'maul', p < .5 ? 0 : p < .66 ? 1 : 2, w.s < 0]); } },
   };
   // Was am getroffenen Spark zu sehen ist
@@ -58,16 +69,19 @@
     Kopfnuss: z => { schlag(z); kreisen({ ...z, y: z.y - z.m * .42 }, 'stern', 5, .3, .3, 1.2, 620); },
     Glutball: z => { brennt(z, 5); spritzer(z, ['glut', 'flamme'], 9, .55); }, Flammenring: z => { brennt(z, 8); spritzer(z, ['lohe', 'glut', 'flamme'], 13, .7); },
     Flutwelle: z => spritzer({ ...z, y: z.y + z.m * .1 }, ['schwall', 'tropfen', 'tropf'], 22, .75),
+    Sturmflügel: z => { zeig(200, () => [z.x, z.y, 'wirbel']); spritzer(z, ['boechen'], 12, .7); },
+    Blitzschlag: z => { zeig(90, () => [z.x, z.y, 'knall', 1]); zeig(80, () => [z.x, z.y, 'knall', 0], 90); spritzer(z, ['zack', 'funke'], 12, .65, 40); }, Mitternachtssturm: z => { zeig(90, () => [z.x, z.y, 'knall', 1]); zeig(80, () => [z.x, z.y, 'knall', 0], 90); spritzer(z, ['zack', 'boechen'], 16, .8, 30); },
     Schnappbiss: z => { zeig(70, () => [z.x, z.y, 'schlag']); spritzer(z, ['blatt', 'punkt', 'blaettchen'], 13, .6); },
   };
   const brennt = (z, n) => { for (let i = 0; i < n; i++) { const x = z.x + ((i + .5) / n - .5) * z.m * .7, y = z.y + z.m * (i % 2 ? .02 : .2); zeig(360, p => [x, y - z.m * .12 * p, i % 2 ? 'flamme' : 'lohe', i / 2 + p * 5 | 0], i * 22); } };
-  const ART = { wasser: z => spritzer(z, ['schwall', 'tropfen', 'tropf'], 16, .55), feuer: z => brennt(z, 3), pflanze: z => spritzer(z, ['blatt', 'blaettchen'], 14, .55) };
+  const ART = { wasser: z => spritzer(z, ['schwall', 'tropfen', 'tropf'], 16, .55), feuer: z => brennt(z, 3), pflanze: z => spritzer(z, ['blatt', 'blaettchen'], 14, .55), blitz: z => spritzer(z, ['zack', 'funke'], 12, .55), wind: z => spritzer(z, ['boechen'], 10, .55) };
   const HILFE = {
     Wellenschild: (e, z) => { const u = { ...z, y: z.y + z.m * .3 }; kreisen(u, 'schwall', 6, .56, .56, -1.2, 560, .6); return kreisen(u, 'tropfen', 14, .6, .6, 1.4, 560, .55); },
     Anheizen: (e, z) => { zieh(e, Array.from({ length: 12 }, (_, i) => [i % 2 ? 3 : -3, 0, 42]).concat([[0, 0, 40]])); return steigen(z, ['lohe', 'flamme', 'glut'], 20, 300, .75); },
+    Aufwind: async (e, z) => { zieh(e, [[0, -z.m * .12, 260], [0, -z.m * .12, 160], [0, 0, 180]]); kreisen({ ...z, y: z.y + z.m * .3 }, 'boechen', 8, .6, .5, 1.4, 600, .7); return steigen(z, ['boechen', 'zack'], 10, 320, .7); },
     Sonnenbad: async (e, z) => { zeig(760, () => [z.x, Math.max(20 * D, z.y - z.m * .62), 'sonne']); await warte(200); await steigen(z, ['plus'], 9, 280, .5); },
   };
-  const FARBE = { wasser: ['tropfen', 'tropf'], feuer: ['glut'], pflanze: ['blaettchen'], heilen: ['plus', 'funke'] };
+  const FARBE = { wasser: ['tropfen', 'tropf'], feuer: ['glut'], pflanze: ['blaettchen'], blitz: ['zack'], wind: ['boechen'], heilen: ['plus', 'funke'] };
 
   Object.assign(globalThis, {
     beweg, ruettle, blinke, stoss,

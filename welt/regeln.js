@@ -39,22 +39,27 @@ const ATTACKEN = {
     G.Anheizen],
   chompetal: [G.Kopfnuss, G.Blattklinge, A('Schnappbiss', 'pflanze', 60, 85, 'beißt 40 % weg', 'Beißt 40 Prozent der übrigen KP weg, auch bei starken Gegnern.', { prozent: [.4] }),
     G.Sonnenbad],
+  noxtempest: [A('Sturmflügel', 'wind', 46, 100, 'pustet Schutz weg', 'Bläst alle Verstärkungen und Schilde des Gegners weg.', { weg: true }),
+    A('Blitzschlag', 'blitz', 50, 90, 'kann lähmen', 'Kann den Gegner lähmen. Er wird langsamer und setzt manchmal aus.', { macht: { laehm: .3 } }),
+    A('Mitternachtssturm', 'blitz', 27, 90, 'schlägt 2 bis 4 Mal ein', 'Der Himmel wird schwarz, dann schlagen zwei bis vier Blitze hintereinander ein.', { treffer: [2, 4] }),
+    H('Aufwind', 'wind', 'kraft', 'Angriff + Tempo', 'Schlägt mit den Flügeln und steigt auf. Angriff und Tempo steigen.', { hebt: { kraft: 1, eile: 1 } })],
 };
 // Entwicklungen: ab ist das nötige Level. Zurzeit entwickelt sich keiner. Form: { starter: [null, { id, name, el, typ, stufe: 1, ab, werte, partner }, ...] }
 const FORMEN = {};
-// Im hohen Gras leben zurzeit dieselben drei Sparks, aus denen man am Anfang wählt. ort: lebt nur in diesem Gebiet (siehe GEBIETE in karte.js).
-const WILDE = typeof STARTER !== 'undefined' ? STARTER : require('./karte.js').STARTER;
+// Alle Sparks, die man fangen kann: die drei vom Anfang leben im hohen Gras, die Legenden warten an ihrem Platz. ort: lebt nur in diesem Gebiet (siehe GEBIETE in karte.js).
+const WILDE = typeof STARTER !== 'undefined' ? [...STARTER, ...LEGENDEN] : (k => [...k.STARTER, ...k.LEGENDEN])(require('./karte.js'));
 // Stufen: anteil ist die Chance der ganzen Stufe im hohen Gras, fang macht das Fangen schwerer
 const STUFEN = {
   gewoehnlich: { name: 'Gewöhnlich', farbe: '#747985', anteil: 0, fang: 0, sparks: [] },
   ungewoehnlich: { name: 'Ungewöhnlich', farbe: '#23823b', anteil: 0, fang: .06, sparks: [] },
   selten: { name: 'Selten', farbe: '#2f6fd6', anteil: 0, fang: .12, sparks: [] },
   besonders: { name: 'Besonders', farbe: '#8a45c9', anteil: 1, fang: 0, sparks: ['tidrake', 'lunignis', 'chompetal'] },
+  super: { name: 'Super legendär', farbe: '#0b7f8c', anteil: 0, fang: 0, chance: [.02, .1, .05], sparks: ['noxtempest'] }, // chance beim Fangen: frisch, dazu ganz müde, dazu mit Zustand
 };
 // Entwicklungen behalten die Stufe ihres ersten Sparks
 const ursprung = id => Object.keys(FORMEN).find(k => FORMEN[k].some(f => f?.id === id)) || id;
 const stufeVon = id => Object.values(STUFEN).find(s => s.sparks.includes(ursprung(id)));
-const START_LEVEL = 5, MAX_LEVEL = 30;
+const START_LEVEL = 5, MAX_LEVEL = 50;
 const maxKP = (w, l) => Math.round(16 + w.Kraft * 3 + l * 3);
 const epBis = l => Math.max(8, 12 + (l - START_LEVEL) * 9); // Erfahrung bis zum nächsten Level
 const epFuerSieg = l => 7 + l * 3;
@@ -67,7 +72,7 @@ const entwickle = (id, st) => { const f = naechsteForm(id, st); if (!f) return n
 const artVon = (id, st) => (st?.form && FORMEN[id]?.[st.form]) || Object.values(FORMEN).flat().find(f => f?.id === id) || (typeof STARTER !== 'undefined' ? STARTER : require('./karte.js').STARTER).find(s => s.id === id) || WILDE.find(w => w.id === id);
 // Fangen mit Sparkbällen: je müder das Monster, desto leichter
 const MAX_BAELLE = 6;
-const fangChance = w => Math.max(.15, Math.min(.95, .32 + .6 * (1 - w.kp / w.max) - Math.max(0, w.lvl - 5) * .03 - stufeVon(w.id).fang + (w.zustand && hatZustand(w) ? .1 : 0)));
+const fangChance = w => { const c = stufeVon(w.id).chance; return c ? c[0] + c[1] * (1 - w.kp / w.max) + (w.zustand && hatZustand(w) ? c[2] : 0) : Math.max(.15, Math.min(.95, .32 + .6 * (1 - w.kp / w.max) - Math.max(0, w.lvl - 5) * .03 - stufeVon(w.id).fang + (w.zustand && hatZustand(w) ? .1 : 0))); };
 // Gefangener Spark kommt ins Team. Jede Art gibt es dort nur einmal: Es bleibt der mit dem höheren Level, bei Gleichstand der eigene. Gibt 'neu', 'staerker' oder 'schwaecher' zurück.
 const nimmAuf = (team, stand, id, lvl) => {
   if (!team.includes(id)) { team.push(id); stand[id] = neuerStand(artVon(id), lvl); return 'neu'; }
@@ -94,6 +99,8 @@ const wildLevel = y => zone(y)[2];
 const wildesMonster = (y, z, plus = 0) => { const m = wilderFund(z, y), lvl = wildLevel(y) + plus + Math.floor(z() * 3); const a = ATTACKEN[m.id], f = gebietBei(y) === 'gruen' ? .86 : 1; return kaempfer(m, lvl, null, [schwaecher(a[0], .74 * f, 95), schwaecher(a[1], .7 * f, 90)]); };
 // Ein Monster im Team eines Trainers: etwas stärkere Attacken als wilde, dazu der große ★-Angriff
 const trainerMonster = (id, lvl) => { const m = artVon(id), a = ATTACKEN[id]; return kaempfer(m, lvl, null, [schwaecher(a[0], .92, 97), schwaecher(a[1], .9, 95), schwaecher(a[2], .8, a[2].trifft)]); };
+// Eine Legende kämpft mit voller Kraft und mit ihrem großen Angriff
+const legendaeresMonster = (id, lvl) => kaempfer(artVon(id), lvl, null, ATTACKEN[id].slice(0, 3));
 const ruf = k => k.ruf || k.name;
 const ZUSTAND = { brand: { name: 'brennt', runden: 3 }, dorn: { name: 'Dornen', runden: 4 }, laehm: { name: 'gelähmt', runden: 4 }, schlaf: { name: 'schläft', runden: 2 }, wirr: { name: 'verwirrt', runden: 3 }, frost: { name: 'friert', runden: 3 } };
 const WERT = { kraft: 'Angriff', schutz: 'Abwehr', eile: 'Tempo', blick: 'Zielen' };
@@ -200,4 +207,4 @@ function bekommeEP(s, st, ep) {
   if (st.lvl === MAX_LEVEL) st.ep = 0;
   return neu;
 }
-if (typeof module !== 'undefined') module.exports = { wildLevel, gebietBei, ruf, WERT, ZUSTAND, frisch, hatZustand, vorZug, rundenEnde, zwang, eile, SCHLAEGT, STUFEN, ursprung, stufeVon, wilderFund, FORMEN, naechsteForm, entwickle, artVon, MAX_BAELLE, fangChance, nimmAuf, heilesTeam, ELEMENTE, wirkung, typText, neueNamen, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, fuehreAus, wildWahl, zuerst, bekommeEP };
+if (typeof module !== 'undefined') module.exports = { wildLevel, gebietBei, ruf, WERT, ZUSTAND, frisch, hatZustand, vorZug, rundenEnde, zwang, eile, SCHLAEGT, STUFEN, ursprung, stufeVon, wilderFund, FORMEN, naechsteForm, entwickle, artVon, MAX_BAELLE, fangChance, nimmAuf, heilesTeam, ELEMENTE, wirkung, typText, neueNamen, ATTACKEN, WILDE, START_LEVEL, MAX_LEVEL, maxKP, epBis, epFuerSieg, neuerStand, heilerStand, kaempfer, wildesMonster, trainerMonster, legendaeresMonster, fuehreAus, wildWahl, zuerst, bekommeEP };

@@ -190,6 +190,16 @@ const STARTER = [
   { id: 'chompetal', name: 'Chompetal', el: 'pflanze', typ: 'Pflanze', x: 11, y: 29, info: 'Ein sanfter kleiner Dino. Nur seine Schnappblüte am Schwanz hat immer Hunger.', werte: { Kraft: 5, Angriff: 3, Tempo: 2 },
     text: ['Chompetal gähnt. Seine Schnappblüte schnappt nach einer Mücke.'], partner: ['Chompetal streckt sich gemütlich in der Sonne.', 'Die Schnappblüte zupft an deinem Rucksack. Riecht es da nach Kuchen?', 'Chompetal schnuppert an einer Blume.'] },
 ];
+// Super legendäre Sparks: Es gibt jeden nur einmal. Sie leben nicht im Gras, sondern warten an ihrem Platz, bis man sie gefangen hat.
+const LEGENDEN = [
+  { id: 'noxtempest', name: 'Noxtempest', el: 'blitz', el2: 'wind', typ: 'Blitz und Wind', x: 43, y: TEMPEL + 11, lvl: 40, info: 'Der schwarze Drache der Mitternacht. Wenn er die Flügel öffnet, zieht ein Gewitter auf.', werte: { Kraft: 10, Angriff: 8, Tempo: 6 },
+    text: ['Ein riesiger schwarzer Drache sitzt mitten im Saal. Die Luft knistert.', 'Seine Augen leuchten. Er hat dich längst bemerkt.', 'Das ist Noxtempest! Es gibt ihn nur ein einziges Mal. Willst du gegen ihn kämpfen?'],
+    partner: ['Noxtempest schaut in den Himmel. In der Ferne donnert es.', 'Zwischen seinen Hörnern knistert ein kleiner Blitz.', 'Noxtempest legt einen Flügel über dich. Ganz schön warm darunter!'] },
+];
+const legendenWeg = new Set(); // schon gefangen, setzt welt.js
+const wartende = () => LEGENDEN.filter(l => !legendenWeg.has(l.id));
+// Sie sind groß und brauchen Platz: drei Felder breit, zwei tief
+const legendeBei = (x, y) => wartende().find(l => Math.abs(x - l.x) <= 1 && (y === l.y || y === l.y + 1));
 const ORTE = [
   // heil: Heilhaus, in dem man nach einer Niederlage aufwacht. Wo keins steht, gilt das letzte.
   { bis: 7, name: 'Vor dem Waldtor', route: 1 }, { bis: 11, name: 'Silberbach', route: 1 }, { bis: 22, name: 'Raschelwiese', route: 1 }, { bis: NORD - 1, name: 'Dorf Lichtenau', heil: 'heilhaus' },
@@ -481,12 +491,12 @@ const gesperrt = (x, y) => !partnerId && y === 22 && KARTE[y][x] !== 'T';
 const amOrt = (liste, x, y) => liste.find(o => o.x === x && o.y === y);
 // Felder, die einen woanders hinbringen, sobald man darauf tritt
 const TRITT = 'AWNOPQU0123456789';
-const frei = (x, y) => x > 0 && y >= 0 && y < KH - 1 && x < KARTE[y].length && ('.#B w*iyq' + TRITT).includes(KARTE[y][x]) && ![LEUTE, SCHILDER, aufWiese()].some(l => amOrt(l, x, y));
+const frei = (x, y) => x > 0 && y >= 0 && y < KH - 1 && x < KARTE[y].length && ('.#B w*iyq' + TRITT).includes(KARTE[y][x]) && ![LEUTE, SCHILDER, aufWiese()].some(l => amOrt(l, x, y)) && !legendeBei(x, y);
 // Über eine Kante springt man nach unten, wenn dahinter Platz ist
 const sprungVon = (x, y, d) => d === 'down' && KARTE[y + 1]?.[x] === 'K' && frei(x, y + 2);
 // Was steht auf diesem Feld zum Ansprechen?
 function wasIst(x, y) {
-  const o = amOrt(LEUTE, x, y) || amOrt(aufWiese(), x, y) || amOrt(SCHILDER, x, y);
+  const o = amOrt(LEUTE, x, y) || amOrt(aufWiese(), x, y) || legendeBei(x, y) || amOrt(SCHILDER, x, y);
   if (o) return o;
   const d = dingBei(x, y); if (d) return d;
   const h = HAEUSER.find(h => tuer(h).x === x && tuer(h).y === y);
@@ -541,4 +551,4 @@ function inselPunkt(x, y) {
   let rest = (bis - y) / (bis - von) * lang.reduce((a, b) => a + b, 0), i = 0; while (i < lang.length - 1 && rest > lang[i]) rest -= lang[i++];
   const t = Math.min(1, rest / lang[i]); return [l[i][0] + (l[i + 1][0] - l[i][0]) * t, l[i][1] + (l[i + 1][1] - l[i][1]) * t];
 }
-if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, BLUETE, HAIN, QUELL, GLUT, MINE, BUCHT, MEER, KRISTALL, STOLLEN, WUESTE, TEMPEL, TRITT, GRUSS, ECKEN, eckeVon, sprungVon, WEGE, gebietVon, HELD, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, mitRoute, setzePartner, aufWiese, gesperrt };
+if (typeof module !== 'undefined') module.exports = { GEBIETE, NORD, WEITE, SEE, BLUETE, HAIN, QUELL, GLUT, MINE, BUCHT, MEER, KRISTALL, STOLLEN, WUESTE, TEMPEL, TRITT, GRUSS, ECKEN, eckeVon, sprungVon, WEGE, gebietVon, HELD, KW, KH, KARTE, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, LEGENDEN, legendenWeg, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt, mitRoute, setzePartner, aufWiese, gesperrt };
