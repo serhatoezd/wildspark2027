@@ -20,6 +20,9 @@ def bau(ids):
                 if m[round(y0):round(y0+S),round(x0):round(x0+S)].mean()>=.5:
                     q=np.s_[round(y0+S*.25):round(y0+S*.8),round(x0+S*.25):round(x0+S*.8)];o[y,x,:3]=np.median(a[q].reshape(-1,3),0);o[y,x,3]=255
         t,z=nd.label(o[...,3]>0,np.ones((3,3)));o[t!=1+np.argmax(nd.sum(t>0,t,range(1,z+1)))]=0;f=o[...,3]>0
-        r=f&~nd.binary_erosion(f);o[f,:3]=np.array(Image.fromarray(o[f][:,:3][None]).quantize(22,method=Image.MEDIANCUT,dither=0,kmeans=4).convert('RGB'))[0]
+        if bg[1]<60:  # Reste vom rosa Hintergrund: auch von innen entfernen
+            c=o[...,:3].astype(int);rosa=f&(np.minimum(c[...,0],c[...,2])-c[...,1]>75)&(abs(c[...,0]-c[...,2])<45);o[rosa]=0;f&=~rosa
+        r=f&~nd.binary_erosion(f);alt=o[f][:,:3].astype(int);neu=np.array(Image.fromarray(o[f][:,:3][None]).quantize(22,method=Image.MEDIANCUT,dither=0,kmeans=4).convert('RGB'))[0]
+        weit=np.abs(alt-neu).sum(1)>70;neu[weit]=alt[weit]//24*24+12;o[f,:3]=neu  # seltene Farben (Augen) behalten
         o[r,:3]=[28,28,34];im=Image.fromarray(o);im=im.crop(im.getbbox());im.save(f'welt/pixel/{n}-hinten.webp',lossless=True);print(n,im.size,round(S,2),f'Rand {xs.min()} {xs.max()} {ys.min()} {ys.max()}')
 if __name__=='__main__':bau(sys.argv[1:])
