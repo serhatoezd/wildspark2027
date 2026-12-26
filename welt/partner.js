@@ -8,7 +8,7 @@
   const hole = id => { if (!(id in bild)) { bild[id] = null; const b = new Image(); b.onload = () => { bild[id] = b; }; b.src = `pixel/${id}-lauf.webp`; } return bild[id]; };
   globalThis.groesseVon = id => GROESSE[id][0];
   // Wie weit ein Spark seitlich hinter dem Helden bleibt, damit er ihn nicht berührt
-  globalThis.abstandZu = id => { if (id === 'tidrake' || id === 'chompetal') return .1; const b = hole(id); return Math.max(.34, b ? (b.width / 3 - 2) * PX / 2 - .48 : 0); };
+  globalThis.abstandZu = id => { if (id === 'tidrake') return .3; if (id === 'chompetal') return .1; const b = hole(id); return Math.max(.34, b ? (b.width / 3 - 2) * PX / 2 - .48 : 0); };
   // Große Sparks gehen vor und hinter dem Helden etwas weiter weg, damit er sichtbar bleibt
   globalThis.abstandHoch = id => .28 + Math.max(0, GROESSE[id][0] - 1.4) * .45;
   // hoch: Hüpfer. Im Stehen bleibt das Bild ganz ruhig: Strecken würde die Punkte verzerren.
