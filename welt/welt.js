@@ -41,7 +41,7 @@ bilderBereit.then(() => {
     if (gebiet === gebietVon(ich.y) && tageszeit === TAGESZEIT()) return; tageszeit = TAGESZEIT(); if (boden) boden.c.width = 0; gebiet = gebietVon(ich.y); stil = STIL[gebiet.stil];
     const teil = (n, sp) => maleTeil(stil, n, sp), schnee = gebiet.id === 'schnee'; boden = maleBoden(gebiet); baeume = schnee ? [teil('baum'), teil('tanne')] : [teil('baum'), teil('tanne2')]; jung = teil('jung'); baumListe = baeumeVon(gebiet.von, gebiet.bis);
     // Im Flüsterwald stehen alte Eichen, am Uferweg Birken
-    waldBaeume = gebiet.id === 'weite' ? [teil('eiche'), teil('tanne')] : gebiet.id === 'see' ? [teil('birke'), baeume[0]] : null;
+    waldBaeume = gebiet.id === 'weite' ? [teil('eiche'), teil('tanne')] : gebiet.id === 'see' ? [teil('birke'), baeume[0]] : gebiet.id === 'bluete' ? [teil('birke'), teil('apfel')] : null;
     waldKram = waldBaeume && [teil('stumpf'), teil('pilze')];
     dingBild = DINGE.filter(d => gebietVon(d.y) === gebiet).map(d => ({ d, b: teil(d.teil) }));
     stein = teil('stein'); busch = teil('busch'); zaun = teil('zaun'); schild = { schild: teil('schild') }; if (schnee) Object.assign(schild, { schneemann: teil('schneemann'), laterne: teil('laterne') }); tor = gebiet.tor ? teil(gebiet.id === 'gruen' ? 'treppe' : 'tor') : null;
@@ -146,7 +146,7 @@ bilderBereit.then(() => {
     else sprich(o);
     const l = leute.find(l => l.id === o.id); if (l) { l.blick = { up: 'down', down: 'up', left: 'right', right: 'left' }[ich.dir]; l.bis = Infinity; rede.l = l; }
   }
-  // Durch ein Tor (G) oder einen Ausgang (A) ins nächste Gebiet
+  // Durch ein Tor (G), einen Ausgang (A) oder den Westweg (W) ins nächste Gebiet
   async function reise(feld) {
     if (kampfAn) return; kampfAn = true; loslassen(); const bl = $('#blende'), pause = ms => new Promise(ja => setTimeout(ja, ms));
     if (!ruhig) { bl.classList.add('reise'); await pause(420); }
@@ -154,6 +154,7 @@ bilderBereit.then(() => {
     const id = gebiet.id, neu = id !== 'gruen' && !gesehen.includes(id); if (neu) { gesehen.push(id); sichern(); }
     if (neu && id === 'weite') sprich({ text: ['Hinter dem Waldtor rauschen überall die Bäume.', 'Das ist Route 2, der Flüsterwald! Folge dem Weg nach Norden, dann kommst du in die Stadt Goldhain.'] });
     if (neu && id === 'see') sprich({ text: ['Vor dir glitzert ein großer See. Das ist Route 3, der Uferweg!', 'Er führt nach Norden in die Hafenstadt Perlhafen. Die wilden Sparks hier haben Level 10 bis 12.'] });
+    if (neu && id === 'bluete') sprich({ text: ['Hier duftet es nach Honig! Das ist Route 5, die Honigwiese.', 'Im Norden liegt Blütental, die Stadt der Blumen. Die wilden Sparks hier haben Level 9 bis 11.'] });
     if (neu && id === 'schnee') { sprich({ text: ['Hinter dem Bergtor führt ein Pfad hoch in die Berge. Alles ist weiß!', 'Willkommen auf Route 4, den Frostgipfeln! Die wilden Sparks sind hier stärker als im Tal.', 'Das rote Berg-Heilhaus mit dem Plus findest du gleich rechts oben am Weg.'] }); }
   }
   function lindeSpricht(o) {
@@ -266,7 +267,7 @@ bilderBereit.then(() => {
   const sterne = [];
   function funken(x, y) { if (!ruhig) for (let i = 0; i < 18; i++) { const w = i / 18 * 6.28; sterne.push({ x, y, a: Math.cos(w) * (1.2 + Math.random()), b: Math.sin(w) * (1.2 + Math.random()), t: 0 }); } }
   function betritt() {
-    sichern(); ortPruefen(); if (KARTE[ich.y][ich.x] === 'A') { reise('A'); return; }
+    sichern(); ortPruefen(); if ('AW'.includes(KARTE[ich.y][ich.x])) { reise(KARTE[ich.y][ich.x]); return; }
     if (KARTE[ich.y][ich.x] === 'w') { wackeln.set(ich.x + ',' + ich.y, zeit); if (!ruhig) for (let i = 0; i < 5; i++) blaetter.push({ x: ich.x + .5, y: ich.y + .5, a: (Math.random() - .5) * 2.4, b: -1.4 - Math.random(), t: 0, r: Math.random() * 6 }); if (partnerId && --ruheSchritte < 0 && Math.random() < .13) begegnung(); }
   }
   let gedreht = 0;

@@ -1,7 +1,7 @@
 // Kampfplätze passend zum Ort: 'dorf', 'wiese', 'wald', 'bach' oder 'tor', dazu Tag, Abend oder Nacht. Hinten ist die Gegend in ihren echten Farben zu Streifen verwischt, und jeder Spark steht auf einem Stück von dem Boden, auf dem man in der Welt gerade ist.
 const ortFuer = (x, y) => {
   const { id, von } = gebietVon(y);
-  if (['weite', 'see'].includes(id) && y < von + 22) return 'dorf';
+  if (['weite', 'see', 'bluete'].includes(id) && y < von + 22) return 'dorf';
   if (y < 9 || (id === 'schnee' && y >= NORD && y < NORD + 8)) return 'tor'; // im Schnee steht dort die Kristallhöhle
   if ([-3, -2, -1, 1, 2, 3].some(i => KARTE[y + i]?.[x] === '~')) return 'bach';
   if (id === 'schnee' ? y >= NORD + 23 && y < NORD + 32 : id === 'gruen' && y >= 17) return 'dorf';

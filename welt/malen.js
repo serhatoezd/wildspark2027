@@ -69,7 +69,7 @@ function maleBoden({ id, stil, von, bis }) {
   const welle = (x, y) => { const a = x / 11, b = y / 11, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j; return (n(i, j) * (1 - u) + n(i + 1, j) * u) * (1 - v) + (n(i, j + 1) * (1 - u) + n(i + 1, j + 1) * u) * v - .5; };
   // Wie nah ein Punkt an einer Art von Feld liegt: 0 bis 1, dazwischen weich. So werden alle Ränder rund und unregelmäßig.
   const maske = ist => { const m = new Uint8Array((KW + 2) * (KH + 2)); for (let y = -1; y <= KH; y++) for (let x = -1; x <= KW; x++) m[(y + 1) * (KW + 2) + x + 1] = ist(karte(x, y + von), x, y + von) ? 1 : 0; return m; };
-  const weg = maske((k, x, y) => '#BGA'.includes(k) || dingBei(x, y)?.teil === 'brunnen'), nass = maske(k => k === '~' || k === 'B'), hoch = maske(k => k === 'w');
+  const weg = maske((k, x, y) => '#BGAW'.includes(k) || dingBei(x, y)?.teil === 'brunnen'), nass = maske(k => k === '~' || k === 'B'), hoch = maske(k => k === 'w');
   const bild = g.createImageData(B, H), D = bild.data, farben = Object.fromEntries(['wiese', 'weg', 'rand', 'nass', 'ufer'].map(k => [k, st[k].map(rgbVon)])), W = KW + 2, halb = FELD / 2;
   for (let y = 0, o = 0; y < H; y++) {
     const yy = y + halb, r0 = (yy / FELD | 0) * W, fy = (yy % FELD + .5) / FELD;
@@ -98,6 +98,7 @@ function maleBoden({ id, stil, von, bis }) {
     }
     if (k === '.' && q > .82 && !FL) for (const [u, v] of [[2, 5], [7, 8], [10, 4]]) { r(a + u, b + v, 1, 2, st.halm); r(a + u + 1, b + v + 1, 1, 2, st.halm); r(a + u + 3, b + v, 1, 2, st.halm); }
     if (k === '#' && q > .86 && !FL) for (const [u, v] of [[3, 5], [8, 8]]) { r(a + u, b + v, 4, 3, st.weg[3]); r(a + u + 1, b + v, 2, 1, st.weg[2]); r(a + u + 1, b + v + 1, 2, 1, st.weg[1]); }
+    if (k === 'b') teil(['rot', 'gelb', 'weiss'][y % 3], a + 8, b + 15); // Beete: je Reihe eine Farbe
     if (k === '*' && FL) { if (q > .7 && stil === 'gruen') teil(q > .92 ? 'rot' : q > .81 ? 'gelb' : 'weiss', a + 8, b + 15); else teil('halm', a + 8, b + 12); }
     else if (k === '*') { const sp = (x + y) % 2; teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 5, b + 11, sp); teil(zufallBei(x >> 1, (y + von) >> 1) > .5 ? 'weiss' : 'gelb', a + 12, b + 15, sp); }
   });

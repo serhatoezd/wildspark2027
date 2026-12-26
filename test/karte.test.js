@@ -1,11 +1,11 @@
 const test = require('node:test'), assert = require('node:assert');
-const { GEBIETE, NORD, WEITE, SEE, sprungVon, WEGE, gebietVon, KARTE, KW, KH, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt } = require('../welt/karte.js');
+const { GEBIETE, NORD, WEITE, SEE, BLUETE, sprungVon, WEGE, gebietVon, KARTE, KW, KH, HAEUSER, DINGE, LEUTE, SCHILDER, STARTER, START, DIR, tuer, frei, wasIst, ortVon, INSEL, inselOrt, inselPunkt } = require('../welt/karte.js');
 const laufe = (...von) => {
   const da = new Set(von.map(p => p.x + ',' + p.y)), offen = [...von];
   while (offen.length) { const p = offen.pop(); for (const [a, b] of Object.values(DIR)) { const x = p.x + a, y = p.y + b, s = x + ',' + y; if (frei(x, y) && !da.has(s)) { da.add(s); offen.push({ x, y }); } } }
   return da;
 };
-const tal = laufe(START), schnee = laufe(WEGE.see.G), see = laufe(WEGE.weite.G), weite = laufe(WEGE.gruen.G), erreicht = new Set([...tal, ...schnee, ...weite, ...see]);
+const tal = laufe(START), schnee = laufe(WEGE.see.G), see = laufe(WEGE.weite.G), weite = laufe(WEGE.gruen.G), bluete = laufe(WEGE.weite.W), erreicht = new Set([...tal, ...schnee, ...weite, ...see, ...bluete]);
 const daneben = o => Object.values(DIR).some(([a, b]) => erreicht.has((o.x + a) + ',' + (o.y + b)));
 test('Karte hat überall die richtige Größe', () => { assert.equal(KARTE.length, KH); assert.ok(KARTE.every(r => r.length === KW)); });
 test('Start ist begehbar', () => assert.ok(frei(START.x, START.y)));
@@ -28,14 +28,15 @@ test('die Spielfigur Kael hat ihr Laufbild', () => {
   for (const ordner of ['bilder', 'pixel']) assert.ok(fs.existsSync(path.join(__dirname, '../welt', ordner, HELD + '.webp')), ordner);
 });
 
-const WELT = [['gruen', tal], ['schnee', schnee], ['weite', weite], ['see', see]];
+const WELT = [['gruen', tal], ['schnee', schnee], ['weite', weite], ['see', see], ['bluete', bluete]];
 test('die Gebiete sind zu Fuß getrennt und liegen lückenlos untereinander', () => {
   for (const [id, weg] of WELT) for (const s of weg) assert.equal(gebietVon(+s.split(',')[1]).id, id, s);
-  GEBIETE.forEach((g, i) => assert.equal(g.von, i ? GEBIETE[i - 1].bis : 0)); assert.equal(GEBIETE.at(-1).bis, KH); assert.equal(GEBIETE[1].von, NORD); assert.equal(GEBIETE[2].von, WEITE);
+  GEBIETE.forEach((g, i) => assert.equal(g.von, i ? GEBIETE[i - 1].bis : 0)); assert.equal(GEBIETE.at(-1).bis, KH); assert.equal(GEBIETE[1].von, NORD); assert.equal(GEBIETE[2].von, WEITE); assert.equal(GEBIETE[4].von, BLUETE);
 });
 test('Reihenfolge: Tal, Flüsterwald, Goldhain, Uferweg, Perlhafen, dann erst Schnee', () => {
   assert.equal(gebietVon(WEGE.gruen.G.y).id, 'weite'); assert.equal(gebietVon(WEGE.weite.G.y).id, 'see'); assert.equal(gebietVon(WEGE.see.G.y).id, 'schnee'); assert.equal(gebietVon(WEGE.see.A.y).id, 'weite'); assert.equal(GEBIETE[3].von, SEE); assert.equal(gebietVon(WEGE.weite.A.y).id, 'gruen'); assert.equal(gebietVon(WEGE.schnee.A.y).id, 'see');
   assert.equal(ortVon(WEGE.gruen.G.y).name, 'Flüsterwald'); assert.equal(ortVon(WEGE.schnee.A.y).name, 'Perlhafen');
+  assert.equal(ortVon(WEGE.weite.W.y).name, 'Honigwiese'); assert.equal(ortVon(WEGE.bluete.A.y).name, 'Flüsterwald'); assert.equal(ortVon(BLUETE + 10).name, 'Blütental');
 });
 test('jedes Tor und jeder Ausgang ist erreichbar, jede Ankunft frei', () => {
   for (const [id, weg] of WELT) for (const [feld, a] of Object.entries(WEGE[id])) { assert.ok(frei(a.x, a.y)); assert.ok([...weg].some(s => { const [x, y] = s.split(',').map(Number); return KARTE[y][x] === feld || KARTE[y - 1]?.[x] === feld; }), id + feld); }
@@ -57,7 +58,7 @@ test('Weltkarte: jede Reihe hat einen Ort und einen Platz auf der Insel, der Weg
   for (const [a, b, weit] of [['gruen', 'weite', 30], ['weite', 'see', 30], ['see', 'schnee', 200]]) { const p = inselPunkt(15, GEBIETE.find(g => g.id === a).von), q = inselPunkt(15, GEBIETE.find(g => g.id === b).bis - 1); assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < weit, `${a} → ${b}`); }
   for (const o of INSEL.orte) assert.ok(o.info || o.wild || o.bald, o.name);
 });
-test('vier Routen verbinden die Städte, Karte und Ortsnamen im Spiel stimmen überein', () => {
-  assert.deepEqual(INSEL.orte.filter(o => o.route && !o.bald).map(o => o.route), [1, 2, 3, 4]);
+test('fünf Routen verbinden die Städte, Karte und Ortsnamen im Spiel stimmen überein', () => {
+  assert.deepEqual(INSEL.orte.filter(o => o.route && !o.bald).map(o => o.route), [1, 2, 3, 4, 5]);
   for (let y = 0; y < KH; y++) assert.equal(ortVon(y).route, inselOrt(y).route, 'Reihe ' + y);
 });
