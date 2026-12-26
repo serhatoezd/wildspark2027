@@ -78,10 +78,10 @@ def rest():
     teile();boden()
 if __name__=='__main__':
     os.makedirs(Z,exist_ok=True);g=re.search(r'const GROESSE = \{(.*?)\};',open(W+'/partner.js').read(),re.S)[1];fak=re.findall(r'(\w+): \[[\d.]+, ([\d.]+)\]',g)
-    # Die Feuerdrachen sind von Hand nachgebessert (Augen, Flügel, Schritte) und bleiben, wie sie sind
+    # Kampfbilder von hinten macht kampfbild.py. Die Feuerdrachen sind von Hand nachgebessert (Augen, Flügel, Schritte) und bleiben, wie sie sind
     FERTIG=('lunignis','runignis','oraclyre');fak=[f for f in fak if f[0] not in FERTIG]
     alle=[os.path.basename(p)[:-5] for p in glob.glob(V+'*.webp')];ids=[i for i,_ in fak]
     with ProcessPoolExecutor() as e:
-        j=[e.submit(rest)]+[e.submit(lauf,(i,float(k))) for i,k in fak]+[e.submit(gross,n) for i in ids for n in (i,i+'-hinten') if n in alle]+[e.submit(wirkung,n) for n in alle if n.startswith('fx-')]
+        j=[e.submit(rest)]+[e.submit(lauf,(i,float(k))) for i,k in fak]+[e.submit(gross,n) for i in ids for n in (i,) if n in alle]+[e.submit(wirkung,n) for n in alle if n.startswith('fx-')]
         [x.result() for x in j]
     fehlt=[n for n in alle if not os.path.exists(Z+n+'.webp')];print('ohne Pixelbild:',fehlt)
