@@ -220,3 +220,14 @@ canvas,img,.ball::before,#helden i{image-rendering:pixelated}
 #rede,#kunten{box-shadow:inset 0 0 0 2px #e0b048,inset 0 0 0 7px #606880,inset 0 0 0 8px #38384c}#kunten{padding:18px 18px 18px;background:#f8f8f8}
 @media(max-height:480px){.tafel{padding:6px 12px 8px 16px}#kunten{padding:12px 14px 12px}#rede{padding:18px 40px 14px 22px}#rede p,#ktext{font-size:17px}}
 @media(prefers-reduced-motion:reduce){#rede::after{animation:none}}
+.tafel{padding:14px 16px 14px 14px;filter:drop-shadow(0 2px #fff) drop-shadow(0 -2px #fff) drop-shadow(2px 0 #fff) drop-shadow(-2px 0 #fff) drop-shadow(0 1px #38384c80)}
+.tafel::before{background:linear-gradient(#505050 0 7px,#a8a8a8 7px 9px,#e8e8e8 9px 58%,#f8f8f8 58% calc(58% + 2px),#c0c0c0 calc(58% + 2px) calc(100% - 7px),#a8a8a8 calc(100% - 7px) calc(100% - 5px),#505050 calc(100% - 5px))}
+#twild{padding-right:46px}#twild::before{clip-path:polygon(0 0,calc(100% - 36px) 0,calc(100% - 32px) 5px,calc(100% - 16px) calc(100% - 14px),100% calc(100% - 4px),100% 100%,0 100%)}
+#tich{padding-left:46px;padding-bottom:16px}#tich::before{clip-path:polygon(36px 0,100% 0,100% 100%,0 100%,0 calc(100% - 4px),16px calc(100% - 14px),32px 5px)}
+.tafel p{color:#484848;text-shadow:1px 1px #b0b0b0}
+.tafel em{margin:5px 0 0 22%;height:16px;padding:0 4px 0 6px;background:#484848;color:#f8b020;font-size:15px;line-height:16px;border-radius:5px 0 0 5px}
+.tafel .kp{height:16px;margin:5px 0 0 calc(22% + 27px);border:solid #484848;border-width:4px 5px 4px 2px;border-radius:0 5px 5px 0!important;background:#686868}
+.tafel .kp i{background:#18c820;box-shadow:inset 0 -2px #109018}.tafel .kp i.gelb{background:#f0b818;box-shadow:inset 0 -2px #b88400}.tafel .kp i.rot{background:#f04838;box-shadow:inset 0 -2px #b02018}
+.tafel .zahl{margin:3px 0 0 auto;width:max-content;padding:0 9px;background:#e8e8e8;border-radius:5px}
+#tich .ep{position:absolute;left:38px;right:12px;bottom:-9px;height:9px;margin:0;border:solid #484848;border-width:0 3px 3px;border-radius:0 0 5px 5px!important;background:#f0f0f0}#tich .ep i{background:#4080e0;border-radius:0!important}
+@media(max-height:480px){.tafel{padding:10px 10px 9px 10px}#twild{padding-right:36px}#tich{padding-left:36px;padding-bottom:11px}.tafel em,.tafel .kp{margin-top:3px}}
