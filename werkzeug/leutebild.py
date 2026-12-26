@@ -29,6 +29,9 @@ AUGEN=dict(
 leute1=[((.27,.72,.36,.49),(.17,.34,.31,.48)),((.33,.69,.31,.44),(.18,.36,.27,.43)),((.32,.66,.27,.41),(.22,.40,.25,.39)),((.19,.58,.34,.49),(.17,.33,.32,.48))],
 leute2=[((.30,.70,.32,.47),(.20,.37,.30,.47)),((.32,.70,.32,.46),(.22,.39,.31,.46)),((.26,.66,.35,.49),(.31,.49,.27,.43)),((.32,.70,.32,.47),(.17,.33,.32,.46))],
 leute3=[((.28,.70,.32,.46),(.22,.40,.28,.43)),((.34,.77,.33,.48),(.22,.39,.29,.46)),((.30,.68,.32,.47),(.19,.38,.28,.44)),((.28,.72,.34,.50),(.14,.36,.28,.46))])
+def innen(t,m):e=nd.binary_erosion(m,iterations=4);return np.dstack([t,e*255]).astype('uint8')
+# Wo die Augen nicht im Raster liegen: Schnittlinien von Hand auf die gemalten Kanten gelegt (in gemalten Bildpunkten)
+KANTEN={('leute1',4,0):[x*7.11/22 for x in(113,137,156,175,197,219,241,263,275,287,325)],('leute1',4,2):[x*7.11/22 for x in(113,137,163)]}
 def linien(a0,M,p,l,n):  # Schnittlinien: ab a0 zur Mitte hin l Punkte im Abstand p, davor und dahinter im Abstand M
     v=np.arange(a0,-M,-M)[::-1][:-1];m=a0+p*np.arange(l+1);h=np.arange(m[-1]+M,n+M,M);return np.concatenate([v,m,h])
 def zellen(I,X,Y,n):  # häufigste Farbe je Punkt, dazu der Anteil dieser Farbe
@@ -41,7 +44,7 @@ def zellen(I,X,Y,n):  # häufigste Farbe je Punkt, dazu der Anteil dieser Farbe
     return o,g
 def passend(t,m,M,auge,vorne):
     """Verkleinert auf Punktgröße M. Die Schnittlinien werden so gesucht, dass die Augen sauber getroffen sind und vorne beide gleich aussehen."""
-    i=np.dstack([t,m*255]).astype('uint8');P=tafel([i],40).astype(float);I=((t[:,:,None]-P)**2).sum(3).argmin(2);I[~m]=-1;h,w=m.shape;n=len(P);D=np.sqrt(((P[:,None]-P[None])**2).sum(2))
+    i=np.dstack([t,m*255]).astype('uint8');P=tafel([innen(t,m)],40).astype(float);I=((t[:,:,None]-P)**2).sum(3).argmin(2);I[~m]=-1;h,w=m.shape;n=len(P);D=np.sqrt(((P[:,None]-P[None])**2).sum(2))
     x0,x1,y0,y1=auge[0]*w,auge[1]*w,auge[2]*h,auge[3]*h;best=(1e9,);hell=P.min(1)>205;tief=P.sum(1)<230;A=I[int(y0):int(y1),int(x0):int(x1)];A=A[A>=0];wh,wt=hell[A].mean(),tief[A].mean()
     lx=round((x1-x0)/M);ly=round((y1-y0)/M)
     def fehler(X,Y):  # Abstand jedes gemalten Bildpunktes von der Farbe seines Punktes
@@ -67,13 +70,15 @@ def passend(t,m,M,auge,vorne):
     # Weiter oben und unten geht es mit der normalen Punktgröße weiter
     o,_=zellen(I,linien(a,M,px,nx,w),linien(b,M,py,ly,h),n);r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
     l,k=nd.label(r[...,3]>0,np.ones((3,3)));r[l!=1+np.argmax(nd.sum(l>0,l,range(1,k+1)))]=0;r=r[r[...,3].any(1)][:,r[...,3].any(0)];return r
-def raster_genau(t,m,M,auge):
+def raster_genau(t,m,M,auge,kanten=None):
     """Für ein gleichmäßig gemaltes Bild: Lage und Weite des Rasters im Gesicht messen und genau dort schneiden."""
-    i=np.dstack([t,m*255]).astype('uint8');P=tafel([i],40).astype(float);I=((t[:,:,None]-P)**2).sum(3).argmin(2);I[~m]=-1;h,w=m.shape
+    i=np.dstack([t,m*255]).astype('uint8');P=tafel([innen(t,m)],40).astype(float);I=((t[:,:,None]-P)**2).sum(3).argmin(2);I[~m]=-1;h,w=m.shape
     a,b,c,d=[int(v) for v in(auge[0]*w-2*M,auge[1]*w+2*M,auge[2]*h-3*M,auge[3]*h+2*M)];a,c=max(0,a),max(0,c);q=t[c:d,a:b].astype(float);L=[]
     for ax,o in((1,a),(0,c)):
         e=np.abs(np.diff(q,axis=ax)).sum(2).sum(1-ax);x=np.arange(len(e))+1+o;z={p:(e*np.exp(2j*np.pi*x/p)).sum() for p in np.arange(M*.975,M*1.025,.01)};p=max(z,key=lambda k:abs(z[k]));L.append((p,np.angle(z[p])*p/2/np.pi%p))
-    (px,ax),(py,ay)=L;o,_=zellen(I,np.arange(ax-px,w+px,px),np.arange(ay-py,h+py,py),len(P));r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
+    (px,ax),(py,ay)=L;X=np.arange(ax-px,w+px,px)
+    if kanten:X=np.concatenate([np.arange(kanten[0]-px,-px,-px)[::-1],kanten,np.arange(kanten[-1]+px,w+px,px)])
+    o,_=zellen(I,X,np.arange(ay-py,h+py,py),len(P));r=np.zeros((*o.shape,4),'uint8');f=o>=0;r[f,:3]=P[o[f]];r[f,3]=255
     l,k=nd.label(r[...,3]>0,np.ones((3,3)));r[l!=1+np.argmax(nd.sum(l>0,l,range(1,k+1)))]=0;return r[r[...,3].any(1)][:,r[...,3].any(0)]
 def blatt(quelle,ziel):
     F=lies(quelle);o=Image.new('RGBA',(192,144))
@@ -84,7 +89,7 @@ def blatt(quelle,ziel):
             if r==2:M*=max(1,t.shape[0]/F[0][c][1].shape[0]) if t.shape[0]>F[0][c][1].shape[0]*1.12 else 1  # Seite zu groß gemalt
             if r==1:
                 if quelle!='leute1':i=np.dstack([t,m*255]).astype('uint8');b=klein(i,round(i.shape[0]/M),tafel([i],40),[14,14,24])
-            elif quelle=='leute1' and M<7.2:b=raster_genau(t,m,M,AUGEN[quelle][c-1][r//2])
+            elif quelle=='leute1' and M<7.2:b=raster_genau(t,m,M,AUGEN[quelle][c-1][r//2],KANTEN.get((quelle,c,r)))
             else:b=passend(t,m,M,AUGEN[quelle][c-1][r//2],r==0)
             S.append(b)
         T=tafel(S,56);dunkel=T[T.sum(1).argmin()]
