@@ -16,6 +16,12 @@
 - Beim Laufen bleiben Kopf und Rücken ruhig, und die Beine wechseln sich ab. Nach neu gebauten Laufbildern `werkzeug/laufruhe.py` ausführen.
 - Alle Sparks haben am selben Platz gleich große Punkte: im Kampf über die gemeinsame Größe in `stelleAuf()`, in den Menüs über die gleich große Fläche (54×66) der `-ruhig`-Bilder.
 
+## Animationen im Kampf
+
+- Wie bei alten Handheld-Spielen: wenige kleine Teile aus `teile.webp` (über `werkzeug/fxteile.py` aus gemalten Bildern geschnitten), so grob wie die Sparks, 16 Bilder je Sekunde. Kein Leuchten, Abdunkeln, Heranzoomen, keine riesigen Explosionen.
+- Sparks werden im Kampf nur verschoben, nie gedreht oder gedehnt. Wer getroffen wird, blinkt.
+- Ein besiegter Spark ist sofort weg, ohne Animation.
+
 ## Zeichnen
 
 - Sparks und Figuren nie selbst malen oder von Hand Punkte ändern. Neue oder geänderte Bilder macht ElevenLabs, der Preis wird vorher genannt. Erlaubt sind nur Zuschneiden, Verkleinern und Anordnen.

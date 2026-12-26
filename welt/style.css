@@ -106,9 +106,9 @@ button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
 #tzu{flex:1;background:var(--spark)}
 #kwild,#kich{transform-origin:50% 96%}
 #arena{will-change:transform}
-.schaden{position:absolute;translate:-50% -50%;font:600 clamp(26px,7vw,44px)/1 Pixelschrift,system-ui,sans-serif;color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;pointer-events:none;animation:schaden 1.05s cubic-bezier(.2,.9,.3,1) forwards;white-space:nowrap}
+.schaden{position:absolute;translate:-50% -50%;font:600 clamp(26px,7vw,44px)/1 Pixelschrift,system-ui,sans-serif;color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;pointer-events:none;animation:schaden 1.05s steps(3) forwards;white-space:nowrap}
 .schaden.stark{color:#ffd23c;font-size:clamp(32px,9vw,56px)}.schaden.voll{color:#ff6a4a;font-size:clamp(36px,10vw,62px)}.schaden.leicht{color:#cfd6de;font-size:clamp(20px,5.5vw,32px)}.schaden.gut{color:#8df0a0}
-@keyframes schaden{0%{transform:translateY(20px) scale(.3);opacity:0}18%{transform:translateY(-22px) scale(1.25);opacity:1}32%{transform:translateY(-12px) scale(1)}70%{transform:translateY(-26px);opacity:1}100%{transform:translateY(-54px);opacity:0}}
+@keyframes schaden{0%{transform:translateY(0)}20%{transform:translateY(-16px)}85%{transform:translateY(-16px);opacity:1}100%{transform:translateY(-16px);opacity:0}}
 @keyframes jubel{30%,80%{translate:0 -26px}55%{translate:0}}
 .tafel .kp{position:relative}.tafel .kp i{position:relative;z-index:1}.tafel .kp::before{content:"";position:absolute;inset:0;width:var(--kp,100%);background:#ffd9a0;transition:width .7s .45s}
 #blende{position:fixed;inset:0;z-index:5;pointer-events:none;background:#fff;opacity:0}#blende.reise{opacity:1}#blende:not(.an){transition:opacity .35s}#blende.an{animation:blende .5s}

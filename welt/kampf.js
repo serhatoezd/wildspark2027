@@ -1,6 +1,6 @@
 // Kampfbildschirm: zeigt, was regeln.js ausrechnet.
 {
-  const $ = s => document.querySelector(s), feld = $('#kampf'), text = $('#ktext'), knoepfe = $('#kattacken'), flucht = $('#kflucht'), arena = $('#arena'), fx = $('#kfx');
+  const $ = s => document.querySelector(s), feld = $('#kampf'), text = $('#ktext'), knoepfe = $('#kattacken'), flucht = $('#kflucht'), arena = $('#arena');
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches, z = Math.random;
   let weiterJa = null, wahlJa = null;
   const warte = ms => new Promise(ja => { const t = setTimeout(fertig, ms); function fertig() { clearTimeout(t); weiterJa = null; ja(); } weiterJa = fertig; });
@@ -29,8 +29,7 @@
       q.x = Math.max(links + br / 2, Math.min(rechts - br / 2, q.x)); q.br = br; e.style.width = br + 'px'; e.style.height = ho + 'px'; e.style.left = Math.round(q.x - br / 2) + 'px'; e.style.top = Math.round(q.y - ho) + 'px';
     }, eng = !quer;
     setze($('#kwild'), wild, Math.round(m * (eng ? .82 : .93 * KLEIN)), w * (eng ? .4 : .56 * KLEIN), 4, w - 4, { x: tw.offsetLeft + tw.offsetWidth - 10, y: tw.offsetTop + tw.offsetHeight - 12 }); setze($('#kich'), ich, Math.round(mi * (eng ? .75 : 1.1 * KLEIN)), eng ? $('#tich').offsetLeft - 4 : w * .56 * KLEIN, 4, w - 4, null, true); $('#tich').style.bottom = unten + (ds ? 14 : 24) + 'px';
-    maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat, gebiet: platz.gebiet, boden: platz.boden });
-    const d = 1 / kampfMass(); fx.width = Math.ceil(w * d); fx.height = Math.ceil(h * d);
+    wild.weg = platz.wildWeg; ich.weg = platz.ichWeg; maleSzene(platz.art, platz.zeit, $('#kbild'), $('#kvorn'), { w, h, hf, m, mi, wild, ich, el: platz.el, elw: platz.elw, saat: platz.saat, gebiet: platz.gebiet, boden: platz.boden });
   }
   globalThis.kampfNeuAufstellen = () => { if (platz) stelleAuf(); };
   addEventListener('resize', () => { if (!feld.hidden) stelleAuf(); });
@@ -38,7 +37,7 @@
   // Schadenszahl springt aus dem getroffenen Spark
   const zahl = (e, t, klasse) => { const n = document.createElement('span'); n.className = 'schaden ' + klasse; n.textContent = t; n.style.left = e.offsetLeft + e.offsetWidth / 2 + 'px'; n.style.top = e.offsetTop + e.offsetHeight * .3 + 'px'; $('#kzahlen').append(n); setTimeout(() => n.remove(), 1100); };
   const jubel = e => ruhig ? null : beweg(e, [{ transform: 'none' }, { transform: 'translateY(-13%) scale(.96,1.05)' }, { transform: 'scale(1.05,.95)' }, { transform: 'translateY(-9%)' }, { transform: 'none' }], 620);
-  const umfallen = (e, seite) => { if (ruhig) { e.style.opacity = 0; return; } return beweg(e, [{ transform: 'none', opacity: 1 }, { transform: `rotate(${seite * 5}deg) translateY(-4%)`, offset: .25 }, { transform: `rotate(${seite * 26}deg) translateY(22%) scale(.94)`, opacity: 1, offset: .75 }, { transform: `rotate(${seite * 30}deg) translateY(34%) scale(.9)`, opacity: 0 }], 720, 'ease-in').then(() => { e.style.opacity = 0; }); };
+  const weg = e => { if (e.style.opacity === '0') return; e.style.opacity = 0; if (platz) { platz[e.id === 'kwild' ? 'wildWeg' : 'ichWeg'] = true; stelleAuf(); } }; // ein besiegter Spark ist sofort weg, ohne Bewegung
 
   const balken = (e, k, ep) => { const p = k.kp / k.max, b = e.querySelector('.kp i'); b.style.width = p * 100 + '%'; b.parentElement.style.setProperty('--kp', p * 100 + '%'); b.className = p > .5 ? '' : p > .22 ? 'gelb' : 'rot'; const nm = e.querySelector('b'); nm.textContent = k.name; e.querySelector('.lvl').textContent = 'Lv. ' + k.lvl; nm.style.fontSize = ''; for (let g = parseFloat(getComputedStyle(nm).fontSize); g > 11 && nm.scrollWidth > nm.clientWidth; g -= .5) nm.style.fontSize = g - 1 + 'px'; // lange Namen etwas kleiner statt abgeschnitten
     const n = e.querySelector('.zahl'); if (n) n.textContent = `${k.kp} / ${k.max} KP`; e.querySelector('.kp').setAttribute('aria-label', `${k.kp} von ${k.max} KP`); if (ep != null) e.querySelector('.ep i').style.width = ep * 100 + '%'; };
@@ -72,7 +71,7 @@
   async function folgen(liste, bildVon) {
     for (const f of liste) {
       const e = bildVon(f.k); zeige();
-      if (f.art === 'heilt') { if (f.wert) { zahl(e, '+' + f.wert, 'gut'); if (!ruhig) funkeln(e, 'heilen', 10); } } else if (f.wert) { zahl(e, f.wert, 'leicht'); if (!ruhig) { if (f.art === 'feuer') zustandFx(e, 'brand'); else if (f.art === 'pflanze') zustandFx(e, 'dorn'); beweg(e, [{ filter: 'none' }, { filter: 'brightness(3)' }, { filter: 'none' }], 260); } }
+      if (f.art === 'heilt') { if (f.wert) { zahl(e, '+' + f.wert, 'gut'); if (!ruhig) funkeln(e, 'heilen', 10); } } else if (f.wert) { zahl(e, f.wert, 'leicht'); if (!ruhig) { if (f.art === 'feuer') zustandFx(e, 'brand'); else if (f.art === 'pflanze') zustandFx(e, 'dorn'); blinke(e, 2); } }
       else if (f.kurz) { zahl(e, f.kurz, 'wort ' + (f.art === 'gut' || f.hoch ? 'gut' : 'mies')); if (f.zustand && !ruhig) zustandFx(e, f.zustand); }
       await sag(f.text);
     }
@@ -91,9 +90,9 @@
     zeige(); const viele = r.hiebe.length > 1;
     for (const [i, h] of r.hiebe.entries()) {
       if (i) await pause(210); zahl(ea, h.wert || (r.folgen.some(f => f.kurz === 'Schild') ? 'Schild' : 'daneben'), h.voll ? 'voll' : !h.wert ? 'leicht' : r.wirkung > 1 ? 'stark' : r.wirkung < 1 ? 'leicht' : ''); if (ruhig || !h.wert) continue;
-      if (viele) { einschlagFx(ea, a.el, .4, a); ruettle(4); beweg(ea, [{ transform: 'none', filter: 'none' }, { transform: `translate(${seite * 5}%,0) rotate(${(i % 2 ? -1 : 1) * 3}deg)`, filter: 'brightness(4) saturate(0)' }, { transform: 'none', filter: 'none' }], 200); }
-      else { einschlagFx(ea, a.el, wucht, a); ruettle(5 + wucht * 4); await beweg(ea, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translate(${seite * (5 + wucht * 3)}%,${-seite * 2}%) scale(.95,1.03)`, filter: 'brightness(6) saturate(0)', offset: .12 }, { transform: `translate(${seite * (3 + wucht * 2)}%,0) scale(1.03,.96)`, filter: 'brightness(1)', offset: .3 }, { transform: `translate(${-seite * 2}%,0)`, filter: 'brightness(2.5)', offset: .45 }, { transform: `translate(${seite * 1.5}%,0)`, filter: 'brightness(1)', offset: .65 }, { transform: 'none', filter: 'none' }], 520); }
+      einschlagFx(ea, a.el, viele ? .4 : wucht, a); if (wucht >= 2 && !viele) ruettle(3); await pause(viele ? 60 : 190); const b = blinke(ea, viele ? 1 : 3); if (!viele) await b; // der Getroffene blinkt
     }
+    if (auf.kp <= 0) weg(ea); // sofort mit dem letzten Treffer
     if (!ruhig) await pause(viele ? 380 : 180);
     if (r.voll) await sag('Volltreffer!');
     if (r.wirkung > 1) await sag('Das war sehr stark!'); else if (r.wirkung < 1) await sag('Das wirkt nur schwach ...');
@@ -130,12 +129,12 @@
   globalThis.kaempfe = async lage => {
     const { team, stand, trainer: t } = lage, reserve = t ? t.team.map(([id, l]) => trainerMonster(id, l)) : [], ei = $('#kich'), ew = $('#kwild'), ti = $('#tich'), tw = $('#twild'), drin = new Map();
     let ich, s, st, w = t ? reserve.shift() : wildesMonster(lage.y, z); gegner = t ? `${t.name}s ` : 'Der wilde ';
-    const hole = id => { if (ich) frisch(ich); st = stand[id]; s = artVon(id, st); ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]); drin.set(id, ich); ich.platz = id; ladeFx(ich.att); ei.src = vonHinten(s.id); if (platz) platz.ich = s.id; ei.alt = s.name; ei.className = ''; ei.style.opacity = ''; ti.className = 'tafel ' + s.el; };
+    const hole = id => { if (ich) frisch(ich); st = stand[id]; s = artVon(id, st); ich = drin.get(id) || kaempfer(s, st.lvl, st.kp, ATTACKEN[s.id]); drin.set(id, ich); ich.platz = id; ei.src = vonHinten(s.id); if (platz) { platz.ich = s.id; platz.ichWeg = false; } ei.alt = s.name; ei.className = ''; ei.style.opacity = ''; ti.className = 'tafel ' + s.el; };
     const merke = () => { st.kp = ich.kp; };
     zeige = () => { maleMarken(ti, ich); maleMarken(tw, w); ei.classList.toggle('unter', ich.unter); ew.classList.toggle('unter', w.unter); w.ruf = w.name === ich.name ? `Gegner ${w.name}` : ''; balken(ti, ich, st.lvl >= MAX_LEVEL ? 1 : st.ep / epBis(st.lvl)); balken(tw, w); tw.querySelector('.rest').innerHTML = t ? t.team.map((_, i) => `<i class="${i < t.team.length - reserve.length - 1 ? 'aus' : ''}"></i>`).join('') : ''; };
     const wechsle = async id => { merke(); if (ich.kp > 0) await sag(`${ich.name}, komm zurück!`); hole(id); platz.el = s.el; if (!ruhig) ei.style.opacity = 0; await ei.decode().catch(() => {}); stelleAuf(); zeige(); if (!ruhig) await ausBall(ei, $('#kball'), -1); await sag(`Los, ${s.name}!`); };
     hole(team.find(id => stand[id].kp > 0) || team[0]);
-    const zeigeGegner = () => { ladeFx(w.att); ew.src = `pixel/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; const st = stufeVon(w.id), sr = tw.querySelector('.stufe'); sr.textContent = st.name; sr.style.setProperty('--s', st.farbe); ew.className = ''; if (platz) { platz.elw = w.el; platz.wild = w.id; } };
+    const zeigeGegner = () => { ew.src = `pixel/${w.id}.webp`; ew.alt = w.name; tw.className = 'tafel ' + w.el; const st = stufeVon(w.id), sr = tw.querySelector('.stufe'); sr.textContent = st.name; sr.style.setProperty('--s', st.farbe); ew.className = ''; if (platz) { platz.elw = w.el; platz.wild = w.id; platz.wildWeg = false; } };
     platz = null; zeigeGegner(); ew.style.opacity = ''; ew.getAnimations?.().forEach(a => a.animationName || a.cancel()); $('#kball').hidden = true; maleKnoepfe(ich, w, lage); text.textContent = ''; platz = { gebiet: gebietVon(lage.y).stil, art: ortFuer(lage.x, lage.y), boden: bodenFuer(lage.x, lage.y), zeit: zeitFuer(z), saat: 1 + Math.floor(z() * 1e6), el: s.el, elw: w.el, ich: s.id, wild: w.id };
     arena.style.visibility = 'hidden'; feld.hidden = false; zeige(); await Promise.all([ei.decode(), ew.decode()].map(p => p.catch(() => {}))); stelleAuf(); arena.style.visibility = ''; // erst zeigen, wenn alles an seinem Platz steht
     if (!ruhig) { ei.style.opacity = 0; if (t) ew.style.opacity = 0; else { await beweg(ew, [{ transform: 'translate(70%,-30%) scale(.8)', opacity: 0 }, { transform: 'translate(30%,-42%)', opacity: 1, offset: .45 }, { transform: 'scale(1.08,.9)', offset: .8 }, { transform: 'none' }], 560); staub(ew); } }
@@ -157,14 +156,14 @@
       else if (a) { const b = waehle(), reihe = [[a, ich, w, ei, ew], [b, w, ich, ew, ei]]; if (!zuerst(ich, w, z, a, b)) reihe.reverse(); for (const [x, v, n, ev, ea] of reihe) if (v.kp > 0 && n.kp > 0) await zug(x, v, n, ev, ea); }
       if (!ende) await rundeAus(); merke();
       if (w.kp <= 0 && t) {
-        await umfallen(ew, 1); await sag(`${gegner}${w.name} ist erschöpft!`); if (ich.kp > 0) await erfahrung(1.5);
+        weg(ew); await sag(`${gegner}${w.name} ist erschöpft!`); if (ich.kp > 0) await erfahrung(1.5);
         if (reserve.length) { w = reserve.shift(); zeigeGegner(); if (!ruhig) ew.style.opacity = 0; zeige(); await ew.decode().catch(() => {}); stelleAuf(); if (ruhig) ew.style.opacity = ''; else await ausBall(ew, $('#kball'), 1); await sag(`${t.name} schickt ${w.name} in den Kampf!`); } else ende = 'sieg';
       } else if (w.kp <= 0) ende = 'sieg';
-      if (!ende && ich.kp <= 0) { await umfallen(ei, -1); await sag(`${s.name} ist zu erschöpft zum Kämpfen.`); if (team.some(id => stand[id].kp > 0)) { const n = await waehleMonster(ich, lage, true); await wechsle(n); } else ende = 'niederlage'; }
+      if (!ende && ich.kp <= 0) { weg(ei); await sag(`${s.name} ist zu erschöpft zum Kämpfen.`); if (team.some(id => stand[id].kp > 0)) { const n = await waehleMonster(ich, lage, true); await wechsle(n); } else ende = 'niederlage'; }
     }
     if (ende === 'sieg' && t) await sag(`Du hast gegen ${t.name} gewonnen!`);
     else if (ende === 'sieg' || ende === 'gefangen') {
-      if (ende === 'sieg') { await umfallen(ew, 1); await sag(`Der wilde ${w.name} zieht sich zurück. Gewonnen!`); }
+      if (ende === 'sieg') { weg(ew); await sag(`Der wilde ${w.name} zieht sich zurück. Gewonnen!`); }
       const doppelt = ende === 'gefangen' && team.includes(w.id);
       if (ende === 'gefangen' && !doppelt) { await sag(`Geschafft! ${w.name} gehört jetzt zu deinem Team!`); nimmAuf(team, stand, w.id, w.lvl); }
       if (doppelt) await sag(`Geschafft! ${w.name} mit Level ${w.lvl} ist gefangen!`);

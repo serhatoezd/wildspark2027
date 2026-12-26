@@ -82,7 +82,7 @@ const zeitFuer = () => TAGESZEIT(); // im Kampf ist es so spät wie in der Welt
       g.drawImage(c, Math.round(X) - mx, Math.round(Y) - my);
     };
     const schatten = (X, Y, a) => { g.globalAlpha = .34; for (let j = -Math.round(a * .2); j <= a * .2; j++) { const v = a * Math.sqrt(1 - (j / (a * .2 + .5)) ** 2); r(X - v, Y + j, 2 * v, 1, '#182c40'); } g.globalAlpha = 1; };
-    for (const [p, m, k] of [[o.wild, o.m, .92], [o.ich, o.mi, .98]]) { const br = Math.max(p.br || m, m * .72) * d, a = Math.round(br * k + 6), Y = Math.round(p.y * d - br * .05); platte(p.x * d, Y, a, a * .235); schatten(Math.round(p.x * d), Y, (p.br || m) * d * .4); }
+    for (const [p, m, k] of [[o.wild, o.m, .92], [o.ich, o.mi, .98]]) { const br = Math.max(p.br || m, m * .72) * d, a = Math.round(br * k + 6), Y = Math.round(p.y * d - br * .05); platte(p.x * d, Y, a, a * .235); if (!p.weg) schatten(Math.round(p.x * d), Y, (p.br || m) * d * .4); }
     if (schnee) { const v = vorne.getContext('2d'); v.fillStyle = '#ffffff'; for (let i = 0; i < 70; i++) { const n = z() > .6 ? 2 : 1; v.fillRect(z() * W | 0, z() * ende | 0, n, n); } }
   };
 }
