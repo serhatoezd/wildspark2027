@@ -41,7 +41,7 @@ const ATTACKEN = {
     G.Sonnenbad],
   noxtempest: [A('Sturmflügel', 'wind', 46, 100, 'pustet Schutz weg', 'Bläst alle Verstärkungen und Schilde des Gegners weg.', { weg: true }),
     A('Blitzschlag', 'blitz', 50, 90, 'kann lähmen', 'Kann den Gegner lähmen. Er wird langsamer und setzt manchmal aus.', { macht: { laehm: .3 } }),
-    A('Mitternachtssturm', 'blitz', 27, 90, 'schlägt 2 bis 4 Mal ein', 'Der Himmel wird schwarz, dann schlagen zwei bis vier Blitze hintereinander ein.', { treffer: [2, 4] }),
+    A('Mitternachtssturm', 'blitz', 27, 90, 'schlägt 2 bis 4 Mal ein', 'Ein Sturm zieht auf, dann schlagen zwei bis vier Blitze hintereinander ein.', { treffer: [2, 4] }),
     H('Aufwind', 'wind', 'kraft', 'Angriff + Tempo', 'Schlägt mit den Flügeln und steigt auf. Angriff und Tempo steigen.', { hebt: { kraft: 1, eile: 1 } })],
 };
 // Entwicklungen: ab ist das nötige Level. Zurzeit entwickelt sich keiner. Form: { starter: [null, { id, name, el, typ, stufe: 1, ab, werte, partner }, ...] }

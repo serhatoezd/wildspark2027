@@ -41,8 +41,6 @@
 
   // Blitz von oben: unten am Ziel schlägt er ein. dx: seitlich, nr: welches der drei Bilder
   const blitz = (b, dx, nr) => { const x = b.x + dx * b.m, y = b.boden - 34 * D; for (let i = 0; i < 3; i++) for (let h = 0; h < 6; h++) { const o = h ? y - (9 + h * 54) * D : y; if (o > -30 * D) zeig(62, () => [x, o, h ? 'strahl' : 'bolz', nr + i + h], i * 62); } };
-  // Der Kampfplatz wird kurz dunkel
-  const dunkel = ms => document.querySelector('#kbild').animate([{ filter: 'none' }, { filter: 'brightness(.28)', offset: .12 }, { filter: 'brightness(.28)', offset: .85 }, { filter: 'none' }], { duration: ms }).finished.catch(() => {});
 
   // Der Weg jeder Attacke bis zum Treffer. a: vorne am Angreifer, b: Mitte des Ziels
   const ANGRIFF = {
@@ -58,8 +56,8 @@
     Sturmflügel: (a, b, von, w) => { reihe(a, b, ['boechen'], 14, 24, 280, { bogen: .3, streu: .3 }); return reihe(a, b, ['sichel'], 5, 70, 240, { streu: .14, dreht: 1 }); },
     // Ein Blitz fährt von oben in den Gegner
     Blitzschlag: async (a, b) => { steigen({ ...a, y: a.y - a.m * .1 }, ['zack'], 7, 220, .4); await warte(180); blitz(b, 0, 0); ruettle(5); await warte(90); },
-    // Der Himmel wird schwarz, dann Blitz auf Blitz
-    Mitternachtssturm: async (a, b) => { dunkel(1150); kreisen(b, 'boechen', 10, .95, .5, 1.6, 900, .1); await warte(260); for (let i = 0; i < 4; i++) { blitz(b, [-.42, .36, -.12, .1][i], i); ruettle(3 + i * 2); await warte(150); } },
+    // Böen kreisen, dann Blitz auf Blitz
+    Mitternachtssturm: async (a, b) => { kreisen(b, 'boechen', 10, .95, .5, 1.6, 900, .1); await warte(260); for (let i = 0; i < 4; i++) { blitz(b, [-.42, .36, -.12, .1][i], i); ruettle(3 + i * 2); await warte(150); } },
     Schnappbiss: async (a, b, von, w) => { for (let i = 0; i < 2; i++) { setTimeout(() => ruettle(3), 130); await zeig(200, p => [b.x - w.s * (8 + 14 * Math.max(0, .5 - p)) * D, b.y, 'maul', p < .5 ? 0 : p < .66 ? 1 : 2, w.s < 0]); } },
   };
   // Was am getroffenen Spark zu sehen ist
