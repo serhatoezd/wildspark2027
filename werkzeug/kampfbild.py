@@ -8,7 +8,7 @@ def raster(k,achse):
     return s,(-np.angle((k*np.exp(-2j*np.pi*(n+1)/s)).sum())/(2*np.pi)*s)%s
 def bau(ids):
     a=np.array(Image.open(f'monster/kampf/{ids[0]}.png').convert('RGB')).astype(int);bg=np.median(a[:12].reshape(-1,3),0);dist=np.abs(a-bg).sum(2)
-    v0=dist<(60 if bg[1]>150 else 130);l,k=nd.label(v0);g=nd.sum(v0,l,range(1,k+1));v=~np.isin(l,[i+1 for i in range(k) if g[i]>25])
+    v0=dist<(60 if bg[0]>100 and bg[1]>150 else 130);l,k=nd.label(v0);g=nd.sum(v0,l,range(1,k+1));v=~np.isin(l,[i+1 for i in range(k) if g[i]>25])
     S,ox=raster((np.abs(np.diff(a,axis=1)).sum(2)*v[:,1:]).sum(0).astype(float),1);_,oy=raster((np.abs(np.diff(a,axis=0)).sum(2)*v[1:]).sum(1).astype(float),0)
     l,k=nd.label(v,np.ones((3,3)));g=nd.sum(v,l,range(1,k+1));top=sorted(np.argsort(g)[-3:]+1,key=lambda i:np.where(l==i)[1].min());h,w=int((a.shape[0]-oy)/S),int((a.shape[1]-ox)/S)
     for i,n in zip(top,ids):
